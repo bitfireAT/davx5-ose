@@ -71,6 +71,7 @@ import at.bitfire.davdroid.ui.composable.AppTheme
 import at.bitfire.davdroid.ui.composable.ProgressBar
 import at.bitfire.davdroid.util.DavUtils
 import at.bitfire.davdroid.util.DavUtils.toUrl
+import at.bitfire.davdroid.webdav.DocumentProviderUtils
 import kotlinx.coroutines.delay
 
 @Composable
@@ -91,7 +92,7 @@ fun WebdavMountsScreen(
             },
             onBrowseMount = if (model.canBrowseFiles) {
                 { mount ->
-                    model.browseFiles(mount)?.let(context::startActivity)
+                    context.startActivity(model.browseFiles(mount))
                 }
             } else null,
             onAddMount = onAddWebdavMount,
@@ -330,7 +331,6 @@ fun WebdavMountsItem(
                     }
                 }
 
-                // FlexBox lets the buttons wrap to the next line on narrow screens / large font scales
                 FlexBox(
                     modifier = Modifier.weight(1f),
                     config = {
@@ -355,11 +355,7 @@ fun WebdavMountsItem(
                                 addCategory(Intent.CATEGORY_OPENABLE)
                                 type = "*/*"
                             }
-                            @SuppressLint("LocalContextGetResourceValueCall")
-                            val uri = DocumentsContract.buildRootUri(
-                                context.getString(R.string.webdav_authority),
-                                info.mount.id.toString()
-                            )
+                            val uri = DocumentProviderUtils.buildRootUri(context, info.mount.id.toString())
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                                 intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, uri)
                             }
