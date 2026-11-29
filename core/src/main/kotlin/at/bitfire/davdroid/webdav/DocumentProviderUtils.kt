@@ -6,6 +6,7 @@ package at.bitfire.davdroid.webdav
 
 import android.content.Context
 import android.provider.DocumentsContract.buildChildDocumentsUri
+import android.provider.DocumentsContract.buildRootUri
 import android.provider.DocumentsContract.buildRootsUri
 import android.webkit.MimeTypeMap
 import at.bitfire.davdroid.R
@@ -51,6 +52,10 @@ object DocumentProviderUtils {
         logger.fine("Notifying observers of $uri")
         context.contentResolver.notifyChange(uri, null)
     }
+
+    /** Builds the URI of the root document of [rootId] of our document provider. */
+    internal fun buildRootUri(context: Context, rootId: String) =
+        buildRootUri(context.getString(R.string.webdav_authority), rootId)
 
     internal fun notifyMountsChanged(context: Context) {
         context.contentResolver.notifyChange(
