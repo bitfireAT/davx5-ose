@@ -441,6 +441,23 @@ fun WebdavMountsItem_Preview() {
     }
 }
 
+@Composable
+@Preview
+fun WebdavMountsItem_Preview_NoBrowse_NoQuota() {
+    AppTheme {
+        WebdavMountsItem(
+            info = WebDavMountWithQuota(
+                mount = WebDavMount(
+                    id = 0,
+                    name = "No Files app installed",
+                    url = "https://example.com".toUrl()
+                )
+            ),
+            onBrowseMount = null
+        )
+    }
+}
+
 
 fun webdavMountsHelpUrl(): Uri = ExternalUris.Manual.baseUrl.buildUpon()
     .appendPath(ExternalUris.Manual.PATH_WEBDAV_MOUNTS)
