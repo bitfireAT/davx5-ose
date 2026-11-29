@@ -39,6 +39,7 @@ import at.bitfire.davdroid.ui.composable.FlavorComposable
 import at.bitfire.davdroid.ui.intro.IntroPage
 import at.bitfire.davdroid.ui.intro.IntroPageFactory
 import at.bitfire.davdroid.util.broadcastReceiverFlow
+import at.bitfire.davdroid.util.hasProvider
 import at.bitfire.davdroid.util.packageChangedFlow
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -310,9 +311,7 @@ class AccountsViewModel @AssistedInject constructor(
 
     fun contentProviderAvailable(authority: String): Boolean =
         try {
-            // resolveContentProvider returns null if the provider app is disabled or missing;
-            // so we can't distinguish between "disabled" and "not found"
-            context.packageManager.resolveContentProvider(authority, 0) != null
+            context.packageManager.hasProvider(authority)
         } catch (_: NameNotFoundException) {
             logger.fine("$authority provider app not found")
             false

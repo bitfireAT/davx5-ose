@@ -10,6 +10,7 @@ import at.bitfire.davdroid.di.qualifier.ApplicationScope
 import at.bitfire.davdroid.di.qualifier.IoDispatcher
 import at.bitfire.davdroid.startup.StartupAction.Companion.PRIORITY_DEFAULT
 import at.bitfire.davdroid.sync.TasksAppManager
+import at.bitfire.davdroid.util.hasProvider
 import at.bitfire.davdroid.util.packageChangedFlow
 import at.bitfire.synctools.storage.TaskProvider
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -56,7 +57,7 @@ class TasksAppWatcher @Inject constructor(
             // Iterate through all supported providers and select one, if available.
             val newProvider = TaskProvider.ProviderName.entries
                 .firstOrNull { provider ->
-                    context.packageManager.resolveContentProvider(provider.authority, 0) != null
+                    context.packageManager.hasProvider(provider.authority)
                 }
 
             // Select provider or clear setting and sync if now provider available

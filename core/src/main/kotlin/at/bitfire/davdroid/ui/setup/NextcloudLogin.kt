@@ -47,6 +47,7 @@ import at.bitfire.davdroid.ui.UiUtils.haveCustomTabs
 import at.bitfire.davdroid.ui.composable.Assistant
 import at.bitfire.davdroid.ui.composable.IconCard
 import at.bitfire.davdroid.ui.composable.ProgressBar
+import at.bitfire.davdroid.util.hasHandler
 import io.ktor.http.HttpHeaders
 import kotlinx.coroutines.launch
 
@@ -102,7 +103,7 @@ object NextcloudLogin : LoginType {
                     // fallback: launch normal browser
                     val browser = Intent(Intent.ACTION_VIEW, loginUri)
                     browser.addCategory(Intent.CATEGORY_BROWSABLE)
-                    if (browser.resolveActivity(context.packageManager) != null) {
+                    if (browser.hasHandler(context)) {
                         checkResultCallback.launch(browser)
                     } else
                         this@LaunchedEffect.launch {

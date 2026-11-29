@@ -82,6 +82,7 @@ import at.bitfire.davdroid.ui.composable.ActionCard
 import at.bitfire.davdroid.ui.composable.AppTheme
 import at.bitfire.davdroid.ui.composable.FlavorComposable
 import at.bitfire.davdroid.ui.composable.ProgressBar
+import at.bitfire.davdroid.util.hasHandler
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -283,13 +284,13 @@ fun AccountsScreen(
                                 internetWarning = internetUnavailable,
                                 onManageConnections = {
                                     val intent = Intent(Settings.ACTION_WIRELESS_SETTINGS)
-                                    if (intent.resolveActivity(context.packageManager) != null)
+                                    if (intent.hasHandler(context))
                                         context.startActivity(intent)
                                 },
                                 batterySaverActive = batterySaverActive,
                                 onManageBatterySaver = {
                                     val intent = Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS)
-                                    if (intent.resolveActivity(context.packageManager) != null)
+                                    if (intent.hasHandler(context))
                                         context.startActivity(intent)
                                 },
                                 dataSaverActive = dataSaverActive,
@@ -298,20 +299,20 @@ fun AccountsScreen(
                                         /* action = */ Settings.ACTION_IGNORE_BACKGROUND_DATA_RESTRICTIONS_SETTINGS,
                                         /* uri = */ "package:${context.packageName}".toUri()
                                     )
-                                    if (intent.resolveActivity(context.packageManager) != null)
+                                    if (intent.hasHandler(context))
                                         context.startActivity(intent)
                                 },
                                 lowStorageWarning = storageLow,
                                 onManageStorage = {
                                     val intent = Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS)
-                                    if (intent.resolveActivity(context.packageManager) != null)
+                                    if (intent.hasHandler(context))
                                         context.startActivity(intent)
                                 },
                                 calendarStorageDisabled = calendarStorageDisabled,
                                 contactsStorageDisabled = contactsStorageDisabled,
                                 onManageApps = {
                                     val intent = Intent(Settings.ACTION_APPLICATION_SETTINGS)
-                                    if (intent.resolveActivity(context.packageManager) != null)
+                                    if (intent.hasHandler(context))
                                         context.startActivity(intent)
                                 }
                             )

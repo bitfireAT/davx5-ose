@@ -90,6 +90,7 @@ import at.bitfire.davdroid.ui.accountscheck.AccountsCheckActivity
 import at.bitfire.davdroid.ui.composable.ActionCard
 import at.bitfire.davdroid.ui.composable.AppTheme
 import at.bitfire.davdroid.ui.composable.ProgressBar
+import at.bitfire.davdroid.util.hasHandler
 import at.bitfire.synctools.storage.TaskProvider
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -158,7 +159,7 @@ fun AccountScreen(
             collection.displayName?.let { intent.putExtra("title", it) }
             collection.color?.let { intent.putExtra("color", it) }
 
-            if (context.packageManager.resolveActivity(intent, 0) != null)
+            if (intent.hasHandler(context))
                 context.startActivity(intent)
             else
                 model.noWebcalApp()
@@ -469,7 +470,7 @@ fun AccountScreen(
                                                     Intent.ACTION_VIEW,
                                                     "market://details?id=at.bitfire.icsdroid".toUri()
                                                 )
-                                                if (context.packageManager.resolveActivity(installIntent, 0) != null)
+                                                if (installIntent.hasHandler(context))
                                                     context.startActivity(installIntent)
                                             }
                                             resetShowNoWebcalApp()

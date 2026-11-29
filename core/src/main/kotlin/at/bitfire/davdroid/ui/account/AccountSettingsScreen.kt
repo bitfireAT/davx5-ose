@@ -68,6 +68,7 @@ import at.bitfire.davdroid.ui.composable.MultipleChoiceInputDialog
 import at.bitfire.davdroid.ui.composable.Setting
 import at.bitfire.davdroid.ui.composable.SettingsHeader
 import at.bitfire.davdroid.ui.composable.SwitchSetting
+import at.bitfire.davdroid.util.hasHandler
 import at.bitfire.synctools.util.SensitiveString.Companion.toSensitiveString
 import at.bitfire.synctools.vcard.GroupMethod
 import kotlinx.coroutines.launch
@@ -621,7 +622,7 @@ fun AuthenticationSettings(
                                         actionLabel = context.getString(R.string.settings_certificate_install)
                                     ) == SnackbarResult.ActionPerformed) {
                                     val intent = KeyChain.createInstallIntent()
-                                    if (intent.resolveActivity(context.packageManager) != null)
+                                    if (intent.hasHandler(context))
                                         context.startActivity(intent)
                                 }
                             }
