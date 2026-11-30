@@ -16,12 +16,12 @@ object Base64ByteArraySerializer : KSerializer<ByteArray> {
     override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("Base64ByteArraySerializer", PrimitiveKind.STRING)
 
     override fun serialize(encoder: Encoder, value: ByteArray) {
-        val base64 = Base64.Mime.encode(value)
+        val base64 = Base64.encode(value)
         encoder.encodeString(base64)
     }
 
     override fun deserialize(decoder: Decoder): ByteArray {
         val base64 = decoder.decodeString()
-        return Base64.Mime.decode(base64)
+        return Base64.decode(base64)
     }
 }
