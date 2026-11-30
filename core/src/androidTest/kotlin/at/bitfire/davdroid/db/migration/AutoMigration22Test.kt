@@ -2,25 +2,23 @@
  * Copyright © All Contributors. See LICENSE and AUTHORS in the root directory for details.
  */
 
-package at.bitfire.davdroid.webdav.migration
+package at.bitfire.davdroid.db.migration
 
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
-import at.bitfire.davdroid.security.CredentialsSerializer
+import at.bitfire.davdroid.db.AppDatabase
 import at.bitfire.davdroid.settings.Credentials
-import at.bitfire.davdroid.webdav.CredentialsStore
 import at.bitfire.synctools.util.SensitiveString.Companion.toSensitiveString
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
-import kotlinx.serialization.json.Json
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -30,7 +28,7 @@ import java.io.File
 import javax.inject.Inject
 
 @HiltAndroidTest
-class CredentialsMigration1Test {
+class AutoMigration22Test {
 
     @get:Rule
     val hiltRule = HiltAndroidRule(this)
@@ -39,25 +37,22 @@ class CredentialsMigration1Test {
     lateinit var context: Context
 
     @Inject
-    lateinit var migration: CredentialsMigration1
+    lateinit var db: AppDatabase
 
     @Inject
-    lateinit var serializer: CredentialsSerializer
+    lateinit var migration: AutoMigration22
 
-    private lateinit var newPrefs: SharedPreferences
+    private val mountDao by lazy { db.webDavMountDao() }
 
     @Before
     fun setUp() {
         hiltRule.inject()
         context.deleteSharedPreferences(LEGACY_PREF_FILE_NAME)
-        context.deleteSharedPreferences(NEW_PREF_FILE_NAME)
-        newPrefs = context.getSharedPreferences(NEW_PREF_FILE_NAME, Context.MODE_PRIVATE)
     }
 
     @After
     fun tearDown() {
         context.deleteSharedPreferences(LEGACY_PREF_FILE_NAME)
-        context.deleteSharedPreferences(NEW_PREF_FILE_NAME)
     }
 
 
@@ -79,10 +74,16 @@ class CredentialsMigration1Test {
         }
     }
 
-    private fun readMigrated(mountId: Long): Credentials? =
-        newPrefs.getString(CredentialsStore.key(mountId), null)?.let { json ->
-            Json.decodeFromString(serializer, json)
-        }
+    /** Inserts a mount without credentials (like it exists before the migration). */
+    private fun insertMount(id: Long) {
+        db.openHelper.writableDatabase.execSQL(
+            "INSERT INTO webdav_mount (id, name, url) VALUES (?, ?, ?)", arrayOf<Any>(id, "Mount $id", "https://example.com/$id/")
+        )
+    }
+
+    private fun migrate() = migration.onPostMigrate(db.openHelper.writableDatabase)
+
+    private fun credentials(mountId: Long): Credentials? = runBlocking { mountDao.getCredentials(mountId) }
 
     private fun legacyFileExists() =
         File(context.applicationInfo.dataDir, "shared_prefs/$LEGACY_PREF_FILE_NAME.xml").exists()
@@ -90,103 +91,113 @@ class CredentialsMigration1Test {
 
     @Test
     fun testMigrate_NoLegacyPrefs() {
-        migration.migrate(newPrefs)
+        insertMount(1)
 
-        assertTrue(newPrefs.all.isEmpty())
+        migrate()
+
+        assertNull(credentials(1))
         assertFalse(legacyFileExists())
     }
 
     @Test
     fun testMigrate_BasicCredentials() {
+        insertMount(1)
         writeLegacy(1, "user", "secret", null)
 
-        migration.migrate(newPrefs)
+        migrate()
 
-        assertEquals(Credentials(username = "user", password = "secret".toSensitiveString()), readMigrated(1))
+        assertEquals(Credentials(username = "user", password = "secret".toSensitiveString()), credentials(1))
     }
 
     @Test
     fun testMigrate_CertificateAlias() {
+        insertMount(2)
         writeLegacy(2, null, null, "my-alias")
 
-        migration.migrate(newPrefs)
+        migrate()
 
-        assertEquals(Credentials(certificateAlias = "my-alias"), readMigrated(2))
+        assertEquals(Credentials(certificateAlias = "my-alias"), credentials(2))
     }
 
     @Test
     fun testMigrate_MultipleMounts() {
+        insertMount(1)
+        insertMount(23)
         writeLegacy(1, "user1", "pass1", null)
         writeLegacy(23, "user23", "pass23", null)
 
-        migration.migrate(newPrefs)
+        migrate()
 
-        assertEquals(Credentials(username = "user1", password = "pass1".toSensitiveString()), readMigrated(1))
-        assertEquals(Credentials(username = "user23", password = "pass23".toSensitiveString()), readMigrated(23))
+        assertEquals(Credentials(username = "user1", password = "pass1".toSensitiveString()), credentials(1))
+        assertEquals(Credentials(username = "user23", password = "pass23".toSensitiveString()), credentials(23))
     }
 
     @Test
     fun testMigrate_MountWithoutCredentials_IsSkipped() {
+        insertMount(1)
+        insertMount(2)
         writeLegacy(1, "user", "secret", null)
         legacyPrefs().edit(commit = true) {
             putBoolean("2.has_credentials", false)
             putString("2.user_name", "stale")
         }
 
-        migration.migrate(newPrefs)
+        migrate()
 
-        assertNotNull(readMigrated(1))
-        assertNull(readMigrated(2))
+        assertEquals(Credentials(username = "user", password = "secret".toSensitiveString()), credentials(1))
+        assertNull(credentials(2))
+    }
+
+    @Test
+    fun testMigrate_CredentialsOfRemovedMount_AreIgnored() {
+        writeLegacy(5, "user", "secret", null)      // no such mount in DB
+
+        migrate()
+
+        assertNull(credentials(5))
+        assertFalse(legacyFileExists())
     }
 
     @Test
     fun testMigrate_PasswordIsEncrypted() {
+        insertMount(1)
         writeLegacy(1, "user", "secret", null)
 
-        migration.migrate(newPrefs)
+        migrate()
 
-        val stored = newPrefs.getString(CredentialsStore.key(1), null)!!
-        assertFalse(stored.contains("secret"))
-        assertEquals("secret", Json.decodeFromString(serializer, stored).password?.asString())
-    }
-
-    @Test
-    fun testMigrate_ExistingNewEntry_IsNotOverwritten() {
-        writeLegacy(1, "old-user", "old-pass", null)
-        val existing = Credentials(username = "new-user", password = "new-pass".toSensitiveString())
-        newPrefs.edit(commit = true) {
-            putString(CredentialsStore.key(1), Json.encodeToString(serializer, existing))
+        val stored = db.openHelper.readableDatabase.query("SELECT credentials FROM webdav_mount WHERE id=1").use { cursor ->
+            cursor.moveToFirst()
+            cursor.getString(0)
         }
-
-        migration.migrate(newPrefs)
-
-        assertEquals(existing, readMigrated(1))
+        assertFalse(stored.contains("secret"))
+        assertTrue(stored.contains("user"))
     }
 
     @Test
     fun testMigrate_DeletesLegacyPrefs() {
+        insertMount(1)
         writeLegacy(1, "user", "secret", null)
         assertTrue(legacyFileExists())
 
-        migration.migrate(newPrefs)
+        migrate()
 
         assertFalse(legacyFileExists())
     }
 
     @Test
     fun testMigrate_RunTwice_IsIdempotent() {
+        insertMount(1)
         writeLegacy(1, "user", "secret", null)
 
-        migration.migrate(newPrefs)
-        migration.migrate(newPrefs)     // legacy prefs are gone now → no-op
+        migrate()
+        migrate()       // legacy prefs are gone now → no-op
 
-        assertEquals(Credentials(username = "user", password = "secret".toSensitiveString()), readMigrated(1))
+        assertEquals(Credentials(username = "user", password = "secret".toSensitiveString()), credentials(1))
     }
 
 
     companion object {
         private const val LEGACY_PREF_FILE_NAME = "webdav_credentials"
-        private const val NEW_PREF_FILE_NAME = "webdav_credentials_migration_test"
     }
 
 }

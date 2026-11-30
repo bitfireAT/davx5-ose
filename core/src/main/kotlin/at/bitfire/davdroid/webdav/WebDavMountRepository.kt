@@ -14,7 +14,6 @@ import at.bitfire.davdroid.settings.Credentials
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.ktor.http.Url
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -23,7 +22,6 @@ class WebDavMountRepository @Inject constructor(
     @ApplicationContext private val context: Context,
     private val db: AppDatabase,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
-    private val credentialsStore: CredentialsStore,
     private val webDavUrlChecker: WebDavUrlChecker
 ) {
 
@@ -52,19 +50,10 @@ class WebDavMountRepository @Inject constructor(
         // create in database
         val mount = WebDavMount(
             url = webdavUrl,
-            name = displayName
+            name = displayName,
+            credentials = credentials
         )
-        val id = mountDao.insert(mount)
-
-        // store credentials; don't leave a mount without its credentials behind if that fails
-        try {
-            credentialsStore.setCredentials(id, credentials)
-        } catch (e: Exception) {
-            withContext(NonCancellable) {
-                mountDao.delete(mount.copy(id = id))
-            }
-            throw e
-        }
+        mountDao.insert(mount)
 
         // notify content URI listeners
         DocumentProviderUtils.notifyMountsChanged(context)
@@ -73,15 +62,18 @@ class WebDavMountRepository @Inject constructor(
     }
 
     suspend fun delete(mount: WebDavMount) {
-        // remove mount from database
+        // remove mount (including its credentials) from database
         mountDao.delete(mount)
-
-        // remove credentials, too
-        credentialsStore.setCredentials(mount.id, null)
 
         // notify content URI listeners
         DocumentProviderUtils.notifyMountsChanged(context)
     }
+
+    /**
+     * @return the credentials of the mount, or `null` if the mount doesn't exist or has no credentials
+     */
+    suspend fun getCredentials(mountId: Long): Credentials? =
+        mountDao.getCredentials(mountId)
 
     fun getAllFlow() = mountDao.getAllFlow()
 

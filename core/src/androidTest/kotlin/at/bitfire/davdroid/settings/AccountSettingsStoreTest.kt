@@ -16,6 +16,7 @@ import at.bitfire.davdroid.db.DbAccount
 import at.bitfire.davdroid.db.migration.AutoMigration12
 import at.bitfire.davdroid.db.migration.AutoMigration16
 import at.bitfire.davdroid.db.migration.AutoMigration18
+import at.bitfire.davdroid.db.migration.AutoMigration22
 import at.bitfire.davdroid.security.CredentialCipher
 import at.bitfire.davdroid.security.CredentialsSerializer
 import at.bitfire.davdroid.sync.account.TestAccount
@@ -59,6 +60,7 @@ class AccountSettingsStoreTest(private val parameters: TestParameters) {
                 .addAutoMigrationSpec(mockk<AutoMigration12>())
                 .addAutoMigrationSpec(mockk<AutoMigration16>())
                 .addAutoMigrationSpec(mockk<AutoMigration18>())
+                .addAutoMigrationSpec(mockk<AutoMigration22>())
                 .fallbackToDestructiveMigration(dropAllTables = true)
                 .build()
             lateinit var accountId: DbAccountId

@@ -15,6 +15,8 @@ import at.bitfire.synctools.util.SensitiveString.Companion.toSensitiveString
 import io.ktor.http.ContentType
 import io.ktor.http.Url
 import kotlinx.serialization.json.Json
+import java.util.logging.Level
+import java.util.logging.Logger
 import javax.inject.Inject
 
 /**
@@ -26,13 +28,25 @@ class Converters @Inject constructor(
     private val credentialsSerializer: CredentialsSerializer
 ) {
 
+    private val logger: Logger = Logger.getLogger(javaClass.name)
+
     @TypeConverter
     fun credentialsToString(credentials: Credentials?): String? =
         credentials?.let { Json.encodeToString(credentialsSerializer, it) }
 
     @TypeConverter
     fun stringToCredentials(value: String?): Credentials? =
-        value?.let { Json.decodeFromString(credentialsSerializer, it) }
+        value?.let {
+            try {
+                Json.decodeFromString(credentialsSerializer, it)
+            } catch (e: Exception) {
+                // Don't let one unreadable value (decryption failed, for instance when the key is lost after a device restore,
+                // or corrupt data) make the whole table unreadable. Requests then are sent without credentials, so that the
+                // user is asked to authenticate again.
+                logger.log(Level.WARNING, "Couldn't read stored credentials", e)
+                null
+            }
+        }
 
     @TypeConverter
     fun urlToString(url: Url?) =

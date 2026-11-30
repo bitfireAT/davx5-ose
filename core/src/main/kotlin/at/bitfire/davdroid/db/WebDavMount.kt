@@ -6,6 +6,7 @@ package at.bitfire.davdroid.db
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import at.bitfire.davdroid.settings.Credentials
 import io.ktor.http.Url
 
 @Entity(tableName = "webdav_mount")
@@ -17,8 +18,8 @@ data class WebDavMount(
     val name: String,
 
     /** URL of the WebDAV service, including trailing slash */
-    val url: Url
+    val url: Url,
 
-    // credentials are stored using CredentialsStore
-
+    /** credentials to access the mount (password and auth state are stored encrypted, see [at.bitfire.davdroid.security.CredentialsSerializer]) */
+    val credentials: Credentials? = null
 )

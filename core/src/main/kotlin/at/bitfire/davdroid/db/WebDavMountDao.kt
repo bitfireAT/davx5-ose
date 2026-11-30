@@ -8,6 +8,7 @@ import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.Query
+import at.bitfire.davdroid.settings.Credentials
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -21,6 +22,12 @@ interface WebDavMountDao {
 
     @Query("SELECT * FROM webdav_mount ORDER BY name, url")
     fun getAllFlow(): Flow<List<WebDavMount>>
+
+    /**
+     * @return the credentials of the mount, or `null` if the mount doesn't exist or has no credentials
+     */
+    @Query("SELECT credentials FROM webdav_mount WHERE id=:id")
+    suspend fun getCredentials(id: Long): Credentials?
 
     @Query("SELECT * FROM webdav_mount WHERE id=:id")
     suspend fun getById(id: Long): WebDavMount

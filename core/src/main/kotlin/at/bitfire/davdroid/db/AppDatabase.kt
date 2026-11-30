@@ -24,6 +24,7 @@ import at.bitfire.davdroid.R
 import at.bitfire.davdroid.db.migration.AutoMigration12
 import at.bitfire.davdroid.db.migration.AutoMigration16
 import at.bitfire.davdroid.db.migration.AutoMigration18
+import at.bitfire.davdroid.db.migration.AutoMigration22
 import at.bitfire.davdroid.resource.local.AddressBookAccountManager
 import at.bitfire.davdroid.ui.AccountsActivity
 import at.bitfire.davdroid.ui.NotificationRegistry
@@ -54,7 +55,8 @@ import javax.inject.Singleton
     SyncStats::class,
     WebDavDocument::class,
     WebDavMount::class
-], exportSchema = true, version = 21, autoMigrations = [
+], exportSchema = true, version = 22, autoMigrations = [
+    AutoMigration(from = 21, to = 22, spec = AutoMigration22::class),   // webdav_mount: add credentials
     AutoMigration(from = 20, to = 21),      // service: add accountId
     AutoMigration(from = 19, to = 20),      // add account, account_setting
     AutoMigration(from = 18, to = 19),      // collection: add pushRegisteredEndpoint
