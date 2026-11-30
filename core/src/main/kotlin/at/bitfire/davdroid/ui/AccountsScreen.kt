@@ -82,7 +82,6 @@ import at.bitfire.davdroid.ui.composable.ActionCard
 import at.bitfire.davdroid.ui.composable.AppTheme
 import at.bitfire.davdroid.ui.composable.FlavorComposable
 import at.bitfire.davdroid.ui.composable.ProgressBar
-import at.bitfire.davdroid.util.hasHandler
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -275,6 +274,12 @@ fun AccountsScreen(
 
                             // Warnings show as action cards
                             val context = LocalContext.current
+                            val msgActivityNotFound = stringResource(R.string.activity_not_found)
+                            val onActivityNotFound: () -> Unit = {
+                                scope.launch {
+                                    snackbarHostState.showSnackbar(msgActivityNotFound)
+                                }
+                            }
                             SyncWarnings(
                                 problemAccountsCount = problemAccountsCount,
                                 onAccountsCheck = onAccountsCheck,
@@ -284,14 +289,12 @@ fun AccountsScreen(
                                 internetWarning = internetUnavailable,
                                 onManageConnections = {
                                     val intent = Intent(Settings.ACTION_WIRELESS_SETTINGS)
-                                    if (intent.hasHandler(context))
-                                        context.startActivity(intent)
+                                    context.tryStartActivity(intent, onError = onActivityNotFound)
                                 },
                                 batterySaverActive = batterySaverActive,
                                 onManageBatterySaver = {
                                     val intent = Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS)
-                                    if (intent.hasHandler(context))
-                                        context.startActivity(intent)
+                                    context.tryStartActivity(intent, onError = onActivityNotFound)
                                 },
                                 dataSaverActive = dataSaverActive,
                                 onManageDataSaver = {
@@ -299,21 +302,18 @@ fun AccountsScreen(
                                         /* action = */ Settings.ACTION_IGNORE_BACKGROUND_DATA_RESTRICTIONS_SETTINGS,
                                         /* uri = */ "package:${context.packageName}".toUri()
                                     )
-                                    if (intent.hasHandler(context))
-                                        context.startActivity(intent)
+                                    context.tryStartActivity(intent, onError = onActivityNotFound)
                                 },
                                 lowStorageWarning = storageLow,
                                 onManageStorage = {
                                     val intent = Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS)
-                                    if (intent.hasHandler(context))
-                                        context.startActivity(intent)
+                                    context.tryStartActivity(intent, onError = onActivityNotFound)
                                 },
                                 calendarStorageDisabled = calendarStorageDisabled,
                                 contactsStorageDisabled = contactsStorageDisabled,
                                 onManageApps = {
                                     val intent = Intent(Settings.ACTION_APPLICATION_SETTINGS)
-                                    if (intent.hasHandler(context))
-                                        context.startActivity(intent)
+                                    context.tryStartActivity(intent, onError = onActivityNotFound)
                                 }
                             )
 

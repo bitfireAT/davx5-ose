@@ -17,7 +17,7 @@ import at.bitfire.davdroid.R
 import at.bitfire.davdroid.accounts.AccountId
 import at.bitfire.davdroid.accounts.AccountIdIntentSerializer
 import at.bitfire.davdroid.ui.account.AccountSettingsActivity.Companion.editAccountSettingsActivityIntent
-import at.bitfire.davdroid.util.hasHandler
+import at.bitfire.davdroid.ui.tryStartActivity
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
@@ -49,9 +49,7 @@ class WifiPermissionsActivity: AppCompatActivity() {
                     else
                         stringResource(R.string.wifi_permissions_background_location_permission_label),
                 onEnableLocationService = {
-                    val intent = Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
-                    if (intent.hasHandler(this))
-                        startActivity(intent)
+                    tryStartActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
                 },
                 onNavUp = ::onSupportNavigateUp
             )

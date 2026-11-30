@@ -4,8 +4,6 @@
 
 package at.bitfire.davdroid.ui.setup
 
-import android.annotation.SuppressLint
-import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -48,6 +46,7 @@ import at.bitfire.davdroid.ui.UiUtils.haveCustomTabs
 import at.bitfire.davdroid.ui.composable.Assistant
 import at.bitfire.davdroid.ui.composable.IconCard
 import at.bitfire.davdroid.ui.composable.ProgressBar
+import at.bitfire.davdroid.ui.tryLaunch
 import io.ktor.http.HttpHeaders
 import kotlinx.coroutines.launch
 
@@ -77,6 +76,7 @@ object NextcloudLogin : LoginType {
         )
 
         val context = LocalContext.current
+        val msgInstallBrowser = stringResource(R.string.install_browser)
         val checkResultCallback = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
             model.onReturnFromBrowser()
         }
@@ -103,14 +103,11 @@ object NextcloudLogin : LoginType {
                     // fallback: launch normal browser
                     val browser = Intent(Intent.ACTION_VIEW, loginUri)
                     browser.addCategory(Intent.CATEGORY_BROWSABLE)
-                    try {
-                        checkResultCallback.launch(browser)
-                    } catch (_: ActivityNotFoundException) {
+                    checkResultCallback.tryLaunch(browser, onError = {
                         this@LaunchedEffect.launch {
-                            @SuppressLint("LocalContextGetResourceValueCall")
-                            snackbarHostState.showSnackbar(context.getString(R.string.install_browser))
+                            snackbarHostState.showSnackbar(msgInstallBrowser)
                         }
-                    }
+                    })
                 }
             }
         }

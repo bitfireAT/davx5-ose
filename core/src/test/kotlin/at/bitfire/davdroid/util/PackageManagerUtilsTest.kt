@@ -4,10 +4,7 @@
 
 package at.bitfire.davdroid.util
 
-import android.content.Intent
-import android.content.pm.ActivityInfo
 import android.content.pm.ProviderInfo
-import android.content.pm.ResolveInfo
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -20,26 +17,6 @@ import org.robolectric.Shadows.shadowOf
 class PackageManagerUtilsTest {
 
     private val context = RuntimeEnvironment.getApplication()
-
-    @Test
-    fun `hasHandler() returns false when no app can handle the intent`() {
-        val intent = Intent("at.bitfire.davdroid.test.UNKNOWN_ACTION")
-
-        assertFalse(intent.hasHandler(context))
-    }
-
-    @Test
-    fun `hasHandler() returns true when an app can handle the intent`() {
-        val intent = Intent(Intent.ACTION_VIEW)
-        shadowOf(context.packageManager).addResolveInfoForIntent(intent, ResolveInfo().apply {
-            activityInfo = ActivityInfo().apply {
-                packageName = context.packageName
-                name = "TestActivity"
-            }
-        })
-
-        assertTrue(intent.hasHandler(context))
-    }
 
     @Test
     fun `hasProvider() returns false when the provider is unknown`() {

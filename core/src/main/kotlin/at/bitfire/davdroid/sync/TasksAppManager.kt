@@ -23,7 +23,7 @@ import at.bitfire.davdroid.resource.local.LocalTaskListStore
 import at.bitfire.davdroid.settings.Settings
 import at.bitfire.davdroid.settings.SettingsManager
 import at.bitfire.davdroid.ui.NotificationRegistry
-import at.bitfire.davdroid.util.hasHandler
+import at.bitfire.davdroid.ui.hasHandler
 import at.bitfire.davdroid.util.hasProvider
 import at.bitfire.synctools.storage.TaskProvider
 import at.bitfire.synctools.storage.TaskProvider.ProviderName
