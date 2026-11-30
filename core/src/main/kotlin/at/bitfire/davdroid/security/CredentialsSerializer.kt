@@ -5,6 +5,7 @@
 package at.bitfire.davdroid.security
 
 import at.bitfire.davdroid.settings.Credentials
+import at.bitfire.davdroid.util.Base64ByteArraySerializer
 import at.bitfire.synctools.util.SensitiveString.Companion.toSensitiveString
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.descriptors.SerialDescriptor
@@ -17,7 +18,6 @@ import kotlinx.serialization.encoding.decodeStructure
 import kotlinx.serialization.encoding.encodeStructure
 import net.openid.appauth.AuthState
 import javax.inject.Inject
-import kotlin.io.encoding.Base64
 
 /**
  * Serializes [Credentials]. The password and the OAuth auth state are stored encrypted (Base64 of the ciphertext) using [CredentialCipher].
@@ -28,9 +28,9 @@ class CredentialsSerializer @Inject constructor(
 
     override val descriptor: SerialDescriptor = buildClassSerialDescriptor("at.bitfire.davdroid.settings.CredentialsSerializer") {
         element<String?>("username", isOptional = true)
-        element<String?>("password", isOptional = true)
+        element("password", descriptor = Base64ByteArraySerializer.descriptor, isOptional = true)
         element<String?>("certificateAlias", isOptional = true)
-        element<String?>("authState", isOptional = true)
+        element("authState", descriptor = Base64ByteArraySerializer.descriptor, isOptional = true)
     }
 
     companion object {
@@ -54,8 +54,7 @@ class CredentialsSerializer @Inject constructor(
             }
             value.password?.let { password ->
                 val bytes = cipher.encryptSecret(password.asString(), CONTEXT_PASSWORD)
-                val base64 = Base64.Mime.encode(bytes)
-                encodeStringElement(descriptor, IDX_PASSWORD, base64)
+                encodeSerializableElement(descriptor, IDX_PASSWORD, Base64ByteArraySerializer, bytes)
             }
             value.certificateAlias?.let { alias ->
                 encodeStringElement(descriptor, IDX_CERT_ALIAS, alias)
@@ -63,7 +62,7 @@ class CredentialsSerializer @Inject constructor(
             value.authState?.jsonSerializeString()?.let { json ->
                 // contains refresh and access tokens, so it must be encrypted as well
                 val bytes = cipher.encryptSecret(json, CONTEXT_AUTH_STATE)
-                encodeStringElement(descriptor, IDX_AUTH_STATE, Base64.Mime.encode(bytes))
+                encodeSerializableElement(descriptor, IDX_AUTH_STATE, Base64ByteArraySerializer, bytes)
             }
         }
     }
@@ -71,28 +70,26 @@ class CredentialsSerializer @Inject constructor(
     override fun deserialize(decoder: Decoder): Credentials =
         decoder.decodeStructure(descriptor) {
             var username: String? = null
-            var passwordBase64: String? = null
+            var passwordRaw: ByteArray? = null
             var certificateAlias: String? = null
-            var authStateBase64: String? = null
+            var authStateRaw: ByteArray? = null
 
             while (true) {
                 when (val index = decodeElementIndex(descriptor)) {
                     IDX_USERNAME -> username = decodeStringElement(descriptor, IDX_USERNAME)
-                    IDX_PASSWORD -> passwordBase64 = decodeStringElement(descriptor, IDX_PASSWORD)
+                    IDX_PASSWORD -> passwordRaw = decodeSerializableElement(descriptor, IDX_PASSWORD, Base64ByteArraySerializer)
                     IDX_CERT_ALIAS -> certificateAlias = decodeStringElement(descriptor, IDX_CERT_ALIAS)
-                    IDX_AUTH_STATE -> authStateBase64 = decodeStringElement(descriptor, IDX_AUTH_STATE)
+                    IDX_AUTH_STATE -> authStateRaw = decodeSerializableElement(descriptor, IDX_AUTH_STATE, Base64ByteArraySerializer)
                     CompositeDecoder.DECODE_DONE -> break
                     else -> error("Unexpected index $index")
                 }
             }
 
-            val password = passwordBase64?.let { base64 ->
-                val bytes = Base64.Mime.decode(base64)
+            val password = passwordRaw?.let { bytes ->
                 cipher.decryptSecret(bytes, CONTEXT_PASSWORD)
             }?.toSensitiveString()
 
-            val authState = authStateBase64?.let { base64 ->
-                val bytes = Base64.Mime.decode(base64)
+            val authState = authStateRaw?.let { bytes ->
                 AuthState.jsonDeserialize(cipher.decryptSecret(bytes, CONTEXT_AUTH_STATE))
             }
 
