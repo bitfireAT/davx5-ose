@@ -6,9 +6,6 @@ package at.bitfire.davdroid.security
 
 import at.bitfire.davdroid.settings.Credentials
 import at.bitfire.synctools.util.SensitiveString.Companion.toSensitiveString
-import dagger.assisted.Assisted
-import dagger.assisted.AssistedFactory
-import dagger.assisted.AssistedInject
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildClassSerialDescriptor
@@ -19,21 +16,15 @@ import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.encoding.decodeStructure
 import kotlinx.serialization.encoding.encodeStructure
 import net.openid.appauth.AuthState
+import javax.inject.Inject
 import kotlin.io.encoding.Base64
 
 /**
- * Serializes [Credentials]. The password and the OAuth auth state are stored encrypted (Base64 of the ciphertext) using [CredentialCipher],
- * bound to [mountId] as associated data. Create instances with [Factory].
+ * Serializes [Credentials]. The password and the OAuth auth state are stored encrypted (Base64 of the ciphertext) using [CredentialCipher].
  */
-class CredentialsSerializer @AssistedInject constructor(
-    @Assisted private val mountId: Long,
+class CredentialsSerializer @Inject constructor(
     private val cipher: CredentialCipher
 ) : KSerializer<Credentials> {
-
-    @AssistedFactory
-    interface Factory {
-        fun create(mountId: Long): CredentialsSerializer
-    }
 
     override val descriptor: SerialDescriptor = buildClassSerialDescriptor("at.bitfire.davdroid.settings.CredentialsSerializer") {
         element<String?>("username", isOptional = true)
@@ -47,6 +38,10 @@ class CredentialsSerializer @AssistedInject constructor(
         const val IDX_PASSWORD = 1
         const val IDX_CERT_ALIAS = 2
         const val IDX_AUTH_STATE = 3
+
+        /** Associated data contexts, so that the password and auth state ciphertexts can't be swapped. */
+        private const val CONTEXT_PASSWORD = "password"
+        private const val CONTEXT_AUTH_STATE = "authState"
     }
 
     override fun serialize(
@@ -58,7 +53,7 @@ class CredentialsSerializer @AssistedInject constructor(
                 encodeStringElement(descriptor, IDX_USERNAME, username)
             }
             value.password?.let { password ->
-                val bytes = cipher.encryptSecret(password.asString(), mountId.toString())
+                val bytes = cipher.encryptSecret(password.asString(), CONTEXT_PASSWORD)
                 val base64 = Base64.Mime.encode(bytes)
                 encodeStringElement(descriptor, IDX_PASSWORD, base64)
             }
@@ -67,7 +62,7 @@ class CredentialsSerializer @AssistedInject constructor(
             }
             value.authState?.jsonSerializeString()?.let { json ->
                 // contains refresh and access tokens, so it must be encrypted as well
-                val bytes = cipher.encryptSecret(json, authStateId())
+                val bytes = cipher.encryptSecret(json, CONTEXT_AUTH_STATE)
                 encodeStringElement(descriptor, IDX_AUTH_STATE, Base64.Mime.encode(bytes))
             }
         }
@@ -93,17 +88,14 @@ class CredentialsSerializer @AssistedInject constructor(
 
             val password = passwordBase64?.let { base64 ->
                 val bytes = Base64.Mime.decode(base64)
-                cipher.decryptSecret(bytes, mountId.toString())
+                cipher.decryptSecret(bytes, CONTEXT_PASSWORD)
             }?.toSensitiveString()
 
             val authState = authStateBase64?.let { base64 ->
                 val bytes = Base64.Mime.decode(base64)
-                AuthState.jsonDeserialize(cipher.decryptSecret(bytes, authStateId()))
+                AuthState.jsonDeserialize(cipher.decryptSecret(bytes, CONTEXT_AUTH_STATE))
             }
 
             Credentials(username, password, certificateAlias, authState)
         }
-
-    /** Associated data ID of the auth state, so that it can't be swapped with the password ciphertext. */
-    private fun authStateId() = "$mountId.authState"
 }

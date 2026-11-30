@@ -9,10 +9,11 @@ import at.bitfire.synctools.util.SensitiveString.Companion.toSensitiveString
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 import net.openid.appauth.AuthState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -26,7 +27,7 @@ class CredentialsSerializerTest {
     val hiltRule = HiltAndroidRule(this)
 
     @Inject
-    lateinit var factory: CredentialsSerializer.Factory
+    lateinit var serializer: CredentialsSerializer
 
     @Before
     fun setUp() {
@@ -38,7 +39,6 @@ class CredentialsSerializerTest {
 
     @Test
     fun testRoundTrip_AllFields() {
-        val serializer = factory.create(1)
         val original = Credentials("user", "secret".toSensitiveString(), "alias", authState())
 
         val decoded = Json.decodeFromString(serializer, Json.encodeToString(serializer, original))
@@ -51,14 +51,12 @@ class CredentialsSerializerTest {
 
     @Test
     fun testRoundTrip_OnlyUsername() {
-        val serializer = factory.create(1)
         val decoded = Json.decodeFromString(serializer, Json.encodeToString(serializer, Credentials(username = "user")))
         assertEquals(Credentials(username = "user"), decoded)
     }
 
     @Test
     fun testSecretsAreNotStoredInPlaintext() {
-        val serializer = factory.create(1)
         val json = Json.encodeToString(serializer, Credentials("user", "secret".toSensitiveString(), null, authState()))
 
         assertFalse(json.contains("secret"))
@@ -67,11 +65,12 @@ class CredentialsSerializerTest {
     }
 
     @Test
-    fun testAuthStateBoundToMountId() {
-        val json = Json.encodeToString(factory.create(1), Credentials(authState = authState()))
+    fun testCiphertextsCantBeSwappedBetweenFields() {
+        val json = Json.encodeToString(serializer, Credentials(password = "secret".toSensitiveString(), authState = authState()))
+        val obj = Json.parseToJsonElement(json).jsonObject
+        val swapped = JsonObject(obj + mapOf("password" to obj["authState"]!!, "authState" to obj["password"]!!))
 
-        assertNotNull(Json.decodeFromString(factory.create(1), json).authState)
-        assertTrue(runCatching { Json.decodeFromString(factory.create(2), json) }.isFailure)
+        assertTrue(runCatching { Json.decodeFromString(serializer, swapped.toString()) }.isFailure)
     }
 
 }

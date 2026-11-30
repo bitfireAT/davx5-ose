@@ -28,13 +28,13 @@ import javax.inject.Inject
 /**
  * Credentials used to be stored as separate entries in [EncryptedSharedPreferences] (deprecated by Jetpack).
  *
- * This migration serializes them with [CredentialsSerializer] (password encrypted with Tink and bound to the mount ID)
+ * This migration serializes them with [CredentialsSerializer] (password encrypted with Tink)
  * and deletes the legacy preferences afterwards.
  */
 class CredentialsMigration1 @Inject constructor(
     @ApplicationContext private val context: Context,
     private val logger: Logger,
-    private val serializerFactory: CredentialsSerializer.Factory
+    private val serializer: CredentialsSerializer
 ): CredentialsMigration {
 
     override fun migrate(prefs: SharedPreferences) {
@@ -65,7 +65,7 @@ class CredentialsMigration1 @Inject constructor(
                 legacy.getString("$mountId.$PASSWORD", null)?.toSensitiveString(),
                 legacy.getString("$mountId.$CERTIFICATE_ALIAS", null)
             )
-            val json = Json.encodeToString(serializerFactory.create(mountId), credentials)
+            val json = Json.encodeToString(serializer, credentials)
             prefs.edit(commit = true) { putString(key, json) }
             logger.fine("Migrated credentials of WebDAV mount $mountId")
         }

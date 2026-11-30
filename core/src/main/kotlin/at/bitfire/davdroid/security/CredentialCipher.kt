@@ -30,21 +30,29 @@ class CredentialCipher(@ApplicationContext context: Context) {
         handle.getPrimitive(Aead::class.java)
     }
 
-    fun encryptSecret(plainSecret: String, id: String): ByteArray {
+    /**
+     * Encrypts a secret.
+     *
+     * @param plainSecret   the secret to encrypt
+     * @param context       identifies the kind of secret (for instance `"password"`); bound to the ciphertext as
+     *                      associated data, so that ciphertexts of different kinds can't be swapped
+     */
+    fun encryptSecret(plainSecret: String, context: String): ByteArray {
         val plaintextBytes = plainSecret.toByteArray(StandardCharsets.UTF_8)
         return try {
-            aead.encrypt(plaintextBytes, associatedData(id))
+            aead.encrypt(plaintextBytes, associatedData(context))
         } finally {
             plaintextBytes.fill(0)
         }
     }
 
     /**
-     * Throws GeneralSecurityException if tampered, wrong id, or unrecoverable on a restored device.
+     * @param context   the same value that was used for [encryptSecret]
+     *
+     * @throws GeneralSecurityException if tampered, wrong context, or unrecoverable on a restored device
      */
-    @Throws(GeneralSecurityException::class)
-    fun decryptSecret(ciphertext: ByteArray, id: String): String {
-        val decryptedBytes = aead.decrypt(ciphertext, associatedData(id))
+    fun decryptSecret(ciphertext: ByteArray, context: String): String {
+        val decryptedBytes = aead.decrypt(ciphertext, associatedData(context))
         return try {
             String(decryptedBytes, StandardCharsets.UTF_8)
         } finally {
@@ -52,8 +60,8 @@ class CredentialCipher(@ApplicationContext context: Context) {
         }
     }
 
-    private fun associatedData(id: String): ByteArray =
-        "credential.secret:$id".toByteArray(StandardCharsets.UTF_8)
+    private fun associatedData(context: String): ByteArray =
+        "credential.secret:$context".toByteArray(StandardCharsets.UTF_8)
 
     companion object {
         private val VARIANT_PREFIX = BuildConfig.LIBRARY_PACKAGE_NAME.substringAfterLast('.')

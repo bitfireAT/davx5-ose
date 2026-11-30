@@ -42,7 +42,7 @@ class CredentialsMigration1Test {
     lateinit var migration: CredentialsMigration1
 
     @Inject
-    lateinit var serializerFactory: CredentialsSerializer.Factory
+    lateinit var serializer: CredentialsSerializer
 
     private lateinit var newPrefs: SharedPreferences
 
@@ -81,7 +81,7 @@ class CredentialsMigration1Test {
 
     private fun readMigrated(mountId: Long): Credentials? =
         newPrefs.getString(CredentialsStore.key(mountId), null)?.let { json ->
-            Json.decodeFromString(serializerFactory.create(mountId), json)
+            Json.decodeFromString(serializer, json)
         }
 
     private fun legacyFileExists() =
@@ -140,17 +140,14 @@ class CredentialsMigration1Test {
     }
 
     @Test
-    fun testMigrate_PasswordIsEncryptedAndBoundToMountId() {
+    fun testMigrate_PasswordIsEncrypted() {
         writeLegacy(1, "user", "secret", null)
 
         migration.migrate(newPrefs)
 
         val stored = newPrefs.getString(CredentialsStore.key(1), null)!!
         assertFalse(stored.contains("secret"))
-
-        // ciphertext of mount 1 must not decrypt when read as another mount
-        val result = runCatching { Json.decodeFromString(serializerFactory.create(2), stored) }
-        assertTrue(result.isFailure)
+        assertEquals("secret", Json.decodeFromString(serializer, stored).password?.asString())
     }
 
     @Test
@@ -158,7 +155,7 @@ class CredentialsMigration1Test {
         writeLegacy(1, "old-user", "old-pass", null)
         val existing = Credentials(username = "new-user", password = "new-pass".toSensitiveString())
         newPrefs.edit(commit = true) {
-            putString(CredentialsStore.key(1), Json.encodeToString(serializerFactory.create(1), existing))
+            putString(CredentialsStore.key(1), Json.encodeToString(serializer, existing))
         }
 
         migration.migrate(newPrefs)

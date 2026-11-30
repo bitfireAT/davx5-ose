@@ -20,7 +20,7 @@ import javax.inject.Provider
 /**
  * Stores the [Credentials] of WebDAV mounts, keyed by mount ID.
  *
- * Credentials are serialized with [CredentialsSerializer] (the password is encrypted with Tink and bound to the mount ID).
+ * Credentials are serialized with [CredentialsSerializer] (the password is encrypted with Tink).
  * The storage format is versioned; older storages are upgraded by [CredentialsMigration]s when the store is accessed
  * for the first time.
  */
@@ -28,7 +28,7 @@ class CredentialsStore @Inject constructor(
     @ApplicationContext private val context: Context,
     private val logger: Logger,
     private val migrations: Map<Int, @JvmSuppressWildcards Provider<CredentialsMigration>>,
-    private val serializerFactory: CredentialsSerializer.Factory
+    private val serializer: CredentialsSerializer
 ) {
 
     /** Set if the storage couldn't be updated to [CURRENT_VERSION]. Credentials that haven't been migrated are then not available. */
@@ -53,7 +53,7 @@ class CredentialsStore @Inject constructor(
             return null
         }
         return try {
-            Json.decodeFromString(serializerFactory.create(mountId), json)
+            Json.decodeFromString(serializer, json)
         } catch (e: Exception) {
             logger.log(Level.WARNING, "Couldn't read credentials of WebDAV mount $mountId", e)
             throw CredentialsUnreadableException(mountId, e)
@@ -68,7 +68,7 @@ class CredentialsStore @Inject constructor(
     fun setCredentials(mountId: Long, credentials: Credentials?) {
         prefs.edit {
             if (credentials != null)
-                putString(key(mountId), Json.encodeToString(serializerFactory.create(mountId), credentials))
+                putString(key(mountId), Json.encodeToString(serializer, credentials))
             else
                 remove(key(mountId))
         }
