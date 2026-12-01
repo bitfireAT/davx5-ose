@@ -104,12 +104,11 @@ jobs:
 
       # Gradle and Android SDK often take more space than what is available on the default runner.
       # We try to free a few GB here to make gradle-managed devices more reliable.
-      - name: Free some disk space
-        uses: jlumbroso/free-disk-space@main
-        with:
-          android: false          # we need the Android SDK
-          large-packages: false   # apt takes too long
-          swap-storage: false     # Gradle needs much memory
+      # Same as jlumbroso/free-disk-space (.NET, Haskell, Docker images), but in the background
+      # so that Gradle can start right away. Space is only needed later for the emulator image.
+      # If a run fails with not enough space, check whether this step is still working.
+      - name: Free some disk space (in background)
+        run: (sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup; docker image prune -af) > /dev/null 2>&1 &
 
       # Enable virtualization for Android emulator
       - name: Enable KVM group perms
