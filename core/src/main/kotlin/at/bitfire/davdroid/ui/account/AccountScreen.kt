@@ -90,6 +90,8 @@ import at.bitfire.davdroid.ui.accountscheck.AccountsCheckActivity
 import at.bitfire.davdroid.ui.composable.ActionCard
 import at.bitfire.davdroid.ui.composable.AppTheme
 import at.bitfire.davdroid.ui.composable.ProgressBar
+import at.bitfire.davdroid.ui.hasHandler
+import at.bitfire.davdroid.ui.tryStartActivity
 import at.bitfire.synctools.storage.TaskProvider
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -158,7 +160,7 @@ fun AccountScreen(
             collection.displayName?.let { intent.putExtra("title", it) }
             collection.color?.let { intent.putExtra("color", it) }
 
-            if (context.packageManager.resolveActivity(intent, 0) != null)
+            if (intent.hasHandler(context))
                 context.startActivity(intent)
             else
                 model.noWebcalApp()
@@ -456,12 +458,14 @@ fun AccountScreen(
                                 }
 
                                 idxWebcal -> {
-                                    @SuppressLint("LocalContextGetResourceValueCall")
+                                    val msgNoWebcalHandler = stringResource(R.string.account_no_webcal_handler_found)
+                                    val msgInstallIcsx5 = stringResource(R.string.account_install_icsx5)
+                                    val msgNoAppStore = stringResource(R.string.intro_tasks_no_app_store)
                                     LaunchedEffect(showNoWebcalApp) {
                                         if (showNoWebcalApp) {
                                             if (snackbarHostState.showSnackbar(
-                                                    message = context.getString(R.string.account_no_webcal_handler_found),
-                                                    actionLabel = context.getString(R.string.account_install_icsx5),
+                                                    message = msgNoWebcalHandler,
+                                                    actionLabel = msgInstallIcsx5,
                                                     duration = SnackbarDuration.Long
                                                 ) == SnackbarResult.ActionPerformed
                                             ) {
@@ -469,8 +473,11 @@ fun AccountScreen(
                                                     Intent.ACTION_VIEW,
                                                     "market://details?id=at.bitfire.icsdroid".toUri()
                                                 )
-                                                if (context.packageManager.resolveActivity(installIntent, 0) != null)
-                                                    context.startActivity(installIntent)
+                                                context.tryStartActivity(installIntent, onError = {
+                                                    scope.launch {
+                                                        snackbarHostState.showSnackbar(msgNoAppStore)
+                                                    }
+                                                })
                                             }
                                             resetShowNoWebcalApp()
                                         }

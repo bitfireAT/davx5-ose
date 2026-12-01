@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import at.bitfire.davdroid.db.WebDavMount
+import at.bitfire.davdroid.ui.hasHandler
 import at.bitfire.davdroid.webdav.DocumentProviderUtils
 import at.bitfire.davdroid.webdav.WebDavMountRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -35,7 +36,7 @@ class WebdavMountsViewModel @Inject constructor(
 
     /** Whether the device has a file manager that can browse our document roots (independent of the mount). */
     // root ID doesn't matter for intent-filter matching, but the intent shape must match browseFiles()
-    val canBrowseFiles = browseFilesIntent("").hasHandler()
+    val canBrowseFiles = browseFilesIntent("").hasHandler(context)
 
     init {
         // refresh quota as soon as mounts are available
@@ -58,9 +59,6 @@ class WebdavMountsViewModel @Inject constructor(
             DocumentsContract.Root.MIME_TYPE_ITEM
         )
     }
-
-    /** Returns whether there's an app that can handle this intent. */
-    private fun Intent.hasHandler() = resolveActivity(context.packageManager) != null
 
     /**
      * Refreshes quota of all mounts (causes progress bar to be shown during refresh).

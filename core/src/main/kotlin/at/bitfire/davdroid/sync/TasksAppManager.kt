@@ -23,6 +23,8 @@ import at.bitfire.davdroid.resource.local.LocalTaskListStore
 import at.bitfire.davdroid.settings.Settings
 import at.bitfire.davdroid.settings.SettingsManager
 import at.bitfire.davdroid.ui.NotificationRegistry
+import at.bitfire.davdroid.ui.hasHandler
+import at.bitfire.davdroid.util.hasProvider
 import at.bitfire.synctools.storage.TaskProvider
 import at.bitfire.synctools.storage.TaskProvider.ProviderName
 import dagger.Lazy
@@ -73,7 +75,7 @@ class TasksAppManager @Inject constructor(
     private fun authorityToProviderName(authority: String): ProviderName? =
         ProviderName.entries
             .firstOrNull { it.authority == authority }
-            .takeIf { context.packageManager.resolveContentProvider(authority, 0) != null }
+            .takeIf { context.packageManager.hasProvider(authority) }
 
 
     /**
@@ -128,7 +130,7 @@ class TasksAppManager @Inject constructor(
             val intent = Intent(Intent.ACTION_VIEW, "market://details?id=${e.provider.packageName}".toUri())
             val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
 
-            if (intent.resolveActivity(pm) != null)
+            if (intent.hasHandler(context))
                 notify.setContentIntent(
                     TaskStackBuilder.create(context)
                         .addNextIntent(intent)

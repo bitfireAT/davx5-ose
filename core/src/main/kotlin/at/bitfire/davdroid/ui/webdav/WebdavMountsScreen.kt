@@ -65,10 +65,12 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import at.bitfire.davdroid.R
 import at.bitfire.davdroid.db.WebDavMount
 import at.bitfire.davdroid.db.WebDavMountWithQuota
+import at.bitfire.davdroid.ui.ActivityUtils
 import at.bitfire.davdroid.ui.ExternalUris
 import at.bitfire.davdroid.ui.UiUtils.toAnnotatedString
 import at.bitfire.davdroid.ui.composable.AppTheme
 import at.bitfire.davdroid.ui.composable.ProgressBar
+import at.bitfire.davdroid.ui.tryLaunch
 import at.bitfire.davdroid.util.DavUtils
 import at.bitfire.davdroid.util.DavUtils.toUrl
 import at.bitfire.davdroid.webdav.DocumentProviderUtils
@@ -359,7 +361,7 @@ fun WebdavMountsItem(
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                                 intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, uri)
                             }
-                            browser.launch(intent)
+                            browser.tryLaunch(intent, onError = { ActivityUtils.showActivityNotFoundToast(context) })
                         }
                     ) {
                         Text(

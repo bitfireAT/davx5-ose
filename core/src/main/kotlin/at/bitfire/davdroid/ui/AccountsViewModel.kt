@@ -7,7 +7,6 @@ package at.bitfire.davdroid.ui
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.content.pm.PackageManager.NameNotFoundException
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
@@ -39,6 +38,7 @@ import at.bitfire.davdroid.ui.composable.FlavorComposable
 import at.bitfire.davdroid.ui.intro.IntroPage
 import at.bitfire.davdroid.ui.intro.IntroPageFactory
 import at.bitfire.davdroid.util.broadcastReceiverFlow
+import at.bitfire.davdroid.util.hasProvider
 import at.bitfire.davdroid.util.packageChangedFlow
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -73,7 +73,7 @@ class AccountsViewModel @AssistedInject constructor(
     private val db: AppDatabase,
     introPageFactory: IntroPageFactory,
     private val logger: Logger,
-    private val settings: SettingsManager,
+    settings: SettingsManager,
     private val syncWorkerManager: SyncWorkerManager,
     private val syncPendingProvider: SyncPendingProvider
 ): ViewModel() {
@@ -277,12 +277,12 @@ class AccountsViewModel @AssistedInject constructor(
 
     /** whether the calendar storage is missing or disabled */
     val calendarStorageDisabled = packageChangedFlow(context).map {
-        !contentProviderAvailable(CalendarContract.AUTHORITY)
+        !context.packageManager.hasProvider(CalendarContract.AUTHORITY)
     }
 
     /** whether the calendar storage is missing or disabled */
     val contactsStorageDisabled = packageChangedFlow(context).map {
-        !contentProviderAvailable(ContactsContract.AUTHORITY)
+        !context.packageManager.hasProvider(ContactsContract.AUTHORITY)
     }
 
 
@@ -304,18 +304,5 @@ class AccountsViewModel @AssistedInject constructor(
                 syncWorkerManager.enqueueOneTimeAllAuthorities(accountId, manual = true)
         }
     }
-
-
-    // helpers
-
-    fun contentProviderAvailable(authority: String): Boolean =
-        try {
-            // resolveContentProvider returns null if the provider app is disabled or missing;
-            // so we can't distinguish between "disabled" and "not found"
-            context.packageManager.resolveContentProvider(authority, 0) != null
-        } catch (_: NameNotFoundException) {
-            logger.fine("$authority provider app not found")
-            false
-        }
 
 }
