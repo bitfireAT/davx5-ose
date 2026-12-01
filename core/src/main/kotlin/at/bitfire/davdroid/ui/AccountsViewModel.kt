@@ -7,7 +7,6 @@ package at.bitfire.davdroid.ui
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.content.pm.PackageManager.NameNotFoundException
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
@@ -74,7 +73,7 @@ class AccountsViewModel @AssistedInject constructor(
     private val db: AppDatabase,
     introPageFactory: IntroPageFactory,
     private val logger: Logger,
-    private val settings: SettingsManager,
+    settings: SettingsManager,
     private val syncWorkerManager: SyncWorkerManager,
     private val syncPendingProvider: SyncPendingProvider
 ): ViewModel() {
@@ -278,12 +277,12 @@ class AccountsViewModel @AssistedInject constructor(
 
     /** whether the calendar storage is missing or disabled */
     val calendarStorageDisabled = packageChangedFlow(context).map {
-        !contentProviderAvailable(CalendarContract.AUTHORITY)
+        !context.packageManager.hasProvider(CalendarContract.AUTHORITY)
     }
 
     /** whether the calendar storage is missing or disabled */
     val contactsStorageDisabled = packageChangedFlow(context).map {
-        !contentProviderAvailable(ContactsContract.AUTHORITY)
+        !context.packageManager.hasProvider(ContactsContract.AUTHORITY)
     }
 
 
@@ -305,16 +304,5 @@ class AccountsViewModel @AssistedInject constructor(
                 syncWorkerManager.enqueueOneTimeAllAuthorities(accountId, manual = true)
         }
     }
-
-
-    // helpers
-
-    fun contentProviderAvailable(authority: String): Boolean =
-        try {
-            context.packageManager.hasProvider(authority)
-        } catch (_: NameNotFoundException) {
-            logger.fine("$authority provider app not found")
-            false
-        }
 
 }
