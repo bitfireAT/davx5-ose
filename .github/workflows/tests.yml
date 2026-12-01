@@ -138,9 +138,9 @@ jobs:
           cache-read-only: true
 
       - name: Run lint
-        run: ./gradlew --build-cache --configuration-cache synctools:lintDebug
+        run: ./gradlew synctools:lintDebug
       - name: Run unit tests
-        run: ./gradlew --build-cache --configuration-cache synctools:testDebugUnitTest
+        run: ./gradlew synctools:testDebugUnitTest
 
   synctools_instrumented_tests:
     needs: [ check_changes, compile ]
