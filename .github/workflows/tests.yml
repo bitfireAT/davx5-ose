@@ -76,13 +76,14 @@ jobs:
           cache-encryption-key: ${{ secrets.gradle_encryption_key }}
           cache-read-only: true
 
-      - name: Lint checks
-        # run lint for core and app-ose
-        run: ./gradlew core:lintDebug app:lintOseDebug
-
-      - name: Unit tests
-        # currently no unit tests for app-ose
-        run: ./gradlew core:testDebugUnitTest
+      # one gradle call to allow parallelization (--continue to keep them independent):
+      # - lint for core and app-ose
+      # - unit tests for core (currently no unit tests for app-ose)
+      - name: Lint and unit tests
+        run: |
+          ./gradlew --continue \
+            core:lintDebug app:lintOseDebug \
+            core:testDebugUnitTest
 
   core_instrumented_tests:
     needs: compile
@@ -137,10 +138,12 @@ jobs:
           cache-encryption-key: ${{ secrets.gradle_encryption_key }}
           cache-read-only: true
 
-      - name: Run lint
-        run: ./gradlew synctools:lintDebug
-      - name: Run unit tests
-        run: ./gradlew synctools:testDebugUnitTest
+      # one gradle call to allow parallelization (--continue to keep them independent)
+      - name: Lint and unit tests
+        run: |
+          ./gradlew --continue \
+            synctools:lintDebug \
+            synctools:testDebugUnitTest
 
   synctools_instrumented_tests:
     needs: [ check_changes, compile ]
