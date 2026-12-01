@@ -71,6 +71,7 @@ object UiUtils {
     }
 
     fun haveCustomTabs(context: Context) = CustomTabsClient.getPackageName(context, null, false) != null
+
     fun updateTheme(context: Context) {
         val settings = EntryPointAccessors.fromApplication(context, UiUtilsEntryPoint::class.java).settingsManager()
         val mode = settings.getIntOrNull(Settings.PREFERRED_THEME) ?: Settings.PREFERRED_THEME_DEFAULT
