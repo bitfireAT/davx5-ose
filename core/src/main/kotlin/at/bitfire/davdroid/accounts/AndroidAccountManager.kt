@@ -104,13 +104,13 @@ class AndroidAccountManager @Inject constructor(
      * @return the created account, or `null` if it couldn't be created (for instance because the name is taken
      *   or there's already an account linked to [dbAccountId])
      */
-    fun createLinkedAccount(name: String, dbAccountId: Long): Account? {
+    fun createLinkedAccount(name: String, dbAccountId: String): Account? {
         if (findLinkedAccount(dbAccountId) != null)
             return null
 
         val account = Account(name, dbAccountType)
         return account.takeIf {
-            createAccount(account, mapOf(USER_DATA_ACCOUNT_ID to dbAccountId.toString()))
+            createAccount(account, mapOf(USER_DATA_ACCOUNT_ID to dbAccountId))
         }
     }
 
@@ -123,20 +123,20 @@ class AndroidAccountManager @Inject constructor(
     /**
      * Returns the Android account that is linked to the DB account with ID [dbAccountId].
      */
-    fun findLinkedAccount(dbAccountId: Long): Account? =
+    fun findLinkedAccount(dbAccountId: String): Account? =
         accountManager.get().getAccountsByType(dbAccountType).firstOrNull { getLinkedDbAccountId(it) == dbAccountId }
 
     /**
      * Returns the ID of the DB account that [account] is linked to, or `null` if it's not linked.
      */
-    fun getLinkedDbAccountId(account: Account): Long? =
-        accountManager.get().getUserData(account, USER_DATA_ACCOUNT_ID)?.toLongOrNull()
+    fun getLinkedDbAccountId(account: Account): String? =
+        accountManager.get().getUserData(account, USER_DATA_ACCOUNT_ID)
 
     /**
      * Sets the ID of the DB account that [account] is linked to.
      */
-    fun setLinkedDbAccountId(account: Account, accountId: Long) =
-        accountManager.get().setAndVerifyUserData(account, USER_DATA_ACCOUNT_ID, accountId.toString())
+    fun setLinkedDbAccountId(account: Account, accountId: String) =
+        accountManager.get().setAndVerifyUserData(account, USER_DATA_ACCOUNT_ID, accountId)
 
     /**
      * Gets all the given [keys] from [account]'s user data.
@@ -165,7 +165,7 @@ class AndroidAccountManager @Inject constructor(
     /**
      * Whether an Android account with the link [linkedDbAccountId] is orphaned, i.e. not linked to an existing DB account.
      */
-    suspend fun isOrphaned(linkedDbAccountId: Long?): Boolean =
+    suspend fun isOrphaned(linkedDbAccountId: String?): Boolean =
         linkedDbAccountId == null || dbAccountDao.get(linkedDbAccountId) == null
 
     /**

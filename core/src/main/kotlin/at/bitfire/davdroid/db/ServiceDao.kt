@@ -17,42 +17,42 @@ import kotlinx.coroutines.flow.Flow
 interface ServiceDao {
     @Deprecated("Use getByAccountAndType(accountId: AccountId, type: String) instead")
     @Query("SELECT * FROM service WHERE accountName=:accountName AND type=:type")
-    suspend fun getByAccountAndType(accountName: String, @ServiceType type: String): Service?
+    suspend fun getByAccountNameAndType(accountName: String, @ServiceType type: String): Service?
 
     @Query("SELECT * FROM service WHERE accountId=:accountId AND type=:type")
-    suspend fun getByAccountAndType(accountId: Long, @ServiceType type: String): Service?
+    suspend fun getByAccountIdAndType(accountId: String, @ServiceType type: String): Service?
 
     @Deprecated("Use getByAccountAndTypeFlow(accountId: AccountId, type: String) instead")
     @Query("SELECT * FROM service WHERE accountName=:accountName AND type=:type")
-    fun getByAccountAndTypeBlocking(accountName: String, @ServiceType type: String): Service?
+    fun getByAccountNameAndTypeBlocking(accountName: String, @ServiceType type: String): Service?
 
     @Query("SELECT * FROM service WHERE accountId=:accountId AND type=:type")
-    fun getByAccountAndTypeBlocking(accountId: Long, @ServiceType type: String): Service?
+    fun getByAccountIdAndTypeBlocking(accountId: String, @ServiceType type: String): Service?
 
     suspend fun getByAccountIdAndType(accountId: AccountId, @ServiceType type: String): Service? {
         return when (accountId) {
-            is LegacyAccount -> getByAccountAndType(accountId.androidAccount.name, type)
-            is DbAccountId -> getByAccountAndType(accountId.id, type)
+            is LegacyAccount -> getByAccountNameAndType(accountId.androidAccount.name, type)
+            is DbAccountId -> getByAccountIdAndType(accountId.id, type)
         }
     }
 
     fun getByAccountIdAndTypeBlocking(accountId: AccountId, @ServiceType type: String): Service? {
         return when (accountId) {
-            is LegacyAccount -> getByAccountAndTypeBlocking(accountId.androidAccount.name, type)
-            is DbAccountId -> getByAccountAndTypeBlocking(accountId.id, type)
+            is LegacyAccount -> getByAccountNameAndTypeBlocking(accountId.androidAccount.name, type)
+            is DbAccountId -> getByAccountIdAndTypeBlocking(accountId.id, type)
         }
     }
 
     @Deprecated("Use getByAccountAndTypeFlow(accountId: AccountId, type: String) instead")
     @Query("SELECT * FROM service WHERE accountName=:accountName AND type=:type")
-    fun getByAccountAndTypeFlow(accountName: String, @ServiceType type: String): Flow<Service?>
+    fun getByAccountNameAndTypeFlow(accountName: String, @ServiceType type: String): Flow<Service?>
 
     @Query("SELECT * FROM service WHERE accountId=:accountId AND type=:type")
-    fun getByAccountAndTypeFlow(accountId: Long, @ServiceType type: String): Flow<Service?>
+    fun getByAccountAndTypeFlow(accountId: String, @ServiceType type: String): Flow<Service?>
 
     fun getByAccountAndTypeFlow(accountId: AccountId, @ServiceType type: String): Flow<Service?> {
         return when (accountId) {
-            is LegacyAccount -> getByAccountAndTypeFlow(accountId.androidAccount.name, type)
+            is LegacyAccount -> getByAccountNameAndTypeFlow(accountId.androidAccount.name, type)
             is DbAccountId -> getByAccountAndTypeFlow(accountId.id, type)
         }
     }

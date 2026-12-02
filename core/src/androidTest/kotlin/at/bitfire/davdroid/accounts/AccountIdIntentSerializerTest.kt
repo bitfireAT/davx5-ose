@@ -22,7 +22,7 @@ class AccountIdIntentSerializerTest {
 
     @Test
     fun test_roundTrip_DbAccount() {
-        val account = DbAccountId(123L)
+        val account = DbAccountId("123")
         val intent = Intent().apply {
             AccountIdIntentSerializer.addExtra(this, "account", account)
         }

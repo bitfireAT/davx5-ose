@@ -22,7 +22,7 @@ fun Data.Builder.putAccountId(accountId: AccountId): Data.Builder {
             putString(INPUT_ACCOUNT_TYPE, account.type)
         }
         is DbAccountId -> {
-            putLong(INPUT_ACCOUNT_ID, accountId.id)
+            putString(INPUT_ACCOUNT_ID, accountId.id)
         }
     }
 
@@ -30,14 +30,14 @@ fun Data.Builder.putAccountId(accountId: AccountId): Data.Builder {
 }
 
 fun Data.getAccountId(): AccountId? {
-    val accountId = getLong(INPUT_ACCOUNT_ID, 0L)
+    val accountId = getString(INPUT_ACCOUNT_ID)
     val accountName = getString(INPUT_ACCOUNT_NAME)
     val accountType = getString(INPUT_ACCOUNT_TYPE)
 
     if (accountName != null && accountType != null) {
         val account = Account(accountName, accountType)
         return LegacyAccount(account)
-    } else if (accountId > 0) {
+    } else if (accountId != null) {
         return DbAccountId(accountId)
     }
 

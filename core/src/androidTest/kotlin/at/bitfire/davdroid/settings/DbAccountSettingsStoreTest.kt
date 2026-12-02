@@ -35,7 +35,7 @@ class DbAccountSettingsStoreTest {
 
     lateinit var dao: AccountSettingDao
     lateinit var accountDao: DbAccountDao
-    var dbAccountId: Long = 0L
+    val dbAccountId = "test-account"
     lateinit var store: DbAccountSettingsStore
 
     @Before
@@ -44,7 +44,7 @@ class DbAccountSettingsStoreTest {
         dao = db.accountSettingDao()
         accountDao = db.dbAccountDao()
 
-        dbAccountId = DbAccount(name = "test").let {
+        DbAccount(id = dbAccountId, name = "test").let {
             // insert returns the id of the inserted account, which is what we want
             db.dbAccountDao().insertBlocking(it)
         }

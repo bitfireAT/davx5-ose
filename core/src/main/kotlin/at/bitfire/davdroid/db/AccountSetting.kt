@@ -27,7 +27,7 @@ import at.bitfire.synctools.util.SensitiveString
 data class AccountSetting(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
-    val accountId: Long,
+    val accountId: String,
     val key: String,
     val value: String? = null,
 

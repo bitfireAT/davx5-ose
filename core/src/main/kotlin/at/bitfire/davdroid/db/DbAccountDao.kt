@@ -15,13 +15,13 @@ import org.jetbrains.annotations.TestOnly
 @Dao
 interface DbAccountDao {
     @Query("SELECT * FROM account WHERE id = :id")
-    fun getBlocking(id: Long): DbAccount?
+    fun getBlocking(id: String): DbAccount?
 
     @Query("SELECT * FROM account WHERE id = :id")
-    suspend fun get(id: Long): DbAccount?
+    suspend fun get(id: String): DbAccount?
 
     @Query("SELECT * FROM account WHERE id = :id")
-    fun getFlow(id: Long): Flow<DbAccount?>
+    fun getFlow(id: String): Flow<DbAccount?>
 
     @Query("SELECT * FROM account WHERE name = :name")
     suspend fun getFromName(name: String): DbAccount?
@@ -33,19 +33,19 @@ interface DbAccountDao {
     fun getAllBlocking(): List<DbAccount>
 
     @Insert
-    fun insertBlocking(dbAccount: DbAccount): Long
+    fun insertBlocking(dbAccount: DbAccount)
 
     @Insert
-    suspend fun insert(dbAccount: DbAccount): Long
+    suspend fun insert(dbAccount: DbAccount)
 
     @Update
     fun updateBlocking(dbAccount: DbAccount)
 
     @Query("DELETE FROM account WHERE id = :id")
-    suspend fun delete(id: Long)
+    suspend fun delete(id: String)
 
     @Query("UPDATE account SET name = :newName WHERE id = :id")
-    suspend fun rename(id: Long, newName: String)
+    suspend fun rename(id: String, newName: String)
 
     @TestOnly
     @Query("DELETE FROM account")

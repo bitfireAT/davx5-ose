@@ -15,8 +15,8 @@ import androidx.room.PrimaryKey
     ]
 )
 data class DbAccount(
-    @PrimaryKey(autoGenerate = true)
-    val id: Long = 0,
+    @PrimaryKey
+    val id: String,
 
     val name: String
 )

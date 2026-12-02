@@ -32,7 +32,7 @@ class DavServiceRepository @Inject constructor(
 
     @WorkerThread
     fun getByAccountAndTypeBlocking(name: String, @ServiceType serviceType: String): Service? =
-        dao.getByAccountAndTypeBlocking(name, serviceType)
+        dao.getByAccountNameAndTypeBlocking(name, serviceType)
 
     @WorkerThread
     fun getByAccountIdAndTypeBlocking(accountId: AccountId, @ServiceType serviceType: String): Service? =

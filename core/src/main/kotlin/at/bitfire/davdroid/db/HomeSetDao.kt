@@ -38,7 +38,7 @@ interface HomeSetDao {
     fun getBindableByAccountAndServiceTypeFlow(accountName: String, @ServiceType serviceType: String): Flow<List<HomeSet>>
 
     @Query("SELECT * FROM homeset WHERE serviceId=(SELECT id FROM service WHERE accountId=:accountId AND type=:serviceType) AND privBind ORDER BY displayName, url COLLATE NOCASE")
-    fun getBindableByAccountIdAndServiceTypeFlow(accountId: Long, @ServiceType serviceType: String): Flow<List<HomeSet>>
+    fun getBindableByAccountIdAndServiceTypeFlow(accountId: String, @ServiceType serviceType: String): Flow<List<HomeSet>>
 
     fun getBindableByAccountAndServiceTypeFlow(
         accountId: AccountId,

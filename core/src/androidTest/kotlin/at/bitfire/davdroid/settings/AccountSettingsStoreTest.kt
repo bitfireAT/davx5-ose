@@ -62,7 +62,8 @@ class AccountSettingsStoreTest(private val parameters: TestParameters) {
             return TestParameters(
                 name = "DbAccountSettingsStore",
                 storeFactory = {
-                    val id = appDatabase.dbAccountDao().insertBlocking(DbAccount(name = "test"))
+                    val id = "test-account"
+                    appDatabase.dbAccountDao().insertBlocking(DbAccount(id, name = "test"))
                     accountId = DbAccountId(id)
 
                     DbAccountSettingsStore(accountId, appDatabase)
