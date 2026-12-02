@@ -26,9 +26,6 @@ class DavServiceRepository @Inject constructor(
 
     suspend fun getAll(): List<Service> = dao.getAll()
 
-    suspend fun getByAccountAndType(name: String, @ServiceType serviceType: String): Service? =
-        dao.getByAccountAndType(name, serviceType)
-
     suspend fun getByAccountIdAndType(accountId: AccountId, @ServiceType serviceType: String): Service? {
         return dao.getByAccountIdAndType(accountId, serviceType)
     }
@@ -40,9 +37,6 @@ class DavServiceRepository @Inject constructor(
     @WorkerThread
     fun getByAccountIdAndTypeBlocking(accountId: AccountId, @ServiceType serviceType: String): Service? =
         dao.getByAccountIdAndTypeBlocking(accountId, serviceType)
-
-    fun getCalDavServiceFlow(accountName: String) =
-        dao.getByAccountAndTypeFlow(accountName, Service.TYPE_CALDAV)
 
     fun getCalDavServiceFlow(accountId: AccountId) =
         dao.getByAccountAndTypeFlow(accountId, Service.TYPE_CALDAV)
