@@ -8,7 +8,6 @@ import androidx.room.ProvidedTypeConverter
 import androidx.room.TypeConverter
 import at.bitfire.dav4jvm.ktor.toContentTypeOrNull
 import at.bitfire.dav4jvm.ktor.toUrlOrNull
-import at.bitfire.davdroid.security.CredentialsSerializer
 import at.bitfire.davdroid.settings.Credentials
 import at.bitfire.synctools.util.SensitiveString
 import at.bitfire.synctools.util.SensitiveString.Companion.toSensitiveString

@@ -10,7 +10,6 @@ import androidx.room.migration.AutoMigrationSpec
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import androidx.sqlite.db.SupportSQLiteDatabase
-import at.bitfire.davdroid.security.CredentialsSerializer
 import at.bitfire.davdroid.settings.Credentials
 import at.bitfire.synctools.util.SensitiveString.Companion.toSensitiveString
 import dagger.Binds
