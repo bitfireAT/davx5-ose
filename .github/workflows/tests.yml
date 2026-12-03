@@ -75,7 +75,7 @@ jobs:
           cache-encryption-key: ${{ secrets.gradle_encryption_key }}
           gradle-home-cache-excludes: caches/build-cache-1  # don't cache local build cache because we use a remote cache
 
-      # one gradle call to allow parallelization (--continue to keep them independent):
+      # one gradle call to allow parallelization (--continue to keep them independent)
       # - lint for core and app-ose
       # - unit tests for core (currently no unit tests for app-ose)
       - name: Lint and unit tests
@@ -118,7 +118,7 @@ jobs:
 
       - name: Instrumented tests
         # currently no instrumented tests for app-ose
-        run: ./gradlew core:virtualDebugAndroidTest
+        run: ./gradlew core:virtualCheck
 
   synctools_unit_tests:
     needs: [ check_changes, compile ]
@@ -161,15 +161,23 @@ jobs:
       fdroid-packages: "at.techbee.jtx org.dmfs.tasks org.tasks"
       API_LEVEL: ${{ matrix.api-level }}
     steps:
-      - uses: gradle/actions/setup-gradle@v6.4.1  # only caches main branch
-        with:
-          cache-encryption-key: ${{ secrets.gradle_encryption_key }}
-          gradle-home-cache-excludes: caches/build-cache-1  # don't cache local build cache because we use a remote cache
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
+      - uses: gradle/actions/setup-gradle@v6.4.1  # only caches main branch
+        with:
+          cache-encryption-key: ${{ secrets.gradle_encryption_key }}
+          gradle-home-cache-excludes: caches/build-cache-1  # don't cache local build cache because we use a remote cache
+
+      # Gradle and Android SDK often take more space than what is available on the default runner.
+      # We try to free a few GB here to make gradle-managed devices more reliable.
+      # Same as jlumbroso/free-disk-space (.NET, Haskell, Docker images), but in the background
+      # so that Gradle can start right away. Space is only needed later for the emulator image.
+      # If a run fails with not enough space, check whether this step is still working.
+      - name: Free some disk space (in background)
+        run: (sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup; docker image prune -af) > /dev/null 2>&1 &
 
       - name: Install jq
         run: sudo apt-get update && sudo apt-get install -y jq
@@ -219,8 +227,8 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Run device tests
-        run: ./gradlew :synctools:virtualCheck
+      - name: Instrumented tests
+        run: ./gradlew synctools:virtualCheck
 
   tests:
     name: Tests
