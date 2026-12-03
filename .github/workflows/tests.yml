@@ -79,6 +79,7 @@ jobs:
       # - lint for core and app-ose
       # - unit tests for core (currently no unit tests for app-ose)
       - name: Lint and unit tests
+        timeout-minutes: 30
         run: |
           ./gradlew --continue \
             core:lintDebug app:lintOseDebug \
@@ -118,6 +119,7 @@ jobs:
 
       - name: Instrumented tests
         # currently no instrumented tests for app-ose
+        timeout-minutes: 30
         run: ./gradlew core:virtualCheck
 
   synctools_unit_tests:
@@ -138,6 +140,7 @@ jobs:
 
       # one gradle call to allow parallelization (--continue to keep them independent)
       - name: Lint and unit tests
+        timeout-minutes: 30
         run: |
           ./gradlew --continue \
             synctools:lintDebug \
@@ -228,6 +231,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Instrumented tests
+        timeout-minutes: 30
         run: ./gradlew synctools:virtualCheck
 
   tests:
