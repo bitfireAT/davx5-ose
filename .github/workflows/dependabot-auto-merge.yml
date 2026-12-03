@@ -1,7 +1,8 @@
 name: Dependabot auto-merge
-on: pull_request
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
 
-# See https://docs.github.com/en/code-security/tutorials/secure-your-dependencies/automate-dependabot-with-actions#enabling-automerge-on-a-pull-request
 permissions:
   contents: write
   pull-requests: write
@@ -9,16 +10,14 @@ permissions:
 jobs:
   auto-merge-l10n:
     name: Auto-merge l10n updates
-    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.repository == 'bitfireAT/davx5-ose'
+    if: >
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.repository_owner == 'bitfireAT' &&   # no-op in forks (this file is copied there, too)
+      startsWith(github.head_ref, 'dependabot/submodules/l10n')
     runs-on: ubuntu-latest
     steps:
-      - name: Fetch Dependabot metadata
-        id: metadata
-        uses: dependabot/fetch-metadata@v3
-
-      # merges as soon as required checks ("Tests") pass
+      # merges as soon as required checks pass
       - name: Approve and enable auto-merge
-        if: steps.metadata.outputs.dependency-names == 'l10n'
         run: |
           gh pr review --approve "$PR_URL"
           gh pr merge --auto --squash "$PR_URL"
