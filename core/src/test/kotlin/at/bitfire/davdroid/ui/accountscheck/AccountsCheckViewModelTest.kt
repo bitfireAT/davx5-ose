@@ -76,7 +76,7 @@ class AccountsCheckViewModelTest {
 
     @Test
     fun `accounts returns account that links to existing DB account`() = runTest(testDispatcher) {
-        val androidAccountInfo = dbTypeAccount("Linked", linkedId = 1)
+        val androidAccountInfo = dbTypeAccount("Linked", systemAccountId = "1")
         androidAccounts.value = listOf(androidAccountInfo)
 
         model.accounts.filterNotNull().test {
@@ -98,8 +98,8 @@ class AccountsCheckViewModelTest {
     fun `accounts sorts problems first, then by name`() = runTest(testDispatcher) {
         androidAccounts.value = listOf(
             legacyAccount("c"),
-            dbTypeAccount("B", linkedId = 1, isOrphaned = false),
-            dbTypeAccount("e", linkedId = 2, isOrphaned = true),
+            dbTypeAccount("B", systemAccountId = "1", isOrphaned = false),
+            dbTypeAccount("e", systemAccountId = "2", isOrphaned = true),
             legacyAccount("a")
         )
 
@@ -121,14 +121,14 @@ class AccountsCheckViewModelTest {
 
     @Test
     fun `accounts updates when DB accounts change`() = runTest(testDispatcher) {
-        val linked = dbTypeAccount("Linked", linkedId = 1, isOrphaned = true)
+        val linked = dbTypeAccount("Linked", systemAccountId = "1", isOrphaned = true)
         androidAccounts.value = listOf(linked)
 
         model.accounts.filterNotNull().test {
             assertEquals(listOf(AccountStatus.MissingDbAccount(linked.account)), awaitItem())
 
             coEvery { androidAccountManager.isOrphaned(linked.account) } returns false
-            dbAccounts.value = listOf(DbAccount(id = 1, name = "Linked"))
+            dbAccounts.value = listOf(DbAccount(id = 1, name = "Linked", systemAccountId = "irrelevant"))
 
             assertEquals(listOf(AccountStatus.Linked("Linked")), awaitItem())
         }
@@ -167,9 +167,13 @@ class AccountsCheckViewModelTest {
     private fun legacyAccount(name: String) =
         AndroidAccountInfo(Account(name, "legacy"), isLegacy = true)
 
-    private fun dbTypeAccount(name: String, linkedId: Long? = null, isOrphaned: Boolean = false): AndroidAccountInfo {
+    private fun dbTypeAccount(
+        name: String,
+        systemAccountId: String? = null,
+        isOrphaned: Boolean = false
+    ): AndroidAccountInfo {
         val account = Account(name, "db")
-        coEvery { androidAccountManager.getLinkedDbAccountId(account) } returns linkedId
+        coEvery { androidAccountManager.getSystemAccountId(account) } returns systemAccountId
         coEvery { androidAccountManager.isOrphaned(account) } returns isOrphaned
         return AndroidAccountInfo(account, isLegacy = false)
     }

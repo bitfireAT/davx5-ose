@@ -33,6 +33,7 @@ import kotlinx.coroutines.withContext
 import java.util.logging.Level
 import java.util.logging.Logger
 import javax.inject.Inject
+import kotlin.uuid.Uuid
 
 internal class DbAccountRepository @Inject constructor(
     private val accountSettingsFactory: AccountSettingsFactory,
@@ -81,7 +82,8 @@ internal class DbAccountRepository @Inject constructor(
     ): AccountId? {
         // create the account into the database
         val accountIdNumber = try {
-            dbAccountDao.insert(DbAccount(name = accountName))
+            val systemAccountId = Uuid.random().toHexDashString()
+            dbAccountDao.insert(DbAccount(name = accountName, systemAccountId = systemAccountId))
         } catch (e: SQLiteConstraintException) {
             // account with this name already exists, show a warning and return null
             logger.log(Level.WARNING, "Account with name $accountName already exists", e)

@@ -23,6 +23,12 @@ interface DbAccountDao {
     @Query("SELECT * FROM account WHERE id = :id")
     fun getFlow(id: Long): Flow<DbAccount?>
 
+    @Query("SELECT * FROM account WHERE systemAccountId = :systemAccountId")
+    suspend fun getFromSystemAccountId(systemAccountId: String): DbAccount?
+
+    @Query("SELECT * FROM account WHERE systemAccountId = :systemAccountId")
+    fun getFromSystemAccountIdBlocking(systemAccountId: String): DbAccount?
+
     @Query("SELECT * FROM account WHERE name = :name")
     suspend fun getFromName(name: String): DbAccount?
 
