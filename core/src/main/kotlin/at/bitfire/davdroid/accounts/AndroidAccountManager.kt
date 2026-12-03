@@ -163,10 +163,12 @@ class AndroidAccountManager @Inject constructor(
     }
 
     /**
-     * Whether an Android account with the link [linkedDbAccountId] is orphaned, i.e. not linked to an existing DB account.
+     * Checks whether the given Android account is orphaned, i.e. not linked to an existing DB account.
      */
-    suspend fun isOrphaned(linkedDbAccountId: Long?): Boolean =
-        linkedDbAccountId == null || dbAccountDao.get(linkedDbAccountId) == null
+    suspend fun isOrphaned(account: Account): Boolean {
+        val linkedDbAccountId = getLinkedDbAccountId(account)
+        return linkedDbAccountId == null || dbAccountDao.get(linkedDbAccountId) == null
+    }
 
     /**
      * Removes the given Android account.
@@ -262,10 +264,7 @@ class AndroidAccountManager @Inject constructor(
     }.conflate()    // only the latest account list is relevant
         .map { accounts ->
             accounts.map { account ->
-                if (account.type == legacyAccountType)
-                    AndroidAccountInfo(account, isLegacy = true)
-                else
-                    AndroidAccountInfo(account, isLegacy = false, linkedDbAccountId = getLinkedDbAccountId(account))
+                AndroidAccountInfo(account, isLegacy = account.type == legacyAccountType)
             }
         }
         .distinctUntilChanged()     // after mapping, because a removed and re-created account with the same name can have another linked ID

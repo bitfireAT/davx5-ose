@@ -256,25 +256,29 @@ class AndroidAccountManagerTest {
 
     @Test
     fun `isOrphaned() returns false when DB account with linked ID exists`() = runTest {
+        val account = addAndroidAccount("Name", linkedId = 1)
         coEvery { dbAccountDao.get(1) } returns DbAccount(1, "Name")
 
-        val result = androidAccountManager().isOrphaned(linkedDbAccountId = 1)
+        val result = androidAccountManager().isOrphaned(account)
 
         assertFalse(result)
     }
 
     @Test
     fun `isOrphaned() returns true when no DB account with linked ID exists`() = runTest {
+        val account = addAndroidAccount("Name", linkedId = 2)
         coEvery { dbAccountDao.get(2) } returns null
 
-        val result = androidAccountManager().isOrphaned(linkedDbAccountId = 2)
+        val result = androidAccountManager().isOrphaned(account)
 
         assertTrue(result)
     }
 
     @Test
     fun `isOrphaned() returns true for unlinked account`() = runTest {
-        val result = androidAccountManager().isOrphaned(linkedDbAccountId = null)
+        val account = addAndroidAccount("Name", linkedId = null)
+
+        val result = androidAccountManager().isOrphaned(account)
 
         assertTrue(result)
     }
@@ -391,7 +395,7 @@ class AndroidAccountManagerTest {
             assertEquals(
                 setOf(
                     AndroidAccountInfo(legacy, isLegacy = true),
-                    AndroidAccountInfo(linked, isLegacy = false, linkedDbAccountId = 3),
+                    AndroidAccountInfo(linked, isLegacy = false),
                     AndroidAccountInfo(unlinked, isLegacy = false)
                 ),
                 awaitItem().toSet()
