@@ -67,8 +67,6 @@ class QueryChildDocumentsOperationTest : WebDavOperationTest() {
 
     @Test
     fun testInvoke_whileRefreshing_setsLoading() = runTest(testScheduler) {
-        insertDocument(root, "cached_file.txt", false)
-
         val cursor = operation(root.id.toString(), null, null)
         awaitRefreshFinished()
 
@@ -135,19 +133,14 @@ class QueryChildDocumentsOperationTest : WebDavOperationTest() {
     private fun propfindCount() =
         mockEngine.requestHistory.count { it.method.value.equals("PROPFIND", ignoreCase = true) }
 
-    /**
-     * Queries [parent], waits until all background refreshes are done and returns the follow-up query's cursor.
-     *
-     * Refreshes run in [applicationScope] on the shared [testScheduler]. While this waits, only `runTest` processes
-     * its scheduler, so the calling test must use `runTest(testScheduler)`; otherwise the refresh never runs.
-     */
-    private suspend fun TestScope.awaitRefreshFinished(parent: WebDavDocument = root): DocumentsCursor {
+    /** Queries [root], waits until all background refreshes are done and returns the follow-up query's cursor. */
+    private suspend fun TestScope.awaitRefreshFinished(): DocumentsCursor {
         check(testScheduler === this@QueryChildDocumentsOperationTest.testScheduler) {
             "runTest must use the shared testScheduler, otherwise background refreshes never run"
         }
-        operation(parent.id.toString(), null, null)
+        operation(root.id.toString(), null, null)
         applicationScope.coroutineContext.job.children.toList().joinAll()
-        return operation(parent.id.toString(), null, null)
+        return operation(root.id.toString(), null, null)
     }
 
 

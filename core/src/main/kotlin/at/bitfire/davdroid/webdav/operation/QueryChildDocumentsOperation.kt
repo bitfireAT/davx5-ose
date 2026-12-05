@@ -119,7 +119,7 @@ class QueryChildDocumentsOperation @Inject constructor(
      * updates existing children, adds new ones or removes deleted ones.
      * Throws on failure; then the cached children are not deleted.
      *
-     * There must never be more than one running instance per [parent]!
+     * Callers must ensure there is at most one running instance per [parent] (see [FolderRefreshTracker]).
      *
      * @param parent    folder to search for children
      */
