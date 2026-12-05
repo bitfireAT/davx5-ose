@@ -54,12 +54,22 @@ class FolderRefreshTracker @Inject constructor(
      */
     @Synchronized
     fun finishRefresh(folderId: Long, error: String?) {
+        evictExpiredStates()
         states[folderId] = State.Finished(timeSource.markNow(), error)
     }
 
+    /** Drops expired states of other folders, which are equivalent to no state. */
+    private fun evictExpiredStates() {
+        states.values.removeIf { it is State.Finished && it.at.elapsedNow() >= REFRESH_COOLDOWN }
+    }
+
+
     companion object {
 
-        /** Blocks the query wave caused by a refresh's own notifyChange. */
+        /**
+         * Blocks the query wave caused by a refresh's own notifyChange. A query after the cooldown is assumed to be
+         * a manual refresh, so it starts a new refresh.
+         */
         val REFRESH_COOLDOWN = 3.seconds
 
     }
