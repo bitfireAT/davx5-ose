@@ -30,6 +30,9 @@ import at.bitfire.davdroid.webdav.DavHttpClientBuilder
 import at.bitfire.davdroid.webdav.DocumentSortByMapper
 import at.bitfire.davdroid.webdav.DocumentsCursor
 import at.bitfire.synctools.util.trimToNull
+import com.google.common.base.Ticker
+import com.google.common.cache.Cache
+import com.google.common.cache.CacheBuilder
 import dagger.Lazy
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
@@ -38,25 +41,41 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.FileNotFoundException
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
 import java.util.logging.Level
 import java.util.logging.Logger
 import javax.inject.Inject
+import javax.inject.Singleton
 
 /**
- * Singleton so that [applicationScope] (and the running-query bookkeeping it launches into) has a
- * single, well-defined lifetime instead of a new, uncancellable scope per Hilt injection.
+ * Hilt singleton, so that [applicationScope] (and the refresh bookkeeping) has a single,
+ * well-defined lifetime instead of a new, uncancellable scope per Hilt injection.
  */
+@Singleton
 class QueryChildDocumentsOperation @Inject constructor(
     @ApplicationContext private val context: Context,
     private val db: AppDatabase,
     private val documentSortByMapper: Lazy<DocumentSortByMapper>,
     private val davClientBuilder: DavHttpClientBuilder,
     private val logger: Logger,
-    @ApplicationScope private val applicationScope: CoroutineScope
+    @ApplicationScope private val applicationScope: CoroutineScope,
+    private val ticker: Ticker
 ) {
 
     private val authority = context.getString(R.string.webdav_authority)
     private val documentDao = db.webDavDocumentDao()
+
+    /** Refreshes (folder document ID) currently running; entries never expire, so a long PROPFIND can't start a duplicate. */
+    private val runningRefreshes: MutableSet<Long> = ConcurrentHashMap.newKeySet()
+
+    /** Finished refresh states, kept for [REFRESH_COOLDOWN] after completion so that queries triggered by the refresh's own notifyChange don't start a new refresh. */
+    private val finishedStates: Cache<Long, ChildQueryState> = CacheBuilder.newBuilder()
+        .expireAfterWrite(REFRESH_COOLDOWN, TimeUnit.MILLISECONDS)
+        .ticker(ticker)
+        .build()
+
+    /** Serializes [queryChildDocuments]. */
+    private val mutex = Mutex()
 
     suspend operator fun invoke(parentDocumentId: String, projection: Array<out String>?, sortOrder: String?) =
         mutex.withLock {
@@ -87,21 +106,29 @@ class QueryChildDocumentsOperation @Inject constructor(
         result.setNotificationUri(context.contentResolver, notificationUri)
 
         // Dispatch worker querying for the children and keep track of it
-        val state = childQueryStates.getOrPut(parentId) {
-            applicationScope.launch {
-                val error = try {
-                    queryChildren(parent)
-                    null
-                } catch (e: Exception) {
-                    logger.log(Level.WARNING, "Couldn't query children of $parent", e)
-                    e.message ?: e.toString()
+        val running = runningRefreshes.contains(parentId)
+        val finished = finishedStates.getIfPresent(parentId)
+        when {
+            running -> result.loading = true
+            finished != null -> finished.error?.let { result.error = it }
+            else -> {
+                runningRefreshes.add(parentId)
+                applicationScope.launch {
+                    val error = try {
+                        queryChildren(parent)
+                        null
+                    } catch (e: Exception) {
+                        logger.log(Level.WARNING, "Couldn't query children of $parent", e)
+                        e.message ?: e.toString()
+                    }
+                    // finished state first, then clear "running" so no query can see neither
+                    finishedStates.put(parentId, ChildQueryState(error))
+                    runningRefreshes.remove(parentId)
+                    // notify - effectively calling this method again
+                    context.contentResolver.notifyChange(notificationUri, null)
                 }
-                // Once the query is done, set query as finished (not running) ..
-                childQueryStates[parentId] = ChildQueryState(running = false, error = error)
-                // .. and notify - effectively calling this method again
-                context.contentResolver.notifyChange(notificationUri, null)
+                result.loading = true
             }
-            ChildQueryState(running = true)
         }
 
         // Prepare SORT BY clause
@@ -116,13 +143,6 @@ class QueryChildDocumentsOperation @Inject constructor(
         for (child in children) {
             val bundle = child.toBundle(parent)
             result.addRow(bundle)
-        }
-
-        if (state.running)        // worker still running
-            result.loading = true
-        else {                    // remove worker from list if done; show its error, if any
-            childQueryStates.remove(parentId)
-            state.error?.let { result.error = it }
         }
 
         return result
@@ -203,15 +223,16 @@ class QueryChildDocumentsOperation @Inject constructor(
     }
 
 
-    /** State of a folder-listing refresh. */
+    /** State of a finished folder-listing refresh. */
     private data class ChildQueryState(
-        /** Whether the PROPFIND is still running. */
-        val running: Boolean,
         /** Message of a failed refresh, shown by the follow-up query. */
-        val error: String? = null
+        val error: String?
     )
 
     companion object {
+
+        /** PROPFIND notification waves complete in well under a second; 3 s blocks them while a user re-entering the folder still gets a fresh refresh. */
+        const val REFRESH_COOLDOWN = 3000L
 
         val DAV_FILE_FIELDS = arrayOf(
             WebDAV.ResourceType,
@@ -224,17 +245,6 @@ class QueryChildDocumentsOperation @Inject constructor(
             WebDAV.QuotaAvailableBytes,
             WebDAV.QuotaUsedBytes,
         )
-
-        /** State of currently active or just finished [queryChildDocuments] refreshes.
-         *
-         *  Key: document ID (directory) for which children are listed.
-         *  Value: refresh state; finished states are removed when read, so that the next query
-         *  starts a new refresh.
-         */
-        private val childQueryStates = ConcurrentHashMap<Long, ChildQueryState>()
-
-        /** Serializes [queryChildDocuments] across all instances. */
-        private val mutex = Mutex()
 
     }
 
