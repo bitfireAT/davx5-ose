@@ -10,6 +10,7 @@ import at.bitfire.davdroid.R
 import at.bitfire.davdroid.db.AppDatabase
 import at.bitfire.davdroid.db.WebDavMount
 import at.bitfire.davdroid.di.qualifier.IoDispatcher
+import at.bitfire.davdroid.security.CredentialCipher
 import at.bitfire.davdroid.settings.Credentials
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.ktor.http.Url
@@ -22,7 +23,8 @@ class WebDavMountRepository @Inject constructor(
     @ApplicationContext private val context: Context,
     private val db: AppDatabase,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
-    private val webDavUrlChecker: WebDavUrlChecker
+    private val webDavUrlChecker: WebDavUrlChecker,
+    private val cipher: CredentialCipher
 ) {
 
     private val mountDao = db.webDavMountDao()
@@ -50,13 +52,10 @@ class WebDavMountRepository @Inject constructor(
         // create in database
         val mount = WebDavMount(
             url = webdavUrl,
-            name = displayName
+            name = displayName,
+            credentials = credentials?.encrypt(cipher)
         )
-        val id = db.webDavMountDao().insert(mount)
-
-        // store credentials
-        val credentialsStore = CredentialsStore(context)
-        credentialsStore.setCredentials(id, credentials)
+        mountDao.insert(mount)
 
         // notify content URI listeners
         DocumentProviderUtils.notifyMountsChanged(context)
@@ -65,15 +64,18 @@ class WebDavMountRepository @Inject constructor(
     }
 
     suspend fun delete(mount: WebDavMount) {
-        // remove mount from database
+        // remove mount (including its credentials) from database
         mountDao.delete(mount)
-
-        // remove credentials, too
-        CredentialsStore(context).setCredentials(mount.id, null)
 
         // notify content URI listeners
         DocumentProviderUtils.notifyMountsChanged(context)
     }
+
+    /**
+     * @return the credentials of the mount, or `null` if the mount doesn't exist or has no credentials
+     */
+    suspend fun getCredentials(mountId: Long): Credentials? =
+        mountDao.getCredentials(mountId)?.decrypt(cipher)
 
     fun getAllFlow() = mountDao.getAllFlow()
 

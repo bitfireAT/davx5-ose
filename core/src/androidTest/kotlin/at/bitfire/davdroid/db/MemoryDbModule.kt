@@ -27,9 +27,11 @@ class MemoryDbModule {
     @Singleton
     fun inMemoryDatabase(
         autoMigrations: Set<@JvmSuppressWildcards AutoMigrationSpec>,
+        converters: Converters,
         @ApplicationContext context: Context
     ): AppDatabase =
         Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
+            .addTypeConverter(converters)
             // auto-migration specs that need to be specified explicitly
             .apply {
                 for (spec in autoMigrations) {

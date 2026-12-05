@@ -183,6 +183,7 @@ internal fun Exception.toDocumentsProviderException(context: Context): Exception
         this is CancellationException ->
             OperationCanceledException(message)
 
+        // credentials are missing or unreadable → user has to (re-)enter them
         this is UnauthorizedException && Build.VERSION.SDK_INT >= 26 ->
             AuthenticationRequiredException(
                 this,

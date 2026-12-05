@@ -11,10 +11,13 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import at.bitfire.davdroid.accounts.DbAccountId
 import at.bitfire.davdroid.db.AppDatabase
+import at.bitfire.davdroid.db.Converters
 import at.bitfire.davdroid.db.DbAccount
 import at.bitfire.davdroid.db.migration.AutoMigration12
 import at.bitfire.davdroid.db.migration.AutoMigration16
 import at.bitfire.davdroid.db.migration.AutoMigration18
+import at.bitfire.davdroid.db.migration.AutoMigration22
+import at.bitfire.davdroid.security.CredentialCipher
 import at.bitfire.davdroid.sync.account.TestAccount
 import at.bitfire.synctools.util.SensitiveString.Companion.toSensitiveString
 import io.mockk.mockk
@@ -52,9 +55,11 @@ class AccountSettingsStoreTest(private val parameters: TestParameters) {
         private fun createDbAccountSettingsStoreTestParameters(): TestParameters {
             val context = ApplicationProvider.getApplicationContext<Context>()
             val appDatabase = Room.inMemoryDatabaseBuilder<AppDatabase>(context)
+                .addTypeConverter(Converters(CredentialsSerializer(CredentialCipher(context))))
                 .addAutoMigrationSpec(mockk<AutoMigration12>())
                 .addAutoMigrationSpec(mockk<AutoMigration16>())
                 .addAutoMigrationSpec(mockk<AutoMigration18>())
+                .addAutoMigrationSpec(mockk<AutoMigration22>())
                 .fallbackToDestructiveMigration(dropAllTables = true)
                 .build()
             lateinit var accountId: DbAccountId
