@@ -6,6 +6,7 @@ package at.bitfire.davdroid.di
 
 import at.bitfire.davdroid.di.qualifier.ApplicationScope
 import at.bitfire.davdroid.di.qualifier.DefaultDispatcher
+import com.google.common.base.Ticker
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -31,5 +32,14 @@ class CoroutineScopesModule {
          * coroutine. See `@ApplicationScope` KDoc. */
         SupervisorJob() + defaultDispatcher
     )
+
+    /**
+     * System clock for time-based caches like the WebDAV folder refresh states in
+     * [at.bitfire.davdroid.webdav.operation.QueryChildDocumentsOperation]; provided as a binding
+     * so that tests can substitute it with a virtual clock instead of waiting for real time.
+     */
+    @Singleton
+    @Provides
+    fun ticker(): Ticker = Ticker.systemTicker()
 
 }
