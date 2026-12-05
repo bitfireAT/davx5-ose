@@ -4,7 +4,19 @@
 
 package at.bitfire.davdroid.webdav.operation
 
+import androidx.test.platform.app.InstrumentationRegistry
+import assertk.assertFailure
+import assertk.assertThat
+import assertk.assertions.isEqualTo
+import assertk.assertions.isFalse
+import assertk.assertions.isInstanceOf
+import assertk.assertions.isNotNull
+import assertk.assertions.isNull
+import assertk.assertions.isTrue
+import at.bitfire.dav4jvm.ktor.exception.HttpException
 import at.bitfire.davdroid.db.WebDavDocument
+import at.bitfire.davdroid.webdav.DocumentSortByMapper
+import at.bitfire.davdroid.webdav.DocumentsCursor
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidTest
 import io.ktor.client.engine.mock.MockRequestHandleScope
@@ -17,19 +29,29 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import io.ktor.http.withCharset
 import io.ktor.utils.io.charsets.Charsets
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
+import java.util.logging.Logger
 import javax.inject.Inject
 
 @HiltAndroidTest
 class QueryChildDocumentsOperationTest : WebDavOperationTest() {
 
     @Inject
-    lateinit var operation: QueryChildDocumentsOperation
+    lateinit var logger: Logger
+
+    /** Operation under test; constructed manually so that its scope uses a real dispatcher,
+     *  letting background refreshes actually run during tests. */
+    private lateinit var operation: QueryChildDocumentsOperation
 
     @BindValue
     @JvmField
@@ -37,7 +59,69 @@ class QueryChildDocumentsOperationTest : WebDavOperationTest() {
 
     @Before
     fun setUp() {
+        operation = QueryChildDocumentsOperation(
+            context = InstrumentationRegistry.getInstrumentation().targetContext,
+            db = db,
+            documentSortByMapper = dagger.Lazy { DocumentSortByMapper(logger) },
+            davClientBuilder = httpClientBuilder,
+            logger = logger,
+            applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        )
         handler = { request -> respondPropfind(request) }
+    }
+
+
+    @Test
+    fun testInvoke_whileRefreshing_setsLoading() = runBlocking {
+        insertDocument(root, "cached_file.txt", false)
+
+        val cursor = operation(root.id.toString(), null, null)
+        awaitRefreshFinished()
+
+        assertThat(cursor.loading).isTrue()
+        assertThat(cursor.info).isNull()
+        assertThat(cursor.error).isNull()
+    }
+
+    @Test
+    fun testInvoke_propfindSucceeds_noError() = runBlocking {
+        val followUp = awaitRefreshFinished()
+
+        assertThat(followUp.error).isNull()
+        assertThat(followUp.count).isEqualTo(3)
+    }
+
+    @Test
+    fun testInvoke_propfindFails_showsErrorInFollowUpQuery() = runBlocking {
+        handler = { respond("", HttpStatusCode.InternalServerError) }
+
+        val followUp = awaitRefreshFinished()
+
+        assertThat(followUp.error).isEqualTo("HTTP 500 Internal Server Error")
+        assertThat(followUp.loading).isFalse()
+        assertThat(followUp.info).isNull()
+    }
+
+    @Test
+    fun testInvoke_afterError_startsNewRefresh() = runBlocking {
+        handler = { respond("", HttpStatusCode.InternalServerError) }
+
+        awaitRefreshFinished()
+        val next = operation(root.id.toString(), null, null)
+        awaitRefreshFinished()
+
+        assertThat(next.loading).isTrue()
+        assertThat(next.error).isNull()
+    }
+
+    /** Calls [operation] until the background refresh of [parent] is done; returns the finished cursor. */
+    private suspend fun awaitRefreshFinished(parent: WebDavDocument = root): DocumentsCursor = withTimeout(10_000) {
+        var cursor = operation(parent.id.toString(), null, null)
+        while (cursor.loading) {
+            delay(50)
+            cursor = operation(parent.id.toString(), null, null)
+        }
+        cursor
     }
 
 
@@ -92,12 +176,13 @@ class QueryChildDocumentsOperationTest : WebDavOperationTest() {
         val child = insertDocument(root, "some_file.txt", false)
         handler = { respond("", HttpStatusCode.InternalServerError) }
 
-        // Query - PROPFIND fails
-        operation.queryChildren(root)
+        // Query - PROPFIND fails and propagates the error
+        assertFailure { operation.queryChildren(root) }
+            .isInstanceOf<HttpException>()
 
         // Child must NOT have been deleted despite the PROPFIND failure
-        assertNotNull(documentDao.get(child.id))
-        assertEquals("some_file.txt", documentDao.get(child.id)!!.name)
+        assertThat(documentDao.get(child.id)).isNotNull()
+        assertThat(documentDao.get(child.id)!!.name).isEqualTo("some_file.txt")
     }
 
     @Test
