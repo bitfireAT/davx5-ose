@@ -191,7 +191,7 @@ class AddressBookAccountManager @Inject constructor(
     fun getAppAccount(account: Account): AccountId? {
         requireAddressBookAccount(account)
 
-        val ownerId = accountManager.getUserData(account, USER_DATA_ACCOUNT_ID)?.toLongOrNull()
+        val ownerId = accountManager.getUserData(account, USER_DATA_ACCOUNT_ID)
         val ownerName = accountManager.getUserData(account, USER_DATA_ACCOUNT_NAME)
         val ownerType = accountManager.getUserData(account, USER_DATA_ACCOUNT_TYPE)
 

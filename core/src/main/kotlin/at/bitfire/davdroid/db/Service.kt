@@ -42,7 +42,7 @@ data class Service(
 
     @Deprecated("Use accountId instead")
     val accountName: String?,
-    val accountId: Long? = null,
+    val accountId: String? = null,
 
     @ServiceType
     val type: String,

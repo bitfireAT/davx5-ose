@@ -105,9 +105,9 @@ class AndroidAccountManagerTest {
 
     @Test
     fun testSetLinkedDbAccountId() {
-        androidAccountManager.setLinkedDbAccountId(account, 42L)
+        androidAccountManager.setLinkedDbAccountId(account, "42")
 
-        assertEquals(42L, androidAccountManager.getLinkedDbAccountId(account))
+        assertEquals("42", androidAccountManager.getLinkedDbAccountId(account))
     }
 
     @Test

@@ -25,5 +25,5 @@ data class LegacyAccount(val androidAccount: AndroidAccount) : AccountId {
  * An account that identifies an entry in the accounts' database.
  * @param id Matches [DbAccount.id]
  */
-data class DbAccountId(val id: Long) : AccountId
+data class DbAccountId(val id: String) : AccountId
 

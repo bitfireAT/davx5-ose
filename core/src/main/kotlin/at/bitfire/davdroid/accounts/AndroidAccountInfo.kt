@@ -15,5 +15,5 @@ import android.accounts.Account
 data class AndroidAccountInfo(
     val account: Account,
     val isLegacy: Boolean,
-    val linkedDbAccountId: Long? = null
+    val linkedDbAccountId: String? = null
 )

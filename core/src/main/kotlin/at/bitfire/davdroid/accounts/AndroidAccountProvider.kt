@@ -158,7 +158,7 @@ class AndroidAccountProvider @Inject constructor(
         accountId: DbAccountId,
         account: Account,
         newName: String,
-        inProgress: Set<Long> = emptySet()
+        inProgress: Set<String> = emptySet()
     ): Account {
         // Find an account with the desired name
         val sameName = androidAccountManager.findAccountByName(newName)
@@ -245,7 +245,7 @@ class AndroidAccountProvider @Inject constructor(
         holder: Account,
         holderDbAccount: DbAccount,
         wantedName: String,
-        inProgress: Set<Long>
+        inProgress: Set<String>
     ) {
         if (holder.name == holderDbAccount.name)
             throw AccountOperationFailedException("Can't use name $wantedName because it's already in use by another DB account.")

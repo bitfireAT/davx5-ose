@@ -22,7 +22,7 @@ object AccountIdIntentSerializer {
             return LegacyAccount(androidAccount)
         }
         // If that fails, try getting it as a Long
-        intent.getLongExtra(key, 0L).takeIf { it > 0L }?.let { id ->
+        intent.getStringExtra(key)?.let { id ->
             return DbAccountId(id)
         }
         // If none works, return null

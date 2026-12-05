@@ -33,6 +33,7 @@ import kotlinx.coroutines.withContext
 import java.util.logging.Level
 import java.util.logging.Logger
 import javax.inject.Inject
+import kotlin.uuid.Uuid
 
 internal class DbAccountRepository @Inject constructor(
     private val accountSettingsFactory: AccountSettingsFactory,
@@ -80,21 +81,22 @@ internal class DbAccountRepository @Inject constructor(
         preconfigurationUrl: String?,
     ): AccountId? {
         // create the account into the database
-        val accountIdNumber = try {
-            dbAccountDao.insert(DbAccount(name = accountName))
+        val id = Uuid.random().toHexDashString()
+        try {
+            dbAccountDao.insert(DbAccount(id = id, name = accountName))
         } catch (e: SQLiteConstraintException) {
             // account with this name already exists, show a warning and return null
             logger.log(Level.WARNING, "Account with name $accountName already exists", e)
             return null
         }
-        val accountId = DbAccountId(accountIdNumber)
+        val accountId = DbAccountId(id)
 
         // Insert the account settings version into the database.
         // Migration runs when initializing the account settings, so it's required to determine that no migration is
         // required to proceed.
         accountSettingDao.insert(
             AccountSetting(
-                accountId = accountIdNumber,
+                accountId = id,
                 key = KEY_SETTINGS_VERSION,
                 value = AccountSettings.CURRENT_VERSION.toString()
             )

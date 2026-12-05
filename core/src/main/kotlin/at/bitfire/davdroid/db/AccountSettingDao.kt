@@ -32,7 +32,7 @@ interface AccountSettingDao {
     fun updateBlocking(setting: AccountSetting)
 
     @Query("SELECT * FROM account_setting WHERE accountId=:accountId AND `key`=:key")
-    fun getBlocking(accountId: Long, key: String): AccountSetting?
+    fun getBlocking(accountId: String, key: String): AccountSetting?
 
     @Delete
     fun deleteBlocking(setting: AccountSetting)

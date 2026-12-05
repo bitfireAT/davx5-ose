@@ -169,7 +169,7 @@ class LocalAddressBookStoreTest {
 
     @Test
     fun test_getAll_differentAccount() {
-        addressBookAccountManager.create(DbAccountId(23), "unrelated", 2L)
+        addressBookAccountManager.create(DbAccountId("23"), "unrelated", 2L)
 
         val result = localAddressBookStore.getAll(accountId, client)
 

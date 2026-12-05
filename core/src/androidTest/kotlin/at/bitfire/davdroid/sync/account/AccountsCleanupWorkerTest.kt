@@ -240,7 +240,7 @@ class AccountsCleanupWorkerTest {
     @Test
     fun testCleanUpAddressBooks_deletesAddressBookLinkingNonExistentDbAccount() {
         // Create address book account linking a non-existent DB account
-        addressBookAccountManager.create(DbAccountId(23), addressBookAccount.name, collectionId = 1)
+        addressBookAccountManager.create(DbAccountId("23"), addressBookAccount.name, collectionId = 1)
 
         // Create worker and run the method
         val worker = TestListenableWorkerBuilder<AccountsCleanupWorker>(context)
@@ -254,10 +254,11 @@ class AccountsCleanupWorkerTest {
 
     @Test
     fun testCleanUpAddressBooks_keepsAddressBookWithDbAccount() {
-        val dbAccountId = db.dbAccountDao().insertBlocking(DbAccount(name = dbAndroidAccount.name))
+        val accountId = "00000000-0000-4000-0000-000000000000"
+        db.dbAccountDao().insertBlocking(DbAccount(id = accountId, name = dbAndroidAccount.name))
         assertTrue(accountManager.addAccountExplicitly(dbAndroidAccount, null, null))
-        accountManager.setUserData(dbAndroidAccount, AndroidAccountManager.USER_DATA_ACCOUNT_ID, dbAccountId.toString())
-        addressBookAccountManager.create(DbAccountId(dbAccountId), addressBookAccount.name, collectionId = 1)
+        accountManager.setUserData(dbAndroidAccount, AndroidAccountManager.USER_DATA_ACCOUNT_ID, accountId)
+        addressBookAccountManager.create(DbAccountId(accountId), addressBookAccount.name, collectionId = 1)
 
         // Create worker and run the method
         val worker = TestListenableWorkerBuilder<AccountsCleanupWorker>(context)

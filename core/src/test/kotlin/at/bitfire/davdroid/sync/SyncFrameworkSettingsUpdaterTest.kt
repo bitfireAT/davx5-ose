@@ -28,7 +28,7 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class SyncFrameworkSettingsUpdaterTest {
 
-    private val accountId = DbAccountId(1)
+    private val accountId = DbAccountId("1")
     private val account = Account("test", "test")
 
     private val accountSettings = mockk<AccountSettings> {

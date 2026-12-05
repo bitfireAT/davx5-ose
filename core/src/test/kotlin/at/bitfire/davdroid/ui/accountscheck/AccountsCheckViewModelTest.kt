@@ -18,7 +18,6 @@ import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -77,8 +76,8 @@ class AccountsCheckViewModelTest {
 
     @Test
     fun `accounts returns account that links to existing DB account`() = runTest(testDispatcher) {
-        coEvery { androidAccountManager.isOrphaned(1) } returns false
-        androidAccounts.value = listOf(dbTypeAccount("Linked", linkedId = 1))
+        coEvery { androidAccountManager.isOrphaned("1") } returns false
+        androidAccounts.value = listOf(dbTypeAccount("Linked", linkedId = "1"))
 
         model.accounts.filterNotNull().test {
             assertEquals(listOf(AccountStatus.Linked("Linked")), awaitItem())
@@ -98,12 +97,12 @@ class AccountsCheckViewModelTest {
 
     @Test
     fun `accounts sorts problems first, then by name`() = runTest(testDispatcher) {
-        coEvery { androidAccountManager.isOrphaned(1) } returns false
-        coEvery { androidAccountManager.isOrphaned(2) } returns true
+        coEvery { androidAccountManager.isOrphaned("1") } returns false
+        coEvery { androidAccountManager.isOrphaned("2") } returns true
         androidAccounts.value = listOf(
             legacyAccount("c"),
-            dbTypeAccount("B", linkedId = 1),
-            dbTypeAccount("e", linkedId = 2),
+            dbTypeAccount("B", linkedId = "1"),
+            dbTypeAccount("e", linkedId = "2"),
             legacyAccount("a")
         )
 
@@ -125,15 +124,15 @@ class AccountsCheckViewModelTest {
 
     @Test
     fun `accounts updates when DB accounts change`() = runTest(testDispatcher) {
-        val linked = dbTypeAccount("Linked", linkedId = 1)
-        coEvery { androidAccountManager.isOrphaned(1) } returns true
+        val linked = dbTypeAccount("Linked", linkedId = "1")
+        coEvery { androidAccountManager.isOrphaned("1") } returns true
         androidAccounts.value = listOf(linked)
 
         model.accounts.filterNotNull().test {
             assertEquals(listOf(AccountStatus.MissingDbAccount(linked.account)), awaitItem())
 
-            coEvery { androidAccountManager.isOrphaned(1) } returns false
-            dbAccounts.value = listOf(DbAccount(id = 1, name = "Linked"))
+            coEvery { androidAccountManager.isOrphaned("1") } returns false
+            dbAccounts.value = listOf(DbAccount(id = "1", name = "Linked"))
 
             assertEquals(listOf(AccountStatus.Linked("Linked")), awaitItem())
         }
@@ -173,7 +172,7 @@ class AccountsCheckViewModelTest {
     private fun legacyAccount(name: String) =
         AndroidAccountInfo(Account(name, "legacy"), isLegacy = true)
 
-    private fun dbTypeAccount(name: String, linkedId: Long? = null) =
+    private fun dbTypeAccount(name: String, linkedId: String? = null) =
         AndroidAccountInfo(Account(name, "db"), isLegacy = false, linkedDbAccountId = linkedId)
 
 }
