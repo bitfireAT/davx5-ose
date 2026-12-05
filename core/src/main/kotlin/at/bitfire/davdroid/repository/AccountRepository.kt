@@ -380,8 +380,8 @@ class AccountRepository @Inject internal constructor(
      * @throws AndroidAccountNameTakenException if an orphaned Android account (for DB accounts) is called [name]
      */
     private suspend fun checkAndroidAccountNameAvailable(name: String) {
-        val sameName = androidAccountManager.findAccountByName(name) ?: return
-        if (androidAccountManager.isOrphaned(androidAccountManager.getLinkedDbAccountId(sameName)))
+        val accountWithSameName = androidAccountManager.findAccountByName(name) ?: return
+        if (androidAccountManager.isOrphaned(accountWithSameName))
             throw AndroidAccountNameTakenException(name)
     }
 

@@ -33,6 +33,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import java.util.logging.Logger
 import kotlin.test.assertFailsWith
+import kotlin.uuid.Uuid
 
 @RunWith(RobolectricTestRunner::class)
 class AndroidAccountProviderTest {
@@ -43,6 +44,7 @@ class AndroidAccountProviderTest {
 
     private val dbAccountDao = mockk<DbAccountDao>().also { dao ->
         coEvery { dao.get(any()) } returns null
+        coEvery { dao.getFromSystemAccountId(any()) } returns null
     }
     private val database = mockk<AppDatabase> {
         every { dbAccountDao() } returns dbAccountDao
@@ -72,15 +74,19 @@ class AndroidAccountProviderTest {
         tasksAppManager = { tasksAppManager }
     )
 
-    private fun addDbAccount(id: Long, name: String) {
-        coEvery { dbAccountDao.get(id) } returns DbAccount(id, name)
+    private fun addDbAccount(id: Long, name: String): DbAccount {
+        val systemAccountId = Uuid.random().toHexDashString()
+        val dbAccount = DbAccount(id, name, systemAccountId)
+        coEvery { dbAccountDao.get(id) } returns dbAccount
+        coEvery { dbAccountDao.getFromSystemAccountId(systemAccountId) } returns dbAccount
+        return dbAccount
     }
 
-    private fun addAndroidAccount(name: String, linkedId: Long? = null): Account {
+    private fun addAndroidAccount(name: String, systemAccountId: String? = null): Account {
         val account = Account(name, dbAccountType)
         assertTrue(accountManager.addAccountExplicitly(account, null, null))
-        if (linkedId != null)
-            accountManager.setUserData(account, AndroidAccountManager.USER_DATA_ACCOUNT_ID, linkedId.toString())
+        if (systemAccountId != null)
+            accountManager.setUserData(account, AndroidAccountManager.USER_DATA_SYSTEM_ACCOUNT_ID, systemAccountId)
         return account
     }
 
@@ -103,8 +109,8 @@ class AndroidAccountProviderTest {
 
     @Test
     fun `provide() returns linked account`() = runTest {
-        addDbAccount(1, "DB Name")
-        val linked = addAndroidAccount("DB Name", linkedId = 1)
+        val dbAccount = addDbAccount(1, "DB Name")
+        val linked = addAndroidAccount("DB Name", systemAccountId = dbAccount.systemAccountId)
 
         val result = provider.provide(DbAccountId(1))
 
@@ -113,8 +119,8 @@ class AndroidAccountProviderTest {
 
     @Test
     fun `provide() doesn't update sync framework settings when linked account exists`() = runTest {
-        addDbAccount(1, "DB Name")
-        addAndroidAccount("DB Name", linkedId = 1)
+        val dbAccount = addDbAccount(1, "DB Name")
+        addAndroidAccount("DB Name", systemAccountId = dbAccount.systemAccountId)
 
         provider.provide(DbAccountId(1))
 
@@ -123,12 +129,12 @@ class AndroidAccountProviderTest {
 
     @Test
     fun `provide() creates linked account when missing`() = runTest {
-        addDbAccount(1, "DB Name")
+        val dbAccount = addDbAccount(1, "DB Name")
 
         val result = provider.provide(DbAccountId(1))
 
         assertEquals(Account("DB Name", dbAccountType), result)
-        assertEquals(1L, androidAccountManager.getLinkedDbAccountId(result))
+        assertEquals(dbAccount.systemAccountId, androidAccountManager.getSystemAccountId(result))
     }
 
     @Test
@@ -149,25 +155,25 @@ class AndroidAccountProviderTest {
             provider.provide(DbAccountId(1))
         }
         assertTrue(accountManager.accounts.contains(unlinked))
-        assertNull(androidAccountManager.getLinkedDbAccountId(unlinked))
+        assertNull(androidAccountManager.getSystemAccountId(unlinked))
     }
 
     @Test
     fun `provide() throws InvalidAccountException and keeps account with same name that is linked to deleted DB account`() = runTest {
         addDbAccount(1, "DB Name")
-        val orphan = addAndroidAccount("DB Name", linkedId = 99)
+        val orphan = addAndroidAccount("DB Name", systemAccountId = "orphaned")
 
         assertFailsWith<InvalidAccountException> {
             provider.provide(DbAccountId(1))
         }
         assertTrue(accountManager.accounts.contains(orphan))
-        assertEquals(99L, androidAccountManager.getLinkedDbAccountId(orphan))
+        assertEquals("orphaned", androidAccountManager.getSystemAccountId(orphan))
     }
 
     @Test
     fun `provide() notifies about account problems when account with same name is orphaned`() = runTest {
         addDbAccount(1, "DB Name")
-        addAndroidAccount("DB Name", linkedId = 99)
+        addAndroidAccount("DB Name", systemAccountId = "orphaned")
 
         assertFailsWith<InvalidAccountException> {
             provider.provide(DbAccountId(1))
@@ -177,8 +183,8 @@ class AndroidAccountProviderTest {
 
     @Test
     fun `provide() creates linked account after account with same name has been removed`() = runTest {
-        addDbAccount(1, "DB Name")
-        val orphan = addAndroidAccount("DB Name", linkedId = 99)
+        val dbAccount = addDbAccount(1, "DB Name")
+        val orphan = addAndroidAccount("DB Name", systemAccountId = "orphaned")
         assertFailsWith<InvalidAccountException> {
             provider.provide(DbAccountId(1))
         }
@@ -187,28 +193,28 @@ class AndroidAccountProviderTest {
         val result = provider.provide(DbAccountId(1))
 
         assertEquals(Account("DB Name", dbAccountType), result)
-        assertEquals(1L, androidAccountManager.getLinkedDbAccountId(result))
+        assertEquals(dbAccount.systemAccountId, androidAccountManager.getSystemAccountId(result))
     }
 
     @Test
     fun `provide() renames account with same name out of the way when it belongs to renamed DB account`() = runTest {
-        addDbAccount(1, "Old Name")
-        addDbAccount(2, "New Name")      // DB account 2 was renamed from "Old Name", Android account not yet
-        addAndroidAccount("Old Name", linkedId = 2)
+        val dbAccount1 = addDbAccount(1, "Old Name")
+        val dbAccount2 = addDbAccount(2, "New Name") // DB account 2 was renamed from "Old Name", Android account not yet
+        addAndroidAccount("Old Name", systemAccountId = dbAccount2.systemAccountId)
 
         val result = provider.provide(DbAccountId(1))
 
         assertEquals(Account("Old Name", dbAccountType), result)
-        assertEquals(1L, androidAccountManager.getLinkedDbAccountId(result))
-        assertEquals(2L, androidAccountManager.getLinkedDbAccountId(Account("New Name", dbAccountType)))
+        assertEquals(dbAccount1.systemAccountId, androidAccountManager.getSystemAccountId(result))
+        assertEquals(dbAccount2.systemAccountId, androidAccountManager.getSystemAccountId(Account("New Name", dbAccountType)))
         assertEquals(2, accountManager.getAccountsByType(dbAccountType).size)
     }
 
     @Test
     fun `provide() doesn't notify about account problems when account with same name belongs to renamed DB account`() = runTest {
         addDbAccount(1, "Old Name")
-        addDbAccount(2, "New Name")
-        addAndroidAccount("Old Name", linkedId = 2)
+        val dbAccount2 = addDbAccount(2, "New Name")
+        addAndroidAccount("Old Name", systemAccountId = dbAccount2.systemAccountId)
 
         provider.provide(DbAccountId(1))
 
@@ -218,8 +224,8 @@ class AndroidAccountProviderTest {
     @Test
     fun `provide() throws AccountOperationFailedException when account with same name belongs to DB account with same name`() = runTest {
         addDbAccount(1, "DB Name")
-        addDbAccount(2, "DB Name")
-        val other = addAndroidAccount("DB Name", linkedId = 2)
+        val dbAccount2 = addDbAccount(2, "DB Name")
+        val other = addAndroidAccount("DB Name", systemAccountId = dbAccount2.systemAccountId)
 
         assertFailsWith<AccountOperationFailedException> {
             provider.provide(DbAccountId(1))
@@ -239,20 +245,20 @@ class AndroidAccountProviderTest {
 
     @Test
     fun `provide() renames linked account when DB name differs`() = runTest {
-        addDbAccount(1, "New Name")
-        addAndroidAccount("Old Name", linkedId = 1)
+        val dbAccount = addDbAccount(1, "New Name")
+        addAndroidAccount("Old Name", systemAccountId = dbAccount.systemAccountId)
 
         val result = provider.provide(DbAccountId(1))
 
         assertEquals(Account("New Name", dbAccountType), result)
-        assertEquals(1L, androidAccountManager.getLinkedDbAccountId(result))
+        assertEquals(dbAccount.systemAccountId, androidAccountManager.getSystemAccountId(result))
         assertEquals(listOf(result), accountManager.getAccountsByType(dbAccountType).toList())
     }
 
     @Test
     fun `provide() updates sync framework settings when account is renamed`() = runTest {
-        addDbAccount(1, "New Name")
-        addAndroidAccount("Old Name", linkedId = 1)
+        val dbAccount = addDbAccount(1, "New Name")
+        addAndroidAccount("Old Name", systemAccountId = dbAccount.systemAccountId)
 
         provider.provide(DbAccountId(1))
 
@@ -261,52 +267,52 @@ class AndroidAccountProviderTest {
 
     @Test
     fun `provide() replaces orphaned account with new name when renaming`() = runTest {
-        addDbAccount(1, "New Name")
-        addAndroidAccount("Old Name", linkedId = 1)
-        addAndroidAccount("New Name", linkedId = 99)
+        val dbAccount = addDbAccount(1, "New Name")
+        addAndroidAccount("Old Name", systemAccountId = dbAccount.systemAccountId)
+        addAndroidAccount("New Name", systemAccountId = "orphaned")
 
         val result = provider.provide(DbAccountId(1))
 
         assertEquals(Account("New Name", dbAccountType), result)
-        assertEquals(1L, androidAccountManager.getLinkedDbAccountId(result))
+        assertEquals(dbAccount.systemAccountId, androidAccountManager.getSystemAccountId(result))
     }
 
     @Test
     fun `provide() renames other account out of the way when new name is still its Android name`() = runTest {
-        addDbAccount(1, "New Name")
-        addDbAccount(2, "Other")
-        addAndroidAccount("Old Name", linkedId = 1)
-        addAndroidAccount("New Name", linkedId = 2)     // DB account 2 was renamed, Android account not yet
+        val dbAccount1 = addDbAccount(1, "New Name")
+        val dbAccount2 = addDbAccount(2, "Other")
+        addAndroidAccount("Old Name", systemAccountId = dbAccount1.systemAccountId)
+        addAndroidAccount("New Name", systemAccountId = dbAccount2.systemAccountId)  // DB account 2 was renamed, Android account not yet
 
         val result = provider.provide(DbAccountId(1))
 
         assertEquals(Account("New Name", dbAccountType), result)
-        assertEquals(1L, androidAccountManager.getLinkedDbAccountId(result))
+        assertEquals(dbAccount1.systemAccountId, androidAccountManager.getSystemAccountId(result))
         val other = Account("Other", dbAccountType)
-        assertEquals(2L, androidAccountManager.getLinkedDbAccountId(other))
+        assertEquals(dbAccount2.systemAccountId, androidAccountManager.getSystemAccountId(other))
     }
 
     @Test
     fun `provide() resolves swapped names of two accounts`() = runTest {
-        addDbAccount(1, "B")
-        addDbAccount(2, "A")
-        addAndroidAccount("A", linkedId = 1)
-        addAndroidAccount("B", linkedId = 2)
+        val dbAccount1 = addDbAccount(1, "B")
+        val dbAccount2 = addDbAccount(2, "A")
+        addAndroidAccount("A", systemAccountId = dbAccount1.systemAccountId)
+        addAndroidAccount("B", systemAccountId = dbAccount2.systemAccountId)
 
         val result = provider.provide(DbAccountId(1))
 
         assertEquals(Account("B", dbAccountType), result)
-        assertEquals(1L, androidAccountManager.getLinkedDbAccountId(result))
-        assertEquals(2L, androidAccountManager.getLinkedDbAccountId(Account("A", dbAccountType)))
+        assertEquals(dbAccount1.systemAccountId, androidAccountManager.getSystemAccountId(result))
+        assertEquals(dbAccount2.systemAccountId, androidAccountManager.getSystemAccountId(Account("A", dbAccountType)))
         assertEquals(2, accountManager.getAccountsByType(dbAccountType).size)
     }
 
     @Test
     fun `provide() throws AccountOperationFailedException when new name is used by other DB account with same name`() = runTest {
-        addDbAccount(1, "New Name")
-        addDbAccount(2, "New Name")
-        val old = addAndroidAccount("Old Name", linkedId = 1)
-        addAndroidAccount("New Name", linkedId = 2)
+        val dbAccount1 = addDbAccount(1, "New Name")
+        val dbAccount2 = addDbAccount(2, "New Name")
+        val old = addAndroidAccount("Old Name", systemAccountId = dbAccount1.systemAccountId)
+        addAndroidAccount("New Name", systemAccountId = dbAccount2.systemAccountId)
 
         assertFailsWith<AccountOperationFailedException> {
             provider.provide(DbAccountId(1))
@@ -316,8 +322,8 @@ class AndroidAccountProviderTest {
 
     @Test
     fun `provide() doesn't fail when updating sync framework settings fails`() = runTest {
-        addDbAccount(1, "New Name")
-        addAndroidAccount("Old Name", linkedId = 1)
+        val dbAccount = addDbAccount(1, "New Name")
+        addAndroidAccount("Old Name", systemAccountId = dbAccount.systemAccountId)
         every { syncFrameworkSettingsUpdater.update(any()) } throws RuntimeException("test")
 
         val result = provider.provide(DbAccountId(1))

@@ -13,6 +13,7 @@ import at.bitfire.davdroid.R
 import at.bitfire.davdroid.accounts.AccountId
 import at.bitfire.davdroid.accounts.DbAccountId
 import at.bitfire.davdroid.accounts.LegacyAccount
+import at.bitfire.davdroid.db.DbAccountDao
 import at.bitfire.davdroid.di.qualifier.IoDispatcher
 import at.bitfire.synctools.util.setAndVerifyUserData
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -33,6 +34,7 @@ import javax.inject.Inject
 class AddressBookAccountManager @Inject constructor(
     private val accountManager: AccountManager,
     @ApplicationContext private val context: Context,
+    private val dbAccountDao: DbAccountDao,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     private val logger: Logger,
 ) {
@@ -58,7 +60,10 @@ class AddressBookAccountManager @Inject constructor(
                     putString(USER_DATA_ACCOUNT_TYPE, accountId.androidAccount.type)
                 }
                 is DbAccountId -> {
-                    putString(USER_DATA_ACCOUNT_ID, accountId.id.toString())
+                    val dbAccount = dbAccountDao.getBlocking(accountId.id)
+                        ?: error("Account not found in DB: $accountId")
+
+                    putString(USER_DATA_SYSTEM_ACCOUNT_ID, dbAccount.systemAccountId)
                     putString(USER_DATA_ACCOUNT_TYPE, mainDbAccountType)
                 }
             }
@@ -191,7 +196,7 @@ class AddressBookAccountManager @Inject constructor(
     fun getAppAccount(account: Account): AccountId? {
         requireAddressBookAccount(account)
 
-        val ownerId = accountManager.getUserData(account, USER_DATA_ACCOUNT_ID)?.toLongOrNull()
+        val ownerSystemAccountId = accountManager.getUserData(account, USER_DATA_SYSTEM_ACCOUNT_ID)
         val ownerName = accountManager.getUserData(account, USER_DATA_ACCOUNT_NAME)
         val ownerType = accountManager.getUserData(account, USER_DATA_ACCOUNT_TYPE)
 
@@ -201,9 +206,11 @@ class AddressBookAccountManager @Inject constructor(
             } else {
                 null
             }
-        } else if (ownerId != null) {
+        } else if (ownerSystemAccountId != null) {
             if (ownerType == mainDbAccountType) {
-                DbAccountId(ownerId)
+                dbAccountDao.getFromSystemAccountIdBlocking(ownerSystemAccountId)?.let { dbAccount ->
+                    DbAccountId(dbAccount.id)
+                }
             } else {
                 null
             }
@@ -220,12 +227,13 @@ class AddressBookAccountManager @Inject constructor(
 
         when (owner) {
             is LegacyAccount -> {
-                accountManager.setAndVerifyUserData(account, USER_DATA_ACCOUNT_ID, null)
+                accountManager.setAndVerifyUserData(account, USER_DATA_SYSTEM_ACCOUNT_ID, null)
                 accountManager.setAndVerifyUserData(account, USER_DATA_ACCOUNT_NAME, owner.androidAccount.name)
                 accountManager.setAndVerifyUserData(account, USER_DATA_ACCOUNT_TYPE, owner.androidAccount.type)
             }
             is DbAccountId -> {
-                accountManager.setAndVerifyUserData(account, USER_DATA_ACCOUNT_ID, owner.id.toString())
+                val dbAccount = dbAccountDao.getBlocking(owner.id) ?: error("Account not found in DB: $owner.id")
+                accountManager.setAndVerifyUserData(account, USER_DATA_SYSTEM_ACCOUNT_ID, dbAccount.systemAccountId)
                 accountManager.setAndVerifyUserData(account, USER_DATA_ACCOUNT_NAME, null)
                 accountManager.setAndVerifyUserData(account, USER_DATA_ACCOUNT_TYPE, mainDbAccountType)
             }
@@ -281,7 +289,7 @@ class AddressBookAccountManager @Inject constructor(
 
 
     companion object {
-        private const val USER_DATA_ACCOUNT_ID = "account_id"
+        private const val USER_DATA_SYSTEM_ACCOUNT_ID = "system_account_id"
         private const val USER_DATA_ACCOUNT_NAME = "account_name"
         private const val USER_DATA_ACCOUNT_TYPE = "account_type"
 

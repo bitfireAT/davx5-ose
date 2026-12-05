@@ -58,11 +58,11 @@ class AndroidAccountManagerTest {
         logger = logger
     )
 
-    private fun addAndroidAccount(name: String, linkedId: Long? = null): Account {
+    private fun addAndroidAccount(name: String, systemAccountId: String? = null): Account {
         val account = Account(name, dbAccountType)
         assertTrue(realManager.addAccountExplicitly(account, null, null))
-        if (linkedId != null)
-            realManager.setUserData(account, AndroidAccountManager.USER_DATA_ACCOUNT_ID, linkedId.toString())
+        if (systemAccountId != null)
+            realManager.setUserData(account, AndroidAccountManager.USER_DATA_SYSTEM_ACCOUNT_ID, systemAccountId)
         return account
     }
 
@@ -169,26 +169,26 @@ class AndroidAccountManagerTest {
 
     @Test
     fun `createLinkedAccount() creates Android account linked to DB account`() {
-        val created = androidAccountManager().createLinkedAccount("Linked", 42)
+        val created = androidAccountManager().createLinkedAccount("Linked", "42")
 
         assertEquals(Account("Linked", dbAccountType), created)
-        assertEquals("42", realManager.getUserData(created, AndroidAccountManager.USER_DATA_ACCOUNT_ID))
+        assertEquals("42", realManager.getUserData(created, AndroidAccountManager.USER_DATA_SYSTEM_ACCOUNT_ID))
     }
 
     @Test
     fun `createLinkedAccount() returns null when account with same name already exists`() {
         addAndroidAccount("Existing")
 
-        val created = androidAccountManager().createLinkedAccount("Existing", 42)
+        val created = androidAccountManager().createLinkedAccount("Existing", "42")
 
         assertNull(created)
     }
 
     @Test
     fun `createLinkedAccount() returns null when account with same linked ID already exists`() {
-        addAndroidAccount("Existing", linkedId = 42)
+        addAndroidAccount("Existing", systemAccountId = "42")
 
-        val created = androidAccountManager().createLinkedAccount("Different name", 42)
+        val created = androidAccountManager().createLinkedAccount("Different name", systemAccountId = "42")
 
         assertNull(created)
         assertFalse(realManager.accounts.contains(Account("Different name", dbAccountType)))
@@ -197,7 +197,7 @@ class AndroidAccountManagerTest {
 
     @Test
     fun `findAccountByName() returns Android account with name`() {
-        val existing = addAndroidAccount("Existing", linkedId = 1)
+        val existing = addAndroidAccount("Existing", systemAccountId = "1")
 
         val found = androidAccountManager().findAccountByName("Existing")
 
@@ -216,10 +216,10 @@ class AndroidAccountManagerTest {
 
     @Test
     fun `findLinkedAccount() returns account linked to DB account`() {
-        addAndroidAccount("Other", linkedId = 1)
-        val linked = addAndroidAccount("Linked", linkedId = 2)
+        addAndroidAccount("Other", systemAccountId = "1")
+        val linked = addAndroidAccount("Linked", systemAccountId = "2")
 
-        val found = androidAccountManager().findLinkedAccount(2)
+        val found = androidAccountManager().findLinkedAccount("2")
 
         assertEquals(linked, found)
     }
@@ -227,9 +227,9 @@ class AndroidAccountManagerTest {
     @Test
     fun `findLinkedAccount() returns null when no account is linked to DB account`() {
         addAndroidAccount("Unlinked")
-        addAndroidAccount("Other", linkedId = 1)
+        addAndroidAccount("Other", systemAccountId = "1")
 
-        val found = androidAccountManager().findLinkedAccount(2)
+        val found = androidAccountManager().findLinkedAccount("2")
 
         assertNull(found)
     }
@@ -237,18 +237,18 @@ class AndroidAccountManagerTest {
 
     @Test
     fun `getLinkedDbAccountId() returns linked DB account ID`() {
-        val linked = addAndroidAccount("Linked", linkedId = 5)
+        val linked = addAndroidAccount("Linked", systemAccountId = "5")
 
-        val id = androidAccountManager().getLinkedDbAccountId(linked)
+        val id = androidAccountManager().getSystemAccountId(linked)
 
-        assertEquals(5L, id)
+        assertEquals("5", id)
     }
 
     @Test
     fun `getLinkedDbAccountId() returns null for unlinked account`() {
         val unlinked = addAndroidAccount("Unlinked")
 
-        val id = androidAccountManager().getLinkedDbAccountId(unlinked)
+        val id = androidAccountManager().getSystemAccountId(unlinked)
 
         assertNull(id)
     }
@@ -256,25 +256,29 @@ class AndroidAccountManagerTest {
 
     @Test
     fun `isOrphaned() returns false when DB account with linked ID exists`() = runTest {
-        coEvery { dbAccountDao.get(1) } returns DbAccount(1, "Name")
+        val account = addAndroidAccount("Name", systemAccountId = "x1")
+        coEvery { dbAccountDao.getFromSystemAccountId("x1") } returns DbAccount(1, "Name", systemAccountId = "x1")
 
-        val result = androidAccountManager().isOrphaned(linkedDbAccountId = 1)
+        val result = androidAccountManager().isOrphaned(account)
 
         assertFalse(result)
     }
 
     @Test
     fun `isOrphaned() returns true when no DB account with linked ID exists`() = runTest {
-        coEvery { dbAccountDao.get(2) } returns null
+        val account = addAndroidAccount("Name", systemAccountId = "2")
+        coEvery { dbAccountDao.getFromSystemAccountId("2") } returns null
 
-        val result = androidAccountManager().isOrphaned(linkedDbAccountId = 2)
+        val result = androidAccountManager().isOrphaned(account)
 
         assertTrue(result)
     }
 
     @Test
     fun `isOrphaned() returns true for unlinked account`() = runTest {
-        val result = androidAccountManager().isOrphaned(linkedDbAccountId = null)
+        val account = addAndroidAccount("Name", systemAccountId = null)
+
+        val result = androidAccountManager().isOrphaned(account)
 
         assertTrue(result)
     }
@@ -282,7 +286,7 @@ class AndroidAccountManagerTest {
 
     @Test
     fun `removeAccount() removes account`() {
-        val linked = addAndroidAccount("Linked", linkedId = 1)
+        val linked = addAndroidAccount("Linked", systemAccountId = "1")
 
         androidAccountManager().removeAccount(linked)
 
@@ -312,8 +316,8 @@ class AndroidAccountManagerTest {
 
     @Test
     fun `getAndroidAccount() returns linked account of DB account`() {
-        every { dbAccountDao.getBlocking(3) } returns DbAccount(3, "DB Name")
-        val linked = addAndroidAccount("Android Name", linkedId = 3)
+        every { dbAccountDao.getBlocking(3) } returns DbAccount(3, "DB Name", systemAccountId = "x3")
+        val linked = addAndroidAccount("Android Name", systemAccountId = "x3")
 
         val result = androidAccountManager().getAndroidAccount(DbAccountId(3))
 
@@ -322,7 +326,7 @@ class AndroidAccountManagerTest {
 
     @Test
     fun `getAndroidAccount() returns null when there is no linked account`() {
-        every { dbAccountDao.getBlocking(3) } returns DbAccount(3, "DB Name")
+        every { dbAccountDao.getBlocking(3) } returns DbAccount(3, "DB Name", systemAccountId = "irrelevant")
         addAndroidAccount("DB Name")
 
         val result = androidAccountManager().getAndroidAccount(DbAccountId(3))
@@ -333,7 +337,7 @@ class AndroidAccountManagerTest {
     @Test
     fun `getAndroidAccount() returns null when DB account does not exist`() {
         every { dbAccountDao.getBlocking(3) } returns null
-        addAndroidAccount("Android Name", linkedId = 3)
+        addAndroidAccount("Android Name", systemAccountId = "irrelevant")
 
         val result = androidAccountManager().getAndroidAccount(DbAccountId(3))
 
@@ -352,8 +356,8 @@ class AndroidAccountManagerTest {
 
     @Test
     fun `getAndroidAccountOrThrow() returns linked account of DB account`() {
-        every { dbAccountDao.getBlocking(3) } returns DbAccount(3, "DB Name")
-        val linked = addAndroidAccount("Android Name", linkedId = 3)
+        every { dbAccountDao.getBlocking(3) } returns DbAccount(3, "DB Name", systemAccountId = "x3")
+        val linked = addAndroidAccount("Android Name", systemAccountId = "x3")
 
         val result = androidAccountManager().getAndroidAccountOrThrow(DbAccountId(3))
 
@@ -362,7 +366,7 @@ class AndroidAccountManagerTest {
 
     @Test
     fun `getAndroidAccountOrThrow() throws InvalidAccountException when there is no linked account`() {
-        every { dbAccountDao.getBlocking(3) } returns DbAccount(3, "DB Name")
+        every { dbAccountDao.getBlocking(3) } returns DbAccount(3, "DB Name", systemAccountId = "x3")
 
         assertThrows(InvalidAccountException::class.java) {
             androidAccountManager().getAndroidAccountOrThrow(DbAccountId(3))
@@ -382,7 +386,7 @@ class AndroidAccountManagerTest {
     @Test
     fun `getAllFlow() returns Android accounts of legacy and DB accounts with linked DB account IDs`() = runTest {
         val legacy = addLegacyAccount("Legacy")
-        val linked = addAndroidAccount("Linked", linkedId = 3)
+        val linked = addAndroidAccount("Linked", systemAccountId = "x3")
         val unlinked = addAndroidAccount("Unlinked")
         val addressBook = Account("Address book", context.getString(R.string.account_type_address_book))
         assertTrue(realManager.addAccountExplicitly(addressBook, null, null))
@@ -391,7 +395,7 @@ class AndroidAccountManagerTest {
             assertEquals(
                 setOf(
                     AndroidAccountInfo(legacy, isLegacy = true),
-                    AndroidAccountInfo(linked, isLegacy = false, linkedDbAccountId = 3),
+                    AndroidAccountInfo(linked, isLegacy = false),
                     AndroidAccountInfo(unlinked, isLegacy = false)
                 ),
                 awaitItem().toSet()
@@ -441,8 +445,8 @@ class AndroidAccountManagerTest {
 
     @Test
     fun `getAccountId() returns linked DB account`() = runTest {
-        coEvery { dbAccountDao.get(3) } returns DbAccount(3, "DB Name")
-        val linked = addAndroidAccount("Android Name", linkedId = 3)
+        coEvery { dbAccountDao.getFromSystemAccountId("x3") } returns DbAccount(3, "DB Name", systemAccountId = "x3")
+        val linked = addAndroidAccount("Android Name", systemAccountId = "x3")
 
         val result = androidAccountManager().getAccountId(linked)
 
@@ -451,8 +455,8 @@ class AndroidAccountManagerTest {
 
     @Test
     fun `getAccountId() returns null when linked DB account does not exist`() = runTest {
-        coEvery { dbAccountDao.get(3) } returns null
-        val linked = addAndroidAccount("Name", linkedId = 3)
+        coEvery { dbAccountDao.getFromSystemAccountId("x3") } returns null
+        val linked = addAndroidAccount("Name", systemAccountId = "x3")
 
         val result = androidAccountManager().getAccountId(linked)
 
