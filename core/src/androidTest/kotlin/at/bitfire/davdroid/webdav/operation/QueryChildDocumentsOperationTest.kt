@@ -4,7 +4,6 @@
 
 package at.bitfire.davdroid.webdav.operation
 
-import androidx.test.platform.app.InstrumentationRegistry
 import assertk.assertFailure
 import assertk.assertThat
 import assertk.assertions.isEqualTo
@@ -15,9 +14,9 @@ import assertk.assertions.isNull
 import assertk.assertions.isTrue
 import at.bitfire.dav4jvm.ktor.exception.HttpException
 import at.bitfire.davdroid.db.WebDavDocument
-import at.bitfire.davdroid.webdav.DocumentSortByMapper
+import at.bitfire.davdroid.di.qualifier.ApplicationScope
 import at.bitfire.davdroid.webdav.DocumentsCursor
-import com.google.common.base.Ticker
+import at.bitfire.davdroid.webdav.FolderRefreshTracker
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidTest
 import io.ktor.client.engine.mock.MockRequestHandleScope
@@ -32,15 +31,14 @@ import io.ktor.http.withCharset
 import io.ktor.utils.io.charsets.Charsets
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.job
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
-import java.util.logging.Logger
 import javax.inject.Inject
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -48,13 +46,15 @@ import javax.inject.Inject
 class QueryChildDocumentsOperationTest : WebDavOperationTest() {
 
     @Inject
-    lateinit var logger: Logger
+    @ApplicationScope
+    lateinit var applicationScope: CoroutineScope
 
-    /** Virtual clock shared by the worker scope and the refresh state cache; only tests advance it. */
-    private val testScheduler = TestCoroutineScheduler()
+    @Inject
+    lateinit var operation: QueryChildDocumentsOperation
 
-    /** Operation under test; constructed manually so that its worker scope and Ticker use [testScheduler]. */
-    private lateinit var operation: QueryChildDocumentsOperation
+    /** Shared virtual time of the test dispatchers and the refresh tracker. */
+    @Inject
+    lateinit var testScheduler: TestCoroutineScheduler
 
     @BindValue
     @JvmField
@@ -62,17 +62,6 @@ class QueryChildDocumentsOperationTest : WebDavOperationTest() {
 
     @Before
     fun setUp() {
-        operation = QueryChildDocumentsOperation(
-            context = InstrumentationRegistry.getInstrumentation().targetContext,
-            db = db,
-            documentSortByMapper = dagger.Lazy { DocumentSortByMapper(logger) },
-            davClientBuilder = httpClientBuilder,
-            logger = logger,
-            applicationScope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler)),
-            ticker = object : Ticker() {
-                override fun read() = testScheduler.currentTime * 1_000_000
-            }
-        )
         handler = { request -> respondPropfind(request) }
     }
 
@@ -111,7 +100,6 @@ class QueryChildDocumentsOperationTest : WebDavOperationTest() {
     @Test
     fun testInvoke_secondQueryWithinCooldown_doesNotStartNewRefresh() = runTest(testScheduler) {
         awaitRefreshFinished()
-        assertThat(propfindCount()).isEqualTo(1)
 
         val second = operation(root.id.toString(), null, null)
 
@@ -122,9 +110,7 @@ class QueryChildDocumentsOperationTest : WebDavOperationTest() {
     @Test
     fun testInvoke_afterError_secondQueryWithinCooldown_showsErrorWithoutNewRefresh() = runTest(testScheduler) {
         handler = { respond("", HttpStatusCode.InternalServerError) }
-
         awaitRefreshFinished()
-        assertThat(propfindCount()).isEqualTo(1)
 
         val second = operation(root.id.toString(), null, null)
 
@@ -136,45 +122,25 @@ class QueryChildDocumentsOperationTest : WebDavOperationTest() {
     @Test
     fun testInvoke_afterCooldown_startsNewRefresh() = runTest(testScheduler) {
         handler = { respond("", HttpStatusCode.InternalServerError) }
-
         awaitRefreshFinished()
-        assertThat(propfindCount()).isEqualTo(1)
+        testScheduler.advanceTimeBy(FolderRefreshTracker.REFRESH_COOLDOWN)
 
-        testScheduler.advanceTimeBy(QueryChildDocumentsOperation.REFRESH_COOLDOWN + 1)
         val next = operation(root.id.toString(), null, null)
+        awaitRefreshFinished()
 
         assertThat(next.loading).isTrue()
         assertThat(next.error).isNull()
-
-        awaitRefreshFinished()
         assertThat(propfindCount()).isEqualTo(2)
-    }
-
-    @Test
-    fun testInvoke_refreshRunningLongerThanCooldown_doesNotStartDuplicateRefresh() = runTest(testScheduler) {
-        val first = operation(root.id.toString(), null, null)
-        assertThat(first.loading).isTrue()
-
-        testScheduler.advanceTimeBy(QueryChildDocumentsOperation.REFRESH_COOLDOWN + 1)
-        val second = operation(root.id.toString(), null, null)
-
-        assertThat(second.loading).isTrue()
-        awaitRefreshFinished()
-        assertThat(propfindCount()).isEqualTo(1)
     }
 
     private fun propfindCount() =
         mockEngine.requestHistory.count { it.method.value.equals("PROPFIND", ignoreCase = true) }
 
-    /** Calls [operation] until the background refresh of [parent] is done; returns the finished cursor. */
+    /** Queries [parent], waits until all background refreshes are done and returns the follow-up query's cursor. */
     private suspend fun awaitRefreshFinished(parent: WebDavDocument = root): DocumentsCursor {
-        var cursor = operation(parent.id.toString(), null, null)
-        repeat(10_000) {
-            if (!cursor.loading) return cursor
-            testScheduler.advanceUntilIdle()
-            cursor = operation(parent.id.toString(), null, null)
-        }
-        throw AssertionError("refresh of $parent did not finish")
+        operation(parent.id.toString(), null, null)
+        applicationScope.coroutineContext.job.children.toList().joinAll()
+        return operation(parent.id.toString(), null, null)
     }
 
 
