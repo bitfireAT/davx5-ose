@@ -15,6 +15,7 @@ androidx-hilt = "1.4.0"
 androidx-lifecycle = "2.11.0"
 androidx-paging = "3.5.3"
 androidx-preference = "1.2.1"
+androidx-security = "1.1.0"
 androidx-test-core = "1.7.0"
 androidx-test-runner = "1.7.0"
 androidx-test-rules = "1.7.0"
@@ -94,6 +95,7 @@ androidx-room-compiler = { module = "androidx.room:room-compiler", version.ref =
 androidx-room-paging = { module = "androidx.room:room-paging", version.ref = "room" }
 androidx-room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
 androidx-room-testing = { module = "androidx.room:room-testing", version.ref = "room" }
+androidx-security = { module = "androidx.security:security-crypto", version.ref = "androidx-security" }
 androidx-test-core = { module = "androidx.test:core-ktx", version.ref = "androidx-test-core" }
 androidx-test-runner = { module = "androidx.test:runner", version.ref = "androidx-test-runner" }
 androidx-test-rules = { module = "androidx.test:rules", version.ref = "androidx-test-rules" }

@@ -128,6 +128,7 @@ dependencies {
     implementation(libs.androidx.paging)
     implementation(libs.androidx.paging.compose)
     implementation(libs.androidx.preference)
+    implementation(libs.androidx.security)
     implementation(libs.androidx.work.base)
 
     // Jetpack Compose

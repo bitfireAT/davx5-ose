@@ -8,7 +8,7 @@ import androidx.room.ProvidedTypeConverter
 import androidx.room.TypeConverter
 import at.bitfire.dav4jvm.ktor.toContentTypeOrNull
 import at.bitfire.dav4jvm.ktor.toUrlOrNull
-import at.bitfire.davdroid.settings.Credentials
+import at.bitfire.davdroid.security.EncryptedCredentials
 import at.bitfire.synctools.util.SensitiveString
 import at.bitfire.synctools.util.SensitiveString.Companion.toSensitiveString
 import io.ktor.http.ContentType
@@ -16,28 +16,24 @@ import io.ktor.http.Url
 import kotlinx.serialization.json.Json
 import java.util.logging.Level
 import java.util.logging.Logger
-import javax.inject.Inject
 
 /**
  * Room type converters. Needs to be provided to the Room builder with `addTypeConverter`
  * because it has dependencies (see [ProvidedTypeConverter]).
  */
-@ProvidedTypeConverter
-class Converters @Inject constructor(
-    private val credentialsSerializer: CredentialsSerializer
-) {
+class Converters {
 
     private val logger: Logger = Logger.getLogger(javaClass.name)
 
     @TypeConverter
-    fun credentialsToString(credentials: Credentials?): String? =
-        credentials?.let { Json.encodeToString(credentialsSerializer, it) }
+    fun credentialsToString(credentials: EncryptedCredentials?): String? =
+        credentials?.let { Json.encodeToString(EncryptedCredentials.serializer(), it) }
 
     @TypeConverter
-    fun stringToCredentials(value: String?): Credentials? =
+    fun stringToCredentials(value: String?): EncryptedCredentials? =
         value?.let {
             try {
-                Json.decodeFromString(credentialsSerializer, it)
+                Json.decodeFromString(EncryptedCredentials.serializer(), it)
             } catch (e: Exception) {
                 // Don't let one unreadable value (decryption failed, for instance when the key is lost after a device restore,
                 // or corrupt data) make the whole table unreadable. Requests then are sent without credentials, so that the

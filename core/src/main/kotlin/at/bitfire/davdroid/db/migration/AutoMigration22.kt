@@ -10,6 +10,8 @@ import androidx.room.migration.AutoMigrationSpec
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import androidx.sqlite.db.SupportSQLiteDatabase
+import at.bitfire.davdroid.security.CredentialCipher
+import at.bitfire.davdroid.security.EncryptedCredentials
 import at.bitfire.davdroid.settings.Credentials
 import at.bitfire.synctools.util.SensitiveString.Companion.toSensitiveString
 import dagger.Binds
@@ -29,7 +31,7 @@ import javax.inject.Inject
  * there.
  *
  * Credentials used to be stored as separate entries in [EncryptedSharedPreferences] (deprecated by Jetpack), with keys
- * in the format `<mountId>.<name>`. They are serialized with [CredentialsSerializer] (password encrypted with Tink)
+ * in the format `<mountId>.<name>`. They are serialized as [EncryptedCredentials] (password encrypted with Tink)
  * and the legacy preferences are deleted afterwards.
  *
  * If some credentials can't be migrated, the legacy preferences are kept (and the affected mounts have no credentials,
@@ -39,7 +41,7 @@ import javax.inject.Inject
 class AutoMigration22 @Inject constructor(
     @ApplicationContext private val context: Context,
     private val logger: Logger,
-    private val serializer: CredentialsSerializer
+    private val cipher: CredentialCipher
 ) : AutoMigrationSpec {
 
     override fun onPostMigrate(db: SupportSQLiteDatabase) {
@@ -68,7 +70,8 @@ class AutoMigration22 @Inject constructor(
                         legacy.getString("$mountId.$PASSWORD", null)?.toSensitiveString(),
                         legacy.getString("$mountId.$CERTIFICATE_ALIAS", null)
                     )
-                    val json = Json.encodeToString(serializer, credentials)
+                    val encryptedCredentials = credentials.encrypt(cipher)
+                    val json = Json.encodeToString(EncryptedCredentials.serializer(), encryptedCredentials)
                     db.execSQL("UPDATE webdav_mount SET credentials=? WHERE id=?", arrayOf<Any>(json, mountId))
                     logger.fine("Migrated credentials of WebDAV mount $mountId")
                 } catch (e: Exception) {
