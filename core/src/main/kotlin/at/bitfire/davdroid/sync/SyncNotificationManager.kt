@@ -241,6 +241,34 @@ class SyncNotificationManager @AssistedInject constructor(
         }
     }
 
+    suspend fun notifyMigrationFailed(fromVersion: Int, toVersion: Int, e: Throwable) {
+        val accountName = accountRepository.getAccountName(accountId)
+
+        notificationRegistry.notifyIfPossible(
+            NotificationRegistry.NOTIFY_INVALID_RESOURCE,
+            tag = buildMigrationTag(fromVersion, toVersion)
+        ) {
+            val intent = DebugInfoActivity.IntentBuilder(context)
+                .withAccount(accountId)
+                .withCause(e)
+                .build()
+
+            NotificationCompat.Builder(context, notificationRegistry.CHANNEL_SYNC_ERRORS)
+                .setSmallIcon(R.drawable.ic_warning_notify)
+                .setContentTitle(context.getString(R.string.notification_migration_failed_title))
+                .setContentText(context.getString(R.string.notification_migration_failed_message, fromVersion, toVersion))
+                .setSubText(accountName)
+                .setContentIntent(
+                    TaskStackBuilder.create(context)
+                        .addNextIntent(intent)
+                        .getPendingIntent(0, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+                )
+                .setAutoCancel(true)
+                .setOnlyAlertOnce(true)
+                .build()
+        }
+    }
+
     /**
      * Dismisses the (error) notification for a specific collection.
      *
@@ -248,6 +276,15 @@ class SyncNotificationManager @AssistedInject constructor(
      */
     fun dismissCollectionError(collectionId: Long) =
         dismissNotification(buildTag(collectionId))
+
+    /**
+     * Dismissed the migration failed notification for a specific migration.
+     *
+     * @param fromVersion From which version the migration starts from.
+     * @param toVersion To which version the migration runs for.
+     */
+    fun dismissMigrationError(fromVersion: Int, toVersion: Int) =
+        dismissNotification(buildMigrationTag(fromVersion, toVersion))
 
 
     // helpers
@@ -257,6 +294,12 @@ class SyncNotificationManager @AssistedInject constructor(
      * sync error/warning notifications for that collection.
      */
     private fun buildTag(collectionId: Long) = "collection-$collectionId"
+
+    /**
+     * Builds the notification tag for a failed account settings migration.
+     * Used to uniquely (and dismiss) a migration which failed and has been run successfully.
+     */
+    private fun buildMigrationTag(fromVersion: Int, toVersion: Int) = "migration-$accountId-$fromVersion-$toVersion"
 
     /**
      * Dismisses the sync error notification for a specific tag.
