@@ -43,10 +43,8 @@ class CredentialCipher(
     private val aead: Aead by lazy {
         AeadConfig.register()
 
-        // On a new / restored device, there's no local key set (the Keystore master key doesn't transfer).
-        // Restore the key set from the backup, if available, so that transferred credentials can be decrypted.
-        if (keysetBackup != null && !prefs.contains(KEYSET_NAME))
-            restoreKeyset(keysetBackup)
+        if (keysetBackup != null)
+            restoreKeysetIfNeeded(keysetBackup)
 
         val handle: KeysetHandle = AndroidKeysetManager.Builder()
             .withSharedPref(context.applicationContext, KEYSET_NAME, PREF_FILE_NAME)
@@ -61,32 +59,46 @@ class CredentialCipher(
         handle.getPrimitive(RegistryConfiguration.get(), Aead::class.java)
     }
 
-    /** Imports the key set from [backup] (if there is one) and stores it locally, wrapped by the Keystore master key. */
-    private fun restoreKeyset(backup: KeysetBackup) {
-        try {
-            val bytes = runBlocking { withTimeout(BACKUP_TIMEOUT) { backup.retrieve() } } ?: return
-            try {
-                val handle = TinkProtoKeysetFormat.parseKeyset(bytes, InsecureSecretKeyAccess.get(), RegistryConfiguration.get())
-                val kmsClient = AndroidKeystoreKmsClient()
-                val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-                if (!keyStore.containsAlias(MASTER_KEY_ALIAS))
-                    AndroidKeystoreKmsClient.generateNewAeadKey(MASTER_KEY_URI)
-                // same storage format that AndroidKeysetManager reads (empty associated data)
-                LegacyKeysetSerialization.serializeEncryptedKeyset(
-                    handle,
-                    SharedPrefKeysetWriter(context.applicationContext, KEYSET_NAME, PREF_FILE_NAME),
-                    kmsClient.getAead(MASTER_KEY_URI),
-                    ByteArray(0),
-                    RegistryConfiguration.get()
-                )
-                prefs.edit { putBoolean(PREF_KEYSET_BACKED_UP, true) }
-                logger.info("Restored credentials key set from backup")
-            } finally {
-                bytes.fill(0)
+    /**
+     * On a new / restored device there's no usable local key set (the Keystore master key doesn't transfer), so the
+     * key set is restored from [backup], if there's one.
+     *
+     * If the backup can't be read or applied, this throws: Continuing would generate a new key set and
+     * (see [backupKeyset]) replace the good one in the backup, which would make transferred credentials permanently
+     * unreadable. As the [aead] initialization is retried on the next call, it's attempted again later.
+     */
+    private fun restoreKeysetIfNeeded(backup: KeysetBackup) {
+        val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+
+        // A local key set whose master key is gone can't be used anymore, so discard it
+        if (prefs.contains(KEYSET_NAME) && !keyStore.containsAlias(MASTER_KEY_ALIAS)) {
+            logger.warning("Credentials key set exists, but its master key is lost. Discarding it.")
+            prefs.edit {
+                remove(KEYSET_NAME)
+                remove(PREF_KEYSET_BACKED_UP)
             }
-        } catch (e: Exception) {
-            // not fatal: a new key set will be generated, credentials that can't be decrypted will be asked again
-            logger.log(Level.WARNING, "Couldn't restore credentials key set from backup", e)
+        }
+        if (prefs.contains(KEYSET_NAME))
+            return
+
+        val bytes = runBlocking { withTimeout(BACKUP_TIMEOUT) { backup.retrieve() } }
+            ?: return       // no backup → a new key set will be generated (and backed up)
+        try {
+            val handle = TinkProtoKeysetFormat.parseKeyset(bytes, InsecureSecretKeyAccess.get(), RegistryConfiguration.get())
+            if (!keyStore.containsAlias(MASTER_KEY_ALIAS))
+                AndroidKeystoreKmsClient.generateNewAeadKey(MASTER_KEY_URI)
+            // same storage format that AndroidKeysetManager reads (empty associated data)
+            LegacyKeysetSerialization.serializeEncryptedKeyset(
+                handle,
+                SharedPrefKeysetWriter(context.applicationContext, KEYSET_NAME, PREF_FILE_NAME),
+                AndroidKeystoreKmsClient().getAead(MASTER_KEY_URI),
+                ByteArray(0),
+                RegistryConfiguration.get()
+            )
+            prefs.edit { putBoolean(PREF_KEYSET_BACKED_UP, true) }
+            logger.info("Restored credentials key set from backup")
+        } finally {
+            bytes.fill(0)
         }
     }
 
