@@ -12,6 +12,7 @@
     <string name="account_type_address_book" translatable="false">at.bitfire.davdroid.address_book</string>
     <string name="account_title_address_book">DAVx⁵ Address book</string>
     <string name="account_prefs_use_app">Don\'t change the account here! Directly use the app to manage accounts instead.</string>
+    <string name="activity_not_found">No app found to perform this action</string>
     <string name="dialog_delete">Delete</string>
     <string name="dialog_remove">Remove</string>
     <string name="dialog_deny">Cancel</string>
@@ -263,9 +264,16 @@
     <string name="app_settings_experimental_title">Experimental</string>
 
     <!-- AccountsCheckActivity -->
-    <string name="accounts_check_title">Check and repair accounts</string>
+    <string name="accounts_check_title">Android accounts</string>
+    <string name="accounts_check_action">Check Android accounts</string>
     <string name="accounts_check_summary">Shows the status of Android accounts</string>
-    <string name="accounts_check_android_accounts">Android accounts</string>
+    <string name="accounts_check_problems">Some Android accounts link to app accounts that don\'t exist.</string>
+    <plurals name="accounts_check_problems_count">
+        <item quantity="one">%d Android account links to an app account that doesn\'t exist.</item>
+        <item quantity="other">%d Android accounts link to app accounts that don\'t exist.</item>
+    </plurals>
+    <string name="accounts_check_android_account_name_taken">There\'s already an Android account with this name.</string>
+    <string name="accounts_check_show">Show</string>
     <string name="accounts_check_explanation"><![CDATA[%1$s uses Android accounts to make your contacts, calendars and tasks available to other apps. As soon as an app account is synchronized, %1$s creates an Android account that links to it. Accounts that were created with older versions of %1$s are legacy accounts that only consist of an Android account. <a href=\"%2$s\">The manual</a> explains every status and how to export your data.]]></string>
     <string name="accounts_check_status">Android accounts status</string>
     <string name="accounts_check_legacy_account">(legacy account)</string>
@@ -580,6 +588,7 @@
     <string name="webdav_authority" translatable="false">core.test.provider.webdav</string>
     <string name="webdav_mounts_title">WebDAV mounts</string>
     <string name="webdav_mounts_quota_used_available">Quota used: %1$s / available: %2$s</string>
+    <string name="webdav_mounts_browse_files">Browse files</string>
     <string name="webdav_mounts_share_content">Share content</string>
     <string name="webdav_mounts_unmount">Unmount</string>
     <string name="webdav_add_mount_title">Add WebDAV mount</string>
@@ -590,17 +599,10 @@
     <string name="webdav_add_mount_url_invalid">Invalid URL</string>
     <string name="webdav_add_mount_mountpoint_displayname">Mount point and display name</string>
     <string name="webdav_add_mount_authentication">Authentication</string>
-    <string name="webdav_add_mount_username">User name</string>
-    <string name="webdav_add_mount_password">Password</string>
-    <string name="webdav_add_mount_username_optional">User name (optional)</string>
-    <string name="webdav_add_mount_password_optional">Password (optional)</string>
     <string name="webdav_add_mount_add">Add mount</string>
     <string name="webdav_add_mount_no_support">No WebDAV service at this URL</string>
     <string name="webdav_remove_mount_title">Remove mount point</string>
     <string name="webdav_remove_mount_text">Connection details will be lost, but no files will be deleted.</string>
-    <string name="webdav_notification_access">Accessing WebDAV file</string>
-    <string name="webdav_notification_download">Downloading WebDAV file</string>
-    <string name="webdav_notification_upload">Uploading WebDAV file</string>
     <string name="webdav_provider_root_title">WebDAV mount</string>
 
     <!-- sync -->

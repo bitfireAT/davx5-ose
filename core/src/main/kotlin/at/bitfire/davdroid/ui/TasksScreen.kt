@@ -4,7 +4,6 @@
 
 package at.bitfire.davdroid.ui
 
-import android.annotation.SuppressLint
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.clickable
@@ -82,6 +81,7 @@ fun TasksCard(
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+    val msgNoAppStore = stringResource(R.string.intro_tasks_no_app_store)
 
     val currentProvider by model.currentProvider.collectAsStateWithLifecycle(null)
 
@@ -113,16 +113,14 @@ fun TasksCard(
             val uri = ("market://details?id=$packageName&referrer=" +
                     Uri.encode("utm_source=" + context.packageName)).toUri()
             val intent = Intent(Intent.ACTION_VIEW, uri)
-            if (intent.resolveActivity(context.packageManager) != null)
-                context.startActivity(intent)
-            else
+            context.tryStartActivity(intent, onError = {
                 coroutineScope.launch {
-                    @SuppressLint("LocalContextGetResourceValueCall")
                     snackbarHostState.showSnackbar(
-                        message = context.getString(R.string.intro_tasks_no_app_store),
+                        message = msgNoAppStore,
                         duration = SnackbarDuration.Long
                     )
                 }
+            })
         }
     )
 }

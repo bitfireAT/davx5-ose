@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import at.bitfire.davdroid.util.hasProvider
 import at.bitfire.davdroid.util.packageChangedFlow
 import at.bitfire.synctools.storage.TaskProvider
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -49,9 +50,9 @@ class PermissionsViewModel @Inject constructor(
             needKeepPermissions = pm.isAutoRevokeWhitelisted
         }
 
-        openTasksAvailable = pm.resolveContentProvider(TaskProvider.ProviderName.OpenTasks.authority, 0) != null
-        tasksOrgAvailable = pm.resolveContentProvider(TaskProvider.ProviderName.TasksOrg.authority, 0) != null
-        jtxAvailable = pm.resolveContentProvider(TaskProvider.ProviderName.JtxBoard.authority, 0) != null
+        openTasksAvailable = pm.hasProvider(TaskProvider.ProviderName.OpenTasks.authority)
+        tasksOrgAvailable = pm.hasProvider(TaskProvider.ProviderName.TasksOrg.authority)
+        jtxAvailable = pm.hasProvider(TaskProvider.ProviderName.JtxBoard.authority)
     }
 
 }

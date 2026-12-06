@@ -39,6 +39,10 @@ Hilt injection. Do not add init logic directly to `CoreApp`.
 
 **Background sync** — Sync runs in WorkManager workers (`sync/worker/`). The Hilt worker factory wires DI into workers.
 
+## String resources
+
+In `res/values/strings.xml`, group strings by where they're used (e.g. one section per screen) and sort them within a group by order of occurrence. Shared strings (section `common strings`) have no single occurrence, so sort them alphabetically.
+
 ## Package map
 
 ```

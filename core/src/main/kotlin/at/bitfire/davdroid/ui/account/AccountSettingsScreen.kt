@@ -4,7 +4,6 @@
 
 package at.bitfire.davdroid.ui.account
 
-import android.annotation.SuppressLint
 import android.app.Activity
 import android.security.KeyChain
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -68,6 +67,8 @@ import at.bitfire.davdroid.ui.composable.MultipleChoiceInputDialog
 import at.bitfire.davdroid.ui.composable.Setting
 import at.bitfire.davdroid.ui.composable.SettingsHeader
 import at.bitfire.davdroid.ui.composable.SwitchSetting
+import at.bitfire.davdroid.ui.tryLaunch
+import at.bitfire.davdroid.ui.tryStartActivity
 import at.bitfire.synctools.util.SensitiveString.Companion.toSensitiveString
 import at.bitfire.synctools.vcard.GroupMethod
 import kotlinx.coroutines.launch
@@ -123,7 +124,9 @@ fun AccountSettingsScreen(
             credentials = uiState.credentials,
             onUpdateCredentials = model::updateCredentials,
             onAuthenticateOAuth = {
-                model.authenticateOAuth { request -> authRequestContract.launch(request) }
+                model.authenticateOAuth { request ->
+                    authRequestContract.tryLaunch(request, onError = model::authCodeFailed)
+                }
             },
             isCredentialsUpdateAllowed = uiState.allowCredentialsChange,
 
@@ -538,6 +541,9 @@ fun AuthenticationSettings(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val msgCertificateAliasEmpty = stringResource(R.string.settings_certificate_alias_empty)
+    val msgCertificateInstall = stringResource(R.string.settings_certificate_install)
+    val msgActivityNotFound = stringResource(R.string.activity_not_found)
 
     if (credentials.authState != null || credentials.username != null || credentials.password != null || credentials.certificateAlias != null)
         Column {
@@ -606,7 +612,7 @@ fun AuthenticationSettings(
             Setting(
                 icon = null,
                 name = stringResource(R.string.settings_certificate_alias),
-                summary = credentials.certificateAlias ?: stringResource(R.string.settings_certificate_alias_empty),
+                summary = credentials.certificateAlias ?: msgCertificateAliasEmpty,
                 enabled = isEnabled,
                 onClick = {
                     val activity = context as Activity
@@ -615,14 +621,15 @@ fun AuthenticationSettings(
                             onUpdateCredentials(credentials.copy(certificateAlias = newAlias))
                         else
                             scope.launch {
-                                @SuppressLint("LocalContextGetResourceValueCall")
                                 if (snackbarHostState.showSnackbar(
-                                        context.getString(R.string.settings_certificate_alias_empty),
-                                        actionLabel = context.getString(R.string.settings_certificate_install)
+                                        msgCertificateAliasEmpty,
+                                        actionLabel = msgCertificateInstall
                                     ) == SnackbarResult.ActionPerformed) {
-                                    val intent = KeyChain.createInstallIntent()
-                                    if (intent.resolveActivity(context.packageManager) != null)
-                                        context.startActivity(intent)
+                                    context.tryStartActivity(KeyChain.createInstallIntent(), onError = {
+                                        scope.launch {
+                                            snackbarHostState.showSnackbar(msgActivityNotFound)
+                                        }
+                                    })
                                 }
                             }
                     }, null, null, null, -1, credentials.certificateAlias)

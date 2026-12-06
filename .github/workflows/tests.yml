@@ -37,7 +37,7 @@ jobs:
               - 'synctools/**'
               - 'gradle/libs.versions.toml'
 
-  compile_core:
+  compile:
     name: Compile
     runs-on: ubuntu-latest
     steps:
@@ -50,17 +50,16 @@ jobs:
           java-version: ${{ env.JAVA_VERSION }}
 
       # See https://community.gradle.org/github-actions/docs/setup-gradle/ for more information
-      - uses: gradle/actions/setup-gradle@v6.4.1
+      - uses: gradle/actions/setup-gradle@v6.4.1  # only caches main branch
         with:
           cache-encryption-key: ${{ secrets.gradle_encryption_key }}
-          cache-read-only: false                            # allow to update the cache
           gradle-home-cache-excludes: caches/build-cache-1  # don't cache local build cache because we use a remote cache
 
       - name: Compile
         run: ./gradlew app-ose:assembleDebug
 
   core_unit_tests:
-    needs: compile_core
+    needs: compile
     name: Lint and unit tests
     runs-on: ubuntu-latest
     steps:
@@ -71,20 +70,23 @@ jobs:
         with:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
-      - uses: gradle/actions/setup-gradle@v6.4.1
+      - uses: gradle/actions/setup-gradle@v6.4.1  # only caches main branch
         with:
           cache-encryption-key: ${{ secrets.gradle_encryption_key }}
-          cache-read-only: true
+          gradle-home-cache-excludes: caches/build-cache-1  # don't cache local build cache because we use a remote cache
 
-      - name: Lint checks
-        run: ./gradlew core:lintDebug app:lintOseDebug
-
-      - name: Unit tests
-        # currently no unit tests for app-ose
-        run: ./gradlew core:testDebugUnitTest
+      # one gradle call to allow parallelization (--continue to keep them independent)
+      # - lint for core and app-ose
+      # - unit tests for core (currently no unit tests for app-ose)
+      - name: Lint and unit tests
+        timeout-minutes: 30
+        run: |
+          ./gradlew --continue \
+            core:lintDebug app:lintOseDebug \
+            core:testDebugUnitTest
 
   core_instrumented_tests:
-    needs: compile_core
+    needs: compile
     name: Instrumented tests
     runs-on: ubuntu-latest
     steps:
@@ -95,19 +97,18 @@ jobs:
         with:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
-      - uses: gradle/actions/setup-gradle@v6.4.1
+      - uses: gradle/actions/setup-gradle@v6.4.1  # only caches main branch
         with:
           cache-encryption-key: ${{ secrets.gradle_encryption_key }}
-          cache-read-only: true
+          gradle-home-cache-excludes: caches/build-cache-1  # don't cache local build cache because we use a remote cache
 
       # Gradle and Android SDK often take more space than what is available on the default runner.
       # We try to free a few GB here to make gradle-managed devices more reliable.
-      - name: Free some disk space
-        uses: jlumbroso/free-disk-space@main
-        with:
-          android: false          # we need the Android SDK
-          large-packages: false   # apt takes too long
-          swap-storage: false     # Gradle needs much memory
+      # Same as jlumbroso/free-disk-space (.NET, Haskell, Docker images), but in the background
+      # so that Gradle can start right away. Space is only needed later for the emulator image.
+      # If a run fails with not enough space, check whether this step is still working.
+      - name: Free some disk space (in background)
+        run: (sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup; docker image prune -af) > /dev/null 2>&1 &
 
       # Enable virtualization for Android emulator
       - name: Enable KVM group perms
@@ -118,30 +119,12 @@ jobs:
 
       - name: Instrumented tests
         # currently no instrumented tests for app-ose
-        run: ./gradlew core:virtualDebugAndroidTest
-
-  compile_synctools:
-    needs: check_changes
-    if: ${{ needs.check_changes.outputs.synctools == 'true' && github.ref == 'refs/heads/main' }}
-    name: Compile and cache (synctools)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: ${{ env.JAVA_VERSION }}
-
-      # See https://community.gradle.org/github-actions/docs/setup-gradle/ for more information
-      - uses: gradle/actions/setup-gradle@v6.4.1            # creates build cache when on main branch
-        with:
-          cache-encryption-key: ${{ secrets.gradle_encryption_key }}
-
-      - run: ./gradlew --build-cache --configuration-cache synctools:compileDebugSources
+        timeout-minutes: 30
+        run: ./gradlew core:virtualCheck
 
   synctools_unit_tests:
-    needs: [ check_changes, compile_synctools ]
-    if: ${{ !cancelled() && needs.check_changes.outputs.synctools == 'true' }}     # even if compile didn't run (because not on main branch)
+    needs: [ check_changes, compile ]
+    if: ${{ needs.check_changes.outputs.synctools == 'true' }}
     name: Unit tests (synctools)
     runs-on: ubuntu-latest
     steps:
@@ -150,19 +133,22 @@ jobs:
         with:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
-      - uses: gradle/actions/setup-gradle@v6.4.1
+      - uses: gradle/actions/setup-gradle@v6.4.1  # only caches main branch
         with:
           cache-encryption-key: ${{ secrets.gradle_encryption_key }}
-          cache-read-only: true
+          gradle-home-cache-excludes: caches/build-cache-1  # don't cache local build cache because we use a remote cache
 
-      - name: Run lint
-        run: ./gradlew --build-cache --configuration-cache synctools:lintDebug
-      - name: Run unit tests
-        run: ./gradlew --build-cache --configuration-cache synctools:testDebugUnitTest
+      # one gradle call to allow parallelization (--continue to keep them independent)
+      - name: Lint and unit tests
+        timeout-minutes: 30
+        run: |
+          ./gradlew --continue \
+            synctools:lintDebug \
+            synctools:testDebugUnitTest
 
   synctools_instrumented_tests:
-    needs: [ check_changes, compile_synctools ]
-    if: ${{ !cancelled() && needs.check_changes.outputs.synctools == 'true' }}     # even if compile didn't run (because not on main branch)
+    needs: [ check_changes, compile ]
+    if: ${{ needs.check_changes.outputs.synctools == 'true' }}
     name: Instrumented tests (synctools, API ${{ matrix.api-level }})
     runs-on: ubuntu-latest
     strategy:
@@ -178,15 +164,23 @@ jobs:
       fdroid-packages: "at.techbee.jtx org.dmfs.tasks org.tasks"
       API_LEVEL: ${{ matrix.api-level }}
     steps:
-      - uses: gradle/actions/setup-gradle@v6.4.1
-        with:
-          cache-encryption-key: ${{ secrets.gradle_encryption_key }}
-          cache-read-only: true
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
+      - uses: gradle/actions/setup-gradle@v6.4.1  # only caches main branch
+        with:
+          cache-encryption-key: ${{ secrets.gradle_encryption_key }}
+          gradle-home-cache-excludes: caches/build-cache-1  # don't cache local build cache because we use a remote cache
+
+      # Gradle and Android SDK often take more space than what is available on the default runner.
+      # We try to free a few GB here to make gradle-managed devices more reliable.
+      # Same as jlumbroso/free-disk-space (.NET, Haskell, Docker images), but in the background
+      # so that Gradle can start right away. Space is only needed later for the emulator image.
+      # If a run fails with not enough space, check whether this step is still working.
+      - name: Free some disk space (in background)
+        run: (sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup; docker image prune -af) > /dev/null 2>&1 &
 
       - name: Install jq
         run: sudo apt-get update && sudo apt-get install -y jq
@@ -236,8 +230,9 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Run device tests
-        run: ./gradlew :synctools:virtualCheck
+      - name: Instrumented tests
+        timeout-minutes: 30
+        run: ./gradlew synctools:virtualCheck
 
   tests:
     name: Tests

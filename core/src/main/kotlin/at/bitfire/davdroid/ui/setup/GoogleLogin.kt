@@ -4,7 +4,6 @@
 
 package at.bitfire.davdroid.ui.setup
 
-import android.content.ActivityNotFoundException
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.Image
@@ -46,8 +45,7 @@ import at.bitfire.davdroid.ui.ExternalUris
 import at.bitfire.davdroid.ui.ExternalUris.withStatParams
 import at.bitfire.davdroid.ui.UiUtils.toAnnotatedString
 import at.bitfire.davdroid.ui.setup.GoogleLogin.GOOGLE_POLICY_URL
-import java.util.logging.Level
-import java.util.logging.Logger
+import at.bitfire.davdroid.ui.tryLaunch
 
 object GoogleLogin : LoginType {
 
@@ -110,12 +108,7 @@ object GoogleLogin : LoginType {
                 if (uiState.canContinue) {
                     val authRequest = model.signIn()
 
-                    try {
-                        authRequestContract.launch(authRequest)
-                    } catch (e: ActivityNotFoundException) {
-                        Logger.getGlobal().log(Level.WARNING, "Couldn't start OAuth intent", e)
-                        model.signInFailed()
-                    }
+                    authRequestContract.tryLaunch(authRequest, onError = model::signInFailed)
                 }
             }
         )
