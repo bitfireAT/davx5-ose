@@ -29,6 +29,7 @@ import at.bitfire.davdroid.di.qualifier.ApplicationScope
 import at.bitfire.davdroid.webdav.DavHttpClientBuilder
 import at.bitfire.davdroid.webdav.DocumentSortByMapper
 import at.bitfire.davdroid.webdav.DocumentsCursor
+import at.bitfire.synctools.util.trimToNull
 import dagger.Lazy
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
@@ -86,21 +87,22 @@ class QueryChildDocumentsOperation @Inject constructor(
         result.setNotificationUri(context.contentResolver, notificationUri)
 
         // Dispatch worker querying for the children and keep track of it
-        val running = runningQueryChildren.getOrPut(parentId) {
+        val state = childQueryStates.getOrPut(parentId) {
             applicationScope.launch {
-                queryChildren(parent)
-                // Once the query is done, set query as finished (not running)
-                runningQueryChildren[parentId] = false
+                val error = try {
+                    queryChildren(parent)
+                    null
+                } catch (e: Exception) {
+                    logger.log(Level.WARNING, "Couldn't query children of $parent", e)
+                    e.message ?: e.toString()
+                }
+                // Once the query is done, set query as finished (not running) ..
+                childQueryStates[parentId] = ChildQueryState(running = false, error = error)
                 // .. and notify - effectively calling this method again
                 context.contentResolver.notifyChange(notificationUri, null)
             }
-            true
+            ChildQueryState(running = true)
         }
-
-        if (running)        // worker still running
-            result.loading = true
-        else                // remove worker from list if done
-            runningQueryChildren.remove(parentId)
 
         // Prepare SORT BY clause
         val mapper = documentSortByMapper.get()
@@ -116,12 +118,20 @@ class QueryChildDocumentsOperation @Inject constructor(
             result.addRow(bundle)
         }
 
+        if (state.running)        // worker still running
+            result.loading = true
+        else {                    // remove worker from list if done; show its error, if any
+            childQueryStates.remove(parentId)
+            state.error?.let { result.error = it }
+        }
+
         return result
     }
 
     /**
      * Finds children of given parent [WebDavDocument]. After querying, it
      * updates existing children, adds new ones or removes deleted ones.
+     * Throws on failure; then the cached children are not deleted.
      *
      * There must never be more than one running instance per [parent]!
      *
@@ -134,68 +144,72 @@ class QueryChildDocumentsOperation @Inject constructor(
         val newChildrenList = hashMapOf<String, WebDavDocument>()
 
         val parentUrl = parent.toKtorUrl(db)
-        try {
-            davClientBuilder.build(parent.mountId).use { client ->
-                val folder = DavCollection(client, parentUrl)
-                folder.propfind(1, *DAV_FILE_FIELDS)
-                    .responsesWithRelation()
-                    .collect { (response, relation) ->
-                        logger.fine("$relation $response")
+        davClientBuilder.build(parent.mountId).use { client ->
+            val folder = DavCollection(client, parentUrl)
+            folder.propfind(1, *DAV_FILE_FIELDS)
+                .responsesWithRelation()
+                .collect { (response, relation) ->
+                    logger.fine("$relation $response")
 
-                        val resource: WebDavDocument =
-                            when (relation) {
-                                Response.HrefRelation.SELF ->       // it's about the parent
-                                    parent
+                    val resource: WebDavDocument =
+                        when (relation) {
+                            Response.HrefRelation.SELF ->       // it's about the parent
+                                parent
 
-                                Response.HrefRelation.MEMBER ->     // it's about a member
-                                    WebDavDocument(
-                                        mountId = parent.mountId,
-                                        parentId = parent.id,
-                                        name = response.hrefName()
-                                    )
+                            Response.HrefRelation.MEMBER ->     // it's about a member
+                                WebDavDocument(
+                                    mountId = parent.mountId,
+                                    parentId = parent.id,
+                                    name = response.hrefName()
+                                )
 
-                                else -> {
-                                    // we didn't request this; log a warning and ignore it
-                                    logger.warning("Ignoring unexpected $response $relation in $parentUrl")
-                                    return@collect
-                                }
+                            else -> {
+                                // we didn't request this; log a warning and ignore it
+                                logger.warning("Ignoring unexpected $response $relation in $parentUrl")
+                                return@collect
                             }
-
-                        val updatedResource = resource.copy(
-                            isDirectory = response[ResourceType::class.java]?.types?.contains(WebDAV.Collection)
-                                ?: resource.isDirectory,
-                            displayName = response[DisplayName::class.java]?.displayName,
-                            mimeType = response[GetContentType::class.java]?.type?.toContentTypeOrNull(),
-                            eTag = response[GetETag::class.java]?.takeIf { !it.weak }?.eTag,
-                            lastModified = response[GetLastModified::class.java]?.lastModified?.toEpochMilli(),
-                            size = response[GetContentLength::class.java]?.contentLength,
-                            mayBind = response[CurrentUserPrivilegeSet::class.java]?.mayBind,
-                            mayUnbind = response[CurrentUserPrivilegeSet::class.java]?.mayUnbind,
-                            mayWriteContent = response[CurrentUserPrivilegeSet::class.java]?.mayWriteContent,
-                            quotaAvailable = response[QuotaAvailableBytes::class.java]?.quotaAvailableBytes,
-                            quotaUsed = response[QuotaUsedBytes::class.java]?.quotaUsedBytes,
-                        )
-
-                        if (resource == parent)
-                            documentDao.update(updatedResource)
-                        else {
-                            documentDao.insertOrUpdate(updatedResource)
-                            newChildrenList[resource.name] = updatedResource
                         }
 
-                        // remove resource from known child nodes, because not found on server
-                        oldChildren.remove(resource.name)
-                    }
-            }
+                    val updatedResource = resource.copy(
+                        isDirectory = response[ResourceType::class.java]?.types?.contains(WebDAV.Collection)
+                            ?: resource.isDirectory,
+                        displayName = response[DisplayName::class.java]?.displayName.trimToNull(),
+                        mimeType = response[GetContentType::class.java]?.type?.toContentTypeOrNull(),
+                        eTag = response[GetETag::class.java]?.takeIf { !it.weak }?.eTag,
+                        lastModified = response[GetLastModified::class.java]?.lastModified?.toEpochMilli(),
+                        size = response[GetContentLength::class.java]?.contentLength,
+                        mayBind = response[CurrentUserPrivilegeSet::class.java]?.mayBind,
+                        mayUnbind = response[CurrentUserPrivilegeSet::class.java]?.mayUnbind,
+                        mayWriteContent = response[CurrentUserPrivilegeSet::class.java]?.mayWriteContent,
+                        quotaAvailable = response[QuotaAvailableBytes::class.java]?.quotaAvailableBytes,
+                        quotaUsed = response[QuotaUsedBytes::class.java]?.quotaUsedBytes,
+                    )
 
-            // Delete child nodes which were not rediscovered (deleted serverside)
-            for ((_, oldChild) in oldChildren)
-                documentDao.delete(oldChild)
-        } catch (e: Exception) {
-            logger.log(Level.WARNING, "Couldn't query children", e)
+                    if (resource == parent)
+                        documentDao.update(updatedResource)
+                    else {
+                        documentDao.insertOrUpdate(updatedResource)
+                        newChildrenList[resource.name] = updatedResource
+                    }
+
+                    // remove resource from known child nodes, because not found on server
+                    oldChildren.remove(resource.name)
+                }
         }
+
+        // Delete child nodes which were not rediscovered (deleted serverside)
+        for ((_, oldChild) in oldChildren)
+            documentDao.delete(oldChild)
     }
 
+
+    /** State of a folder-listing refresh. */
+    private data class ChildQueryState(
+        /** Whether the PROPFIND is still running. */
+        val running: Boolean,
+        /** Message of a failed refresh, shown by the follow-up query. */
+        val error: String? = null
+    )
 
     companion object {
 
@@ -211,12 +225,13 @@ class QueryChildDocumentsOperation @Inject constructor(
             WebDAV.QuotaUsedBytes,
         )
 
-        /** List of currently active [queryChildDocuments] runners.
+        /** State of currently active or just finished [queryChildDocuments] refreshes.
          *
          *  Key: document ID (directory) for which children are listed.
-         *  Value: whether the runner is still running (*true*) or has already finished (*false*).
+         *  Value: refresh state; finished states are removed when read, so that the next query
+         *  starts a new refresh.
          */
-        private val runningQueryChildren = ConcurrentHashMap<Long, Boolean>()
+        private val childQueryStates = ConcurrentHashMap<Long, ChildQueryState>()
 
         /** Serializes [queryChildDocuments] across all instances. */
         private val mutex = Mutex()

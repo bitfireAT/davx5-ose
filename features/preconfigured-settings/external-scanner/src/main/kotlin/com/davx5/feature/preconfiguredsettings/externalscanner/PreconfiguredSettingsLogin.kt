@@ -52,8 +52,9 @@ object PreconfiguredSettingsLogin : LoginType {
         get() = sharedR.string.preconfigured_settings_login_type_preconfigured
 
     override val helpUrl: Uri
-        get() = ExternalUris.Homepage.baseUrl.buildUpon()
-            .appendPath(ExternalUris.Homepage.PATH_DAVX5_SELECT)
+        get() = ExternalUris.Manual.baseUrl.buildUpon()
+            .appendPath(ExternalUris.Manual.PATH_INTEGRATION_API)
+            .fragment(ExternalUris.Manual.FRAGMENT_JSON_FILE_IMPLICIT_INTENT)
             .build()
 
     @Composable

@@ -61,6 +61,9 @@ object ExternalUris {
         const val PATH_WEBDAV_PUSH = "webdav_push.html"
         const val PATH_WEBDAV_MOUNTS = "webdav_mounts.html"
 
+        const val PATH_INTEGRATION_API = "integration.html"
+        const val FRAGMENT_JSON_FILE_IMPLICIT_INTENT = "use-a-connection-profile-json-file-with-implicit-intent"
+
     }
 
 

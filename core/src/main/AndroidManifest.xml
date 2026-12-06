@@ -35,6 +35,12 @@
     to get the current WiFi SSID, and we don't need GPS for that. -->
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
 
+    <!-- Portrait is not strictly required, and it is required by default, which blocks installation in some devices. -->
+    <uses-feature android:name="android.hardware.screen.portrait" android:required="false" />
+
+    <!-- Even though DAVx⁵ requires a connection, it may not always be through WiFi, so the requirement should not be enforced. -->
+    <uses-feature android:name="android.hardware.wifi" android:required="false" />
+
     <application
         android:allowBackup="false"
         android:networkSecurityConfig="@xml/network_security_config"
@@ -311,6 +317,16 @@
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="https" />
+        </intent>
+
+        <!-- Browse WebDAV mounts in the system file manager (DocumentsUI "Files" activity).
+             Not documented in the Android SDK: apps declare ACTION_VIEW support for
+             DocumentsContract.Root.MIME_TYPE_ITEM ("vnd.android.document/root") in their
+             manifest, like DocumentsUI
+             [https://cs.android.com/android/platform/packages/apps/DocumentsUI/+/6b61c8e5a7bcbaaacf4afb8b695c24ca56b369e2:AndroidManifest.xml] -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:mimeType="vnd.android.document/root" />
         </intent>
 
         <!-- Custom Tabs support (e.g. Nextcloud Login Flow) -->

@@ -23,12 +23,12 @@ import androidx.core.content.getSystemService
 import androidx.core.location.LocationManagerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import at.bitfire.davdroid.R
+import at.bitfire.davdroid.ui.tryStartActivity
 import at.bitfire.davdroid.util.broadcastReceiverFlow
 import at.bitfire.synctools.storage.TaskProvider
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
-import java.util.logging.Logger
 
 object PermissionUtils {
 
@@ -172,10 +172,7 @@ object PermissionUtils {
     fun showAppSettings(context: Context) {
         val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                 Uri.fromParts("package", context.packageName, null))
-        if (intent.resolveActivity(context.packageManager) != null)
-            context.startActivity(intent)
-        else
-            Logger.getGlobal().warning("App settings Intent not resolvable")
+        context.tryStartActivity(intent)
     }
 
     /**

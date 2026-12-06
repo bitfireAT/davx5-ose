@@ -34,6 +34,7 @@ if (!buildCacheUrl.isNullOrEmpty()) {
                 password = System.getenv("GRADLE_BUILDCACHE_PASSWORD")
             }
             isPush = true        // read/write
+            isUseExpectContinue = true   // let server reject too large entries before upload
         }
     }
 }

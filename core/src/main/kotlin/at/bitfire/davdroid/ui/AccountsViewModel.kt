@@ -7,7 +7,6 @@ package at.bitfire.davdroid.ui
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.content.pm.PackageManager.NameNotFoundException
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
@@ -34,10 +33,12 @@ import at.bitfire.davdroid.sync.worker.BaseSyncWorker
 import at.bitfire.davdroid.sync.worker.OneTimeSyncWorker
 import at.bitfire.davdroid.sync.worker.SyncWorkerManager
 import at.bitfire.davdroid.ui.account.AccountProgress
+import at.bitfire.davdroid.ui.accountscheck.AccountStatusesUseCase
 import at.bitfire.davdroid.ui.composable.FlavorComposable
 import at.bitfire.davdroid.ui.intro.IntroPage
 import at.bitfire.davdroid.ui.intro.IntroPageFactory
 import at.bitfire.davdroid.util.broadcastReceiverFlow
+import at.bitfire.davdroid.util.hasProvider
 import at.bitfire.davdroid.util.packageChangedFlow
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -48,6 +49,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
@@ -55,6 +58,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.text.Collator
 import java.util.logging.Logger
@@ -63,12 +67,13 @@ import java.util.logging.Logger
 class AccountsViewModel @AssistedInject constructor(
     @Assisted private val syncAccountsOnInit: Boolean,
     private val accountRepository: AccountRepository,
+    accountStatuses: AccountStatusesUseCase,
     val composableItems: Set<@JvmSuppressWildcards FlavorComposable>,
     @ApplicationContext private val context: Context,
     private val db: AppDatabase,
     introPageFactory: IntroPageFactory,
     private val logger: Logger,
-    private val settings: SettingsManager,
+    settings: SettingsManager,
     private val syncWorkerManager: SyncWorkerManager,
     private val syncPendingProvider: SyncPendingProvider
 ): ViewModel() {
@@ -104,6 +109,11 @@ class AccountsViewModel @AssistedInject constructor(
             FABStyle.Standard
     }
     val showSyncAll: Flow<Boolean> = accountIds.map { it.isNotEmpty() }
+
+    /** number of accounts with a problem in the "Android accounts" view */
+    val problemAccountsCount: StateFlow<Int> = accountStatuses()
+        .map { statuses -> statuses.count { it.isProblem } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
     private val workManager = WorkManager.getInstance(context)
     private val runningWorkers = workManager.getWorkInfosFlow(WorkQuery.fromStates(WorkInfo.State.ENQUEUED, WorkInfo.State.RUNNING))
@@ -267,12 +277,12 @@ class AccountsViewModel @AssistedInject constructor(
 
     /** whether the calendar storage is missing or disabled */
     val calendarStorageDisabled = packageChangedFlow(context).map {
-        !contentProviderAvailable(CalendarContract.AUTHORITY)
+        !context.packageManager.hasProvider(CalendarContract.AUTHORITY)
     }
 
     /** whether the calendar storage is missing or disabled */
     val contactsStorageDisabled = packageChangedFlow(context).map {
-        !contentProviderAvailable(ContactsContract.AUTHORITY)
+        !context.packageManager.hasProvider(ContactsContract.AUTHORITY)
     }
 
 
@@ -294,18 +304,5 @@ class AccountsViewModel @AssistedInject constructor(
                 syncWorkerManager.enqueueOneTimeAllAuthorities(accountId, manual = true)
         }
     }
-
-
-    // helpers
-
-    fun contentProviderAvailable(authority: String): Boolean =
-        try {
-            // resolveContentProvider returns null if the provider app is disabled or missing;
-            // so we can't distinguish between "disabled" and "not found"
-            context.packageManager.resolveContentProvider(authority, 0) != null
-        } catch (_: NameNotFoundException) {
-            logger.fine("$authority provider app not found")
-            false
-        }
 
 }

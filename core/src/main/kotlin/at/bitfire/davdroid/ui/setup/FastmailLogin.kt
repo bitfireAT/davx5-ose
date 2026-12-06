@@ -4,7 +4,6 @@
 
 package at.bitfire.davdroid.ui.setup
 
-import android.content.ActivityNotFoundException
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.layout.Column
@@ -39,8 +38,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import at.bitfire.davdroid.R
 import at.bitfire.davdroid.ui.ExternalUris
 import at.bitfire.davdroid.ui.ExternalUris.withStatParams
-import java.util.logging.Level
-import java.util.logging.Logger
+import at.bitfire.davdroid.ui.tryLaunch
 
 object FastmailLogin : LoginType {
 
@@ -96,12 +94,7 @@ object FastmailLogin : LoginType {
                 if (uiState.canContinue) {
                     val authRequest = model.signIn()
 
-                    try {
-                        authRequestContract.launch(authRequest)
-                    } catch (e: ActivityNotFoundException) {
-                        Logger.getGlobal().log(Level.WARNING, "Couldn't start OAuth intent", e)
-                        model.signInFailed()
-                    }
+                    authRequestContract.tryLaunch(authRequest, onError = model::signInFailed)
                 }
             }
         )
