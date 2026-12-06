@@ -8,6 +8,7 @@ import android.content.Context
 import at.bitfire.davdroid.BuildConfig
 import com.google.crypto.tink.Aead
 import com.google.crypto.tink.KeysetHandle
+import com.google.crypto.tink.RegistryConfiguration
 import com.google.crypto.tink.aead.AeadConfig
 import com.google.crypto.tink.aead.AesGcmKeyManager
 import com.google.crypto.tink.integration.android.AndroidKeysetManager
@@ -27,7 +28,7 @@ class CredentialCipher(@ApplicationContext context: Context) {
             .withMasterKeyUri(MASTER_KEY_URI)
             .build()
             .keysetHandle
-        handle.getPrimitive(Aead::class.java)
+        handle.getPrimitive(RegistryConfiguration.get(), Aead::class.java)
     }
 
     /**
