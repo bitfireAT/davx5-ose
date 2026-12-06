@@ -4,7 +4,6 @@
 
 package at.bitfire.davdroid.db
 
-import androidx.room.ProvidedTypeConverter
 import androidx.room.TypeConverter
 import at.bitfire.dav4jvm.ktor.toContentTypeOrNull
 import at.bitfire.dav4jvm.ktor.toUrlOrNull
@@ -18,8 +17,7 @@ import java.util.logging.Level
 import java.util.logging.Logger
 
 /**
- * Room type converters. Needs to be provided to the Room builder with `addTypeConverter`
- * because it has dependencies (see [ProvidedTypeConverter]).
+ * Room type converters.
  */
 class Converters {
 

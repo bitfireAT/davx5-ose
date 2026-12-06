@@ -83,13 +83,11 @@ abstract class AppDatabase: RoomDatabase() {
             accountManager: AccountManager,
             addressBookAccountManager: Lazy<AddressBookAccountManager>,
             autoMigrations: Set<@JvmSuppressWildcards AutoMigrationSpec>,
-            converters: Converters,
             @ApplicationContext context: Context,
             manualMigrations: Set<@JvmSuppressWildcards Migration>,
             notificationRegistry: NotificationRegistry
         ): AppDatabase = Room
             .databaseBuilder(context, AppDatabase::class.java, "services.db")
-            .addTypeConverter(converters)
             .addMigrations(*manualMigrations.toTypedArray())
             .apply {
                 for (spec in autoMigrations)

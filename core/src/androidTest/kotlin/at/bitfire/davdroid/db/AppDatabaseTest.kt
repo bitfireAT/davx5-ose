@@ -30,9 +30,6 @@ class AppDatabaseTest {
     lateinit var context: Context
 
     @Inject
-    lateinit var converters: Converters
-
-    @Inject
     lateinit var autoMigrations: Set<@JvmSuppressWildcards AutoMigrationSpec>
 
     @Inject
@@ -62,7 +59,6 @@ class AppDatabaseTest {
 
         // open and migrate (to current version) database
         Room.databaseBuilder(context, AppDatabase::class.java, TEST_DB)
-            .addTypeConverter(converters)
             // manual migrations
             .addMigrations(*manualMigrations.toTypedArray())
             // auto-migrations that need to be specified explicitly
