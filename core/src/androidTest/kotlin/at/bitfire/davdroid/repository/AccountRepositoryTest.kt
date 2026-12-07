@@ -54,6 +54,7 @@ import org.junit.Rule
 import org.junit.Test
 import java.util.logging.Logger
 import javax.inject.Inject
+import kotlin.uuid.Uuid
 
 @HiltAndroidTest
 class AccountRepositoryTest {
@@ -158,7 +159,7 @@ class AccountRepositoryTest {
 
     @Test(expected = AndroidAccountNameTakenException::class)
     fun testCreate_throwsAndroidAccountNameTakenWhenOrphanHasName() = runTest {
-        createLinkedAndroidAccount(name = "Orphan", dbAccountId = 999L)
+        createLinkedAndroidAccount(name = "Orphan", systemAccountId = "999")
         val newAccountSystem = mockk<FeatureFlagsProvider> {
             every { getFeatureFlag(any()).isEnabled } returns true
         }
@@ -202,19 +203,19 @@ class AccountRepositoryTest {
     @Test
     fun testRename_keepsOrphanedAndroidAccountWithNewName() = runTest {
         val dbAccountId = createDbAccountWithLinkedAndroidAccount(name = "DB Account")
-        val orphan = createLinkedAndroidAccount(name = newName, dbAccountId = 999L)
+        val orphan = createLinkedAndroidAccount(name = newName, systemAccountId = "999")
 
         val result = runCatching { accountRepository.rename(DbAccountId(dbAccountId), newName) }
 
         assertTrue(result.isFailure)
         assertTrue(accountManager.accounts.contains(orphan))
-        assertEquals("999", accountManager.getUserData(orphan, AndroidAccountManager.USER_DATA_ACCOUNT_ID))
+        assertEquals("999", accountManager.getUserData(orphan, AndroidAccountManager.USER_DATA_SYSTEM_ACCOUNT_ID))
     }
 
     @Test(expected = AndroidAccountNameTakenException::class)
     fun testRename_throwsAndroidAccountNameTakenWhenOrphanHasNewName() = runTest {
         val dbAccountId = createDbAccountWithLinkedAndroidAccount(name = "DB Account")
-        createLinkedAndroidAccount(name = newName, dbAccountId = 999L)
+        createLinkedAndroidAccount(name = newName, systemAccountId = "999")
 
         accountRepository.rename(DbAccountId(dbAccountId), newName)
     }
@@ -340,17 +341,18 @@ class AccountRepositoryTest {
     }
 
     private suspend fun createDbAccountWithLinkedAndroidAccount(name: String): Long {
-        val dbAccountId = appDatabase.dbAccountDao().insert(DbAccount(name = name))
-        createLinkedAndroidAccount(name, dbAccountId)
+        val systemAccountId = Uuid.random().toHexDashString()
+        val dbAccountId = appDatabase.dbAccountDao().insert(DbAccount(name = name, systemAccountId = systemAccountId))
+        createLinkedAndroidAccount(name, systemAccountId)
         return dbAccountId
     }
 
-    private fun createLinkedAndroidAccount(name: String, dbAccountId: Long): Account {
+    private fun createLinkedAndroidAccount(name: String, systemAccountId: String): Account {
         val account = Account(name, context.getString(R.string.account_type_db))
         accountManager.addAccountExplicitly(
             account,
             null,
-            bundleOf(AndroidAccountManager.USER_DATA_ACCOUNT_ID to dbAccountId.toString())
+            bundleOf(AndroidAccountManager.USER_DATA_SYSTEM_ACCOUNT_ID to systemAccountId)
         )
         return account
     }

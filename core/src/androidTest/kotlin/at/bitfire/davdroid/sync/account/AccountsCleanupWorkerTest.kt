@@ -32,9 +32,9 @@ import io.mockk.impl.annotations.MockK
 import io.mockk.junit4.MockKRule
 import io.mockk.verify
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -111,7 +111,7 @@ class AccountsCleanupWorkerTest {
     fun testDoWork_keepsOrphanedDbAndroidAccount() {
         // Android account linked to a DB account that doesn't exist; may have unsynced data, so only the user may delete it
         assertTrue(accountManager.addAccountExplicitly(dbAndroidAccount, null, null))
-        accountManager.setUserData(dbAndroidAccount, AndroidAccountManager.USER_DATA_ACCOUNT_ID, "999")
+        accountManager.setUserData(dbAndroidAccount, AndroidAccountManager.USER_DATA_SYSTEM_ACCOUNT_ID, "999")
 
         val worker = TestListenableWorkerBuilder<AccountsCleanupWorker>(context)
             .setWorkerFactory(workerFactory)
@@ -240,7 +240,9 @@ class AccountsCleanupWorkerTest {
     @Test
     fun testCleanUpAddressBooks_deletesAddressBookLinkingNonExistentDbAccount() {
         // Create address book account linking a non-existent DB account
-        addressBookAccountManager.create(DbAccountId(23), addressBookAccount.name, collectionId = 1)
+        val id = db.dbAccountDao().insertBlocking(DbAccount(name = "irrelevant", systemAccountId = "systemAccountId"))
+        addressBookAccountManager.create(DbAccountId(id), addressBookAccount.name, collectionId = 1)
+        db.dbAccountDao().deleteAllBlocking()
 
         // Create worker and run the method
         val worker = TestListenableWorkerBuilder<AccountsCleanupWorker>(context)
@@ -254,9 +256,9 @@ class AccountsCleanupWorkerTest {
 
     @Test
     fun testCleanUpAddressBooks_keepsAddressBookWithDbAccount() {
-        val dbAccountId = db.dbAccountDao().insertBlocking(DbAccount(name = dbAndroidAccount.name))
+        val dbAccountId = db.dbAccountDao().insertBlocking(DbAccount(name = dbAndroidAccount.name, systemAccountId = "irrelevant"))
         assertTrue(accountManager.addAccountExplicitly(dbAndroidAccount, null, null))
-        accountManager.setUserData(dbAndroidAccount, AndroidAccountManager.USER_DATA_ACCOUNT_ID, dbAccountId.toString())
+        accountManager.setUserData(dbAndroidAccount, AndroidAccountManager.USER_DATA_SYSTEM_ACCOUNT_ID, dbAccountId.toString())
         addressBookAccountManager.create(DbAccountId(dbAccountId), addressBookAccount.name, collectionId = 1)
 
         // Create worker and run the method

@@ -11,12 +11,15 @@ import androidx.room.PrimaryKey
 @Entity(
     tableName = "account",
     indices = [
-        Index("name", unique = true)
+        Index("name", unique = true),
+        Index("systemAccountId", unique = true),
     ]
 )
 data class DbAccount(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
 
-    val name: String
+    val name: String,
+
+    val systemAccountId: String,
 )

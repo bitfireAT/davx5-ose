@@ -94,7 +94,7 @@ class AndroidAccountProvider @Inject constructor(
     private suspend fun provideForDbAccountLocked(accountId: DbAccountId): Account {
         val dbAccount = dbAccountDao.get(accountId.id) ?: throw InvalidAccountException(accountId)
 
-        androidAccountManager.findLinkedAccount(accountId.id)?.let { linked ->
+        androidAccountManager.findLinkedAccount(dbAccount.systemAccountId)?.let { linked ->
             return if (linked.name != dbAccount.name)
                 rename(accountId, linked, dbAccount.name)
             else
@@ -104,8 +104,8 @@ class AndroidAccountProvider @Inject constructor(
         val sameName = androidAccountManager.findAccountByName(dbAccount.name)
         if (sameName != null) {
             // name is taken; an orphaned account may have unsynced local data, so only the user may delete it
-            val sameNameLinkedId = androidAccountManager.getLinkedDbAccountId(sameName)
-            val otherDbAccount = sameNameLinkedId?.let { dbAccountDao.get(it) }
+            val sameNameSystemAccountId = androidAccountManager.getSystemAccountId(sameName)
+            val otherDbAccount = sameNameSystemAccountId?.let { dbAccountDao.getFromSystemAccountId(it) }
             if (otherDbAccount != null) {
                 // name is still used by the Android account of another existing DB account (that was renamed
                 // in the database, but not on the system yet), so move that one out of the way
@@ -118,7 +118,7 @@ class AndroidAccountProvider @Inject constructor(
         }
 
         logger.info("Creating Android account for $accountId")
-        val account = androidAccountManager.createLinkedAccount(dbAccount.name, accountId.id)
+        val account = androidAccountManager.createLinkedAccount(dbAccount.name, dbAccount.systemAccountId)
             ?: throw InvalidAccountException(accountId)
 
         // new Android account doesn't have the current sync framework settings yet
@@ -160,14 +160,17 @@ class AndroidAccountProvider @Inject constructor(
         newName: String,
         inProgress: Set<Long> = emptySet()
     ): Account {
+        val dbAccount = dbAccountDao.get(accountId.id) ?: error("Couldn't find account $accountId")
+        val systemAccountId = dbAccount.systemAccountId
+
         // Find an account with the desired name
         val sameName = androidAccountManager.findAccountByName(newName)
         if (sameName != null) {
             // If it exists, check whether it's linked to another existing db account
-            val sameNameLinkedId = androidAccountManager.getLinkedDbAccountId(sameName)
-            val otherDbAccount = sameNameLinkedId
-                ?.takeIf { it != accountId.id }
-                ?.let { dbAccountDao.get(it) }
+            val sameNameSystemAccountId = androidAccountManager.getSystemAccountId(sameName)
+            val otherDbAccount = sameNameSystemAccountId
+                ?.takeIf { it != systemAccountId }
+                ?.let { dbAccountDao.getFromSystemAccountId(it) }
 
             if (otherDbAccount != null) {
                 moveOtherAccountAside(sameName, otherDbAccount, newName, inProgress + accountId.id)
@@ -180,7 +183,7 @@ class AndroidAccountProvider @Inject constructor(
         }
 
         // A nested call (cycle breaking) may have renamed our own Android account in the meantime
-        val account = androidAccountManager.findLinkedAccount(accountId.id) ?: account
+        val account = androidAccountManager.findLinkedAccount(systemAccountId) ?: account
 
         /* Renaming the Android account and moving the local data must not be separated by a cancellation:
         if the system rename was committed, but the data wasn't moved, the names would match on the next call
@@ -190,7 +193,7 @@ class AndroidAccountProvider @Inject constructor(
             try {
                 androidAccountManager.renameWithData(account, newName) { newAccount ->
                     // Set the linked db account id in the new account
-                    androidAccountManager.setLinkedDbAccountId(newAccount, accountId.id)
+                    androidAccountManager.setSystemAccountId(newAccount, systemAccountId)
 
                     try {
                         val store = localCalendarStore.get()

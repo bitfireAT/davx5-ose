@@ -99,18 +99,18 @@ class AndroidAccountManager @Inject constructor(
     }
 
     /**
-     * Creates an Android account that is linked to the DB account with ID [dbAccountId].
+     * Creates an Android account that is linked to the DB account via [systemAccountId].
      *
      * @return the created account, or `null` if it couldn't be created (for instance because the name is taken
-     *   or there's already an account linked to [dbAccountId])
+     *   or there's already an account linked via [systemAccountId])
      */
-    fun createLinkedAccount(name: String, dbAccountId: Long): Account? {
-        if (findLinkedAccount(dbAccountId) != null)
+    fun createLinkedAccount(name: String, systemAccountId: String): Account? {
+        if (findLinkedAccount(systemAccountId) != null)
             return null
 
         val account = Account(name, dbAccountType)
         return account.takeIf {
-            createAccount(account, mapOf(USER_DATA_ACCOUNT_ID to dbAccountId.toString()))
+            createAccount(account, mapOf(USER_DATA_SYSTEM_ACCOUNT_ID to systemAccountId))
         }
     }
 
@@ -121,22 +121,22 @@ class AndroidAccountManager @Inject constructor(
         accountManager.get().getAccountsByType(dbAccountType).firstOrNull { it.name == name }
 
     /**
-     * Returns the Android account that is linked to the DB account with ID [dbAccountId].
+     * Returns the Android account that is linked to the DB account via [systemAccountId].
      */
-    fun findLinkedAccount(dbAccountId: Long): Account? =
-        accountManager.get().getAccountsByType(dbAccountType).firstOrNull { getLinkedDbAccountId(it) == dbAccountId }
+    fun findLinkedAccount(systemAccountId: String): Account? =
+        accountManager.get().getAccountsByType(dbAccountType).firstOrNull { getSystemAccountId(it) == systemAccountId }
 
     /**
-     * Returns the ID of the DB account that [account] is linked to, or `null` if it's not linked.
+     * Returns the system account ID of [account], or `null` if it's not linked.
      */
-    fun getLinkedDbAccountId(account: Account): Long? =
-        accountManager.get().getUserData(account, USER_DATA_ACCOUNT_ID)?.toLongOrNull()
+    fun getSystemAccountId(account: Account): String? =
+        accountManager.get().getUserData(account, USER_DATA_SYSTEM_ACCOUNT_ID)
 
     /**
-     * Sets the ID of the DB account that [account] is linked to.
+     * Sets the system account ID of [account].
      */
-    fun setLinkedDbAccountId(account: Account, accountId: Long) =
-        accountManager.get().setAndVerifyUserData(account, USER_DATA_ACCOUNT_ID, accountId.toString())
+    fun setSystemAccountId(account: Account, systemAccountId: String) =
+        accountManager.get().setAndVerifyUserData(account, USER_DATA_SYSTEM_ACCOUNT_ID, systemAccountId)
 
     /**
      * Gets all the given [keys] from [account]'s user data.
@@ -152,7 +152,7 @@ class AndroidAccountManager @Inject constructor(
      * Sets all the values in [data] as user data for [account].
      *
      * This function is a temporary addition until we get rid of legacy accounts. User data should be manipulated by
-     * specific functions (such as [setLinkedDbAccountId]) instead of broadly modifying it.
+     * specific functions (such as [setSystemAccountId]) instead of broadly modifying it.
      */
     @Deprecated("User data should not be manipulated directly")
     fun setUserData(account: Account, data: Map<String, String>) {
@@ -163,10 +163,12 @@ class AndroidAccountManager @Inject constructor(
     }
 
     /**
-     * Whether an Android account with the link [linkedDbAccountId] is orphaned, i.e. not linked to an existing DB account.
+     * Checks whether the given Android account is orphaned, i.e. not linked to an existing DB account.
      */
-    suspend fun isOrphaned(linkedDbAccountId: Long?): Boolean =
-        linkedDbAccountId == null || dbAccountDao.get(linkedDbAccountId) == null
+    suspend fun isOrphaned(account: Account): Boolean {
+        val systemAccountId = getSystemAccountId(account)
+        return systemAccountId == null || dbAccountDao.getFromSystemAccountId(systemAccountId) == null
+    }
 
     /**
      * Removes the given Android account.
@@ -198,11 +200,13 @@ class AndroidAccountManager @Inject constructor(
     fun getAndroidAccount(accountId: AccountId): Account? =
         when (accountId) {
             is LegacyAccount -> accountId.androidAccount
-            is DbAccountId ->
-                if (dbAccountDao.getBlocking(accountId.id) != null)
-                    findLinkedAccount(accountId.id)
+            is DbAccountId -> {
+                val dbAccount = dbAccountDao.getBlocking(accountId.id)
+                if (dbAccount != null)
+                    findLinkedAccount(dbAccount.systemAccountId)
                 else
                     null
+            }
         }
 
     /**
@@ -262,10 +266,7 @@ class AndroidAccountManager @Inject constructor(
     }.conflate()    // only the latest account list is relevant
         .map { accounts ->
             accounts.map { account ->
-                if (account.type == legacyAccountType)
-                    AndroidAccountInfo(account, isLegacy = true)
-                else
-                    AndroidAccountInfo(account, isLegacy = false, linkedDbAccountId = getLinkedDbAccountId(account))
+                AndroidAccountInfo(account, isLegacy = account.type == legacyAccountType)
             }
         }
         .distinctUntilChanged()     // after mapping, because a removed and re-created account with the same name can have another linked ID
@@ -281,8 +282,8 @@ class AndroidAccountManager @Inject constructor(
         if (account.type != dbAccountType)
             return LegacyAccount(account)
 
-        val linkedId = withContext(ioDispatcher) { getLinkedDbAccountId(account) } ?: return null
-        return dbAccountDao.get(linkedId)?.let { DbAccountId(it.id) }
+        val systemAccountId = withContext(ioDispatcher) { getSystemAccountId(account) } ?: return null
+        return dbAccountDao.getFromSystemAccountId(systemAccountId)?.let { DbAccountId(it.id) }
     }
 
     /**
@@ -362,8 +363,8 @@ class AndroidAccountManager @Inject constructor(
 
     companion object {
 
-        /** User data key of Android accounts that references the linked DB account ID */
-        const val USER_DATA_ACCOUNT_ID = "account_id"
+        /** User data key of Android accounts that references the linked DB account via system account ID */
+        const val USER_DATA_SYSTEM_ACCOUNT_ID = "system_account_id"
 
     }
 
