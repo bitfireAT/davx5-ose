@@ -177,7 +177,7 @@
     <string name="sync_warning_manage_apps">Manage apps</string>
 
     <string name="notification_migration_failed_title">Database migration has failed</string>
-    <string name="notification_migration_failed_message">There was an issue while migrating settings from version $1%d to %2$d. Tap to get more info or share logs.</string>
+    <string name="notification_migration_failed_message">There was an issue while migrating settings from version %1$d to %2$d. Tap to get more info or share logs.</string>
 
 
 
