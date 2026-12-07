@@ -12,6 +12,7 @@ import at.bitfire.davdroid.accounts.DbAccountId
 import at.bitfire.davdroid.accounts.LegacyAccount
 import at.bitfire.davdroid.db.AppDatabase
 import at.bitfire.davdroid.db.Collection
+import at.bitfire.davdroid.db.DbAccount
 import at.bitfire.davdroid.db.Service
 import at.bitfire.davdroid.sync.account.TestAccount
 import at.bitfire.davdroid.util.DavUtils.toUrl
@@ -169,7 +170,8 @@ class LocalAddressBookStoreTest {
 
     @Test
     fun test_getAll_differentAccount() {
-        addressBookAccountManager.create(DbAccountId(23), "unrelated", 2L)
+        val id = db.dbAccountDao().insertBlocking(DbAccount(name = "irrelevant", systemAccountId = "systemAccountId"))
+        addressBookAccountManager.create(DbAccountId(id), "unrelated", 2L)
 
         val result = localAddressBookStore.getAll(accountId, client)
 

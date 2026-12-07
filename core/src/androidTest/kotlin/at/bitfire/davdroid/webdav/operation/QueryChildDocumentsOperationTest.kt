@@ -4,7 +4,6 @@
 
 package at.bitfire.davdroid.webdav.operation
 
-import androidx.test.platform.app.InstrumentationRegistry
 import assertk.assertFailure
 import assertk.assertThat
 import assertk.assertions.isEqualTo
@@ -15,8 +14,9 @@ import assertk.assertions.isNull
 import assertk.assertions.isTrue
 import at.bitfire.dav4jvm.ktor.exception.HttpException
 import at.bitfire.davdroid.db.WebDavDocument
-import at.bitfire.davdroid.webdav.DocumentSortByMapper
+import at.bitfire.davdroid.di.qualifier.ApplicationScope
 import at.bitfire.davdroid.webdav.DocumentsCursor
+import at.bitfire.davdroid.webdav.FolderRefreshTracker
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidTest
 import io.ktor.client.engine.mock.MockRequestHandleScope
@@ -30,28 +30,30 @@ import io.ktor.http.headersOf
 import io.ktor.http.withCharset
 import io.ktor.utils.io.charsets.Charsets
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.job
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.test.TestCoroutineScheduler
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
-import java.util.logging.Logger
 import javax.inject.Inject
 
 @HiltAndroidTest
 class QueryChildDocumentsOperationTest : WebDavOperationTest() {
 
     @Inject
-    lateinit var logger: Logger
+    @ApplicationScope
+    lateinit var applicationScope: CoroutineScope
 
-    /** Operation under test; constructed manually so that its scope uses a real dispatcher,
-     *  letting background refreshes actually run during tests. */
-    private lateinit var operation: QueryChildDocumentsOperation
+    @Inject
+    lateinit var operation: QueryChildDocumentsOperation
+
+    /** Shared virtual time of the test dispatchers and the refresh tracker. */
+    @Inject
+    lateinit var testScheduler: TestCoroutineScheduler
 
     @BindValue
     @JvmField
@@ -59,22 +61,12 @@ class QueryChildDocumentsOperationTest : WebDavOperationTest() {
 
     @Before
     fun setUp() {
-        operation = QueryChildDocumentsOperation(
-            context = InstrumentationRegistry.getInstrumentation().targetContext,
-            db = db,
-            documentSortByMapper = dagger.Lazy { DocumentSortByMapper(logger) },
-            davClientBuilder = httpClientBuilder,
-            logger = logger,
-            applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-        )
         handler = { request -> respondPropfind(request) }
     }
 
 
     @Test
-    fun testInvoke_whileRefreshing_setsLoading() = runBlocking {
-        insertDocument(root, "cached_file.txt", false)
-
+    fun testInvoke_whileRefreshing_setsLoading() = runTest(testScheduler) {
         val cursor = operation(root.id.toString(), null, null)
         awaitRefreshFinished()
 
@@ -84,7 +76,7 @@ class QueryChildDocumentsOperationTest : WebDavOperationTest() {
     }
 
     @Test
-    fun testInvoke_propfindSucceeds_noError() = runBlocking {
+    fun testInvoke_propfindSucceeds_noError() = runTest(testScheduler) {
         val followUp = awaitRefreshFinished()
 
         assertThat(followUp.error).isNull()
@@ -92,7 +84,7 @@ class QueryChildDocumentsOperationTest : WebDavOperationTest() {
     }
 
     @Test
-    fun testInvoke_propfindFails_showsErrorInFollowUpQuery() = runBlocking {
+    fun testInvoke_propfindFails_showsErrorInFollowUpQuery() = runTest(testScheduler) {
         handler = { respond("", HttpStatusCode.InternalServerError) }
 
         val followUp = awaitRefreshFinished()
@@ -103,25 +95,52 @@ class QueryChildDocumentsOperationTest : WebDavOperationTest() {
     }
 
     @Test
-    fun testInvoke_afterError_startsNewRefresh() = runBlocking {
-        handler = { respond("", HttpStatusCode.InternalServerError) }
-
+    fun testInvoke_secondQueryWithinCooldown_doesNotStartNewRefresh() = runTest(testScheduler) {
         awaitRefreshFinished()
+
+        val second = operation(root.id.toString(), null, null)
+
+        assertThat(second.loading).isFalse()
+        assertThat(propfindCount()).isEqualTo(1)
+    }
+
+    @Test
+    fun testInvoke_afterError_secondQueryWithinCooldown_showsErrorWithoutNewRefresh() = runTest(testScheduler) {
+        handler = { respond("", HttpStatusCode.InternalServerError) }
+        awaitRefreshFinished()
+
+        val second = operation(root.id.toString(), null, null)
+
+        assertThat(second.loading).isFalse()
+        assertThat(second.error).isEqualTo("HTTP 500 Internal Server Error")
+        assertThat(propfindCount()).isEqualTo(1)
+    }
+
+    @Test
+    fun testInvoke_afterCooldown_startsNewRefresh() = runTest(testScheduler) {
+        handler = { respond("", HttpStatusCode.InternalServerError) }
+        awaitRefreshFinished()
+        testScheduler.advanceTimeBy(FolderRefreshTracker.REFRESH_COOLDOWN)
+
         val next = operation(root.id.toString(), null, null)
         awaitRefreshFinished()
 
         assertThat(next.loading).isTrue()
         assertThat(next.error).isNull()
+        assertThat(propfindCount()).isEqualTo(2)
     }
 
-    /** Calls [operation] until the background refresh of [parent] is done; returns the finished cursor. */
-    private suspend fun awaitRefreshFinished(parent: WebDavDocument = root): DocumentsCursor = withTimeout(10_000) {
-        var cursor = operation(parent.id.toString(), null, null)
-        while (cursor.loading) {
-            delay(50)
-            cursor = operation(parent.id.toString(), null, null)
+    private fun propfindCount() =
+        mockEngine.requestHistory.count { it.method.value.equals("PROPFIND", ignoreCase = true) }
+
+    /** Queries [root], waits until all background refreshes are done and returns the follow-up query's cursor. */
+    private suspend fun TestScope.awaitRefreshFinished(): DocumentsCursor {
+        check(testScheduler === this@QueryChildDocumentsOperationTest.testScheduler) {
+            "runTest must use the shared testScheduler, otherwise background refreshes never run"
         }
-        cursor
+        operation(root.id.toString(), null, null)
+        applicationScope.coroutineContext.job.children.toList().joinAll()
+        return operation(root.id.toString(), null, null)
     }
 
 
