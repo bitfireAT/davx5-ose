@@ -5,7 +5,6 @@
 package at.bitfire.davdroid.di
 
 import android.os.Looper
-import at.bitfire.davdroid.di.TestCoroutineDispatchersModule.testScheduler
 import at.bitfire.davdroid.di.qualifier.DefaultDispatcher
 import at.bitfire.davdroid.di.qualifier.IoDispatcher
 import dagger.Module
@@ -45,6 +44,10 @@ object TestCoroutineDispatchersModule {
     private val defaultDispatcher = StandardTestDispatcher(testScheduler)
     private val ioDispatcher = StandardTestDispatcher(testScheduler)
     private val mainDispatcher = UnconfinedTestDispatcher(testScheduler)
+
+    /** Shared scheduler, so that other test bindings can use the same virtual time. */
+    @Provides
+    fun testScheduler(): TestCoroutineScheduler = testScheduler
 
     @Provides
     @DefaultDispatcher
