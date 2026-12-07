@@ -245,7 +245,7 @@ class SyncNotificationManager @AssistedInject constructor(
         val accountName = accountRepository.getAccountName(accountId)
 
         notificationRegistry.notifyIfPossible(
-            NotificationRegistry.NOTIFY_INVALID_RESOURCE,
+            NotificationRegistry.NOTIFY_SYNC_ERROR,
             tag = buildMigrationTag(fromVersion, toVersion)
         ) {
             val intent = DebugInfoActivity.IntentBuilder(context)
