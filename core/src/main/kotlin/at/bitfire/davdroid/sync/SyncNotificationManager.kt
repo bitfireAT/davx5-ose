@@ -251,7 +251,9 @@ class SyncNotificationManager @AssistedInject constructor(
             val intent = DebugInfoActivity.IntentBuilder(context)
                 .withAccount(accountId)
                 .withCause(e)
-                .build()
+                .build().apply {
+                    data = "davdroid:migration/$accountId/$fromVersion/$toVersion".toUri()
+                }
 
             NotificationCompat.Builder(context, notificationRegistry.CHANNEL_SYNC_ERRORS)
                 .setSmallIcon(R.drawable.ic_warning_notify)
