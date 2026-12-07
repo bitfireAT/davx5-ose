@@ -28,6 +28,20 @@ updates:
     ignore:
       # dependencies without semantic versioning
       - dependency-name: "com.github.bitfireat:cert4android"
+      # remove as soon as Hilt is compatible with Kotlin 2.5.0 (https://github.com/google/dagger/issues/5415)
+      - dependency-name: "org.jetbrains.kotlin:kotlin-gradle-plugin"
+        versions: ["2.5.0"]
+      - dependency-name: "org.jetbrains.kotlin:kotlin-stdlib"
+        versions: ["2.5.0"]
+      - dependency-name: "org.jetbrains.kotlin:kotlin-test"
+        versions: ["2.5.0"]
+      - dependency-name: "org.jetbrains.kotlin.plugin.compose"
+        versions: ["2.5.0"]
+      - dependency-name: "org.jetbrains.kotlin.plugin.serialization"
+        versions: ["2.5.0"]
+      # KSP 2.3.15 is the release that requires Kotlin 2.5.0
+      - dependency-name: "com.google.devtools.ksp"
+        versions: ["2.3.15"]
 
   # Bump the l10n submodule pointer, so new translations arrive as a reviewable PR
   - package-ecosystem: "gitsubmodule"
