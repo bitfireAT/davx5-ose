@@ -10,9 +10,10 @@ permissions:
 jobs:
   auto-merge-l10n:
     name: Auto-merge l10n updates
+    # repository_owner check: no-op in forks (this file is copied there, too)
     if: >
       github.event.pull_request.user.login == 'dependabot[bot]' &&
-      github.repository_owner == 'bitfireAT' &&   # no-op in forks (this file is copied there, too)
+      github.repository_owner == 'bitfireAT' &&
       startsWith(github.head_ref, 'dependabot/submodules/l10n')
     runs-on: ubuntu-latest
     steps:
