@@ -8,7 +8,7 @@ import at.bitfire.davdroid.db.DbAccount
 import at.bitfire.davdroid.db.DbAccountDao
 import kotlinx.coroutines.flow.Flow
 
-class FakeDbAccountDao : DbAccountDao {
+class InMemoryDbAccountDao : DbAccountDao {
     private var nextId = 1L
     private val accounts = mutableMapOf<Long, DbAccount>()
 

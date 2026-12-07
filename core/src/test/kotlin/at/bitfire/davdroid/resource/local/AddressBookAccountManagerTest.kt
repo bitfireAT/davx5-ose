@@ -31,7 +31,7 @@ class AddressBookAccountManagerTest {
 
     private val context = RuntimeEnvironment.getApplication()
     private val accountManager = AccountManager.get(context)
-    private val dbAccountDao = FakeDbAccountDao()
+    private val dbAccountDao = InMemoryDbAccountDao()
     private val logger = Logger.getLogger(javaClass.name)
     private val addressBookAccountManager = AddressBookAccountManager(
         accountManager = accountManager,
