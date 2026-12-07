@@ -11,6 +11,7 @@ import at.bitfire.davdroid.settings.AccountSettings.Companion.KEY_SETTINGS_VERSI
 import at.bitfire.davdroid.settings.InMemorySettingsStore
 import at.bitfire.davdroid.settings.SettingsManager
 import at.bitfire.davdroid.sync.AutomaticSyncManager
+import at.bitfire.davdroid.sync.SyncNotificationManager
 import at.bitfire.davdroid.sync.account.TestAccount
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
@@ -44,6 +45,9 @@ class AccountSettingsMigrationTest {
     @Inject
     lateinit var settingsManager: SettingsManager
 
+    @Inject
+    lateinit var syncNotificationManagerFactory: SyncNotificationManager.Factory
+
     lateinit var accountId: LegacyAccount
 
     @Before
@@ -69,7 +73,8 @@ class AccountSettingsMigrationTest {
             automaticSyncManager = automaticSyncManager,
             logger = logger,
             migrations = migrations,
-            settingsManager = settingsManager
+            settingsManager = settingsManager,
+            syncNotificationManagerFactory = syncNotificationManagerFactory
         )
 
         assertEquals(CURRENT_VERSION.toString(), store.getValue(KEY_SETTINGS_VERSION))
@@ -87,7 +92,8 @@ class AccountSettingsMigrationTest {
                 automaticSyncManager = automaticSyncManager,
                 logger = logger,
                 migrations = migrations,
-                settingsManager = settingsManager
+                settingsManager = settingsManager,
+                syncNotificationManagerFactory = syncNotificationManagerFactory
             )
             fail("Expected exception")
         } catch (e: IllegalArgumentException) {
