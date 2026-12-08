@@ -23,12 +23,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Test
-import java.io.ByteArrayOutputStream
 import java.io.FileOutputStream
 import java.time.Instant
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 @HiltAndroidTest
 class OpenDocumentOperationTest : WebDavOperationTest() {
@@ -52,21 +53,12 @@ class OpenDocumentOperationTest : WebDavOperationTest() {
     @Test
     fun testOpenDocument_write_storesServerMetadata() = runTest {
         val doc = insertDocumentWithMetadata()
-        handler = { request ->
-            when (request.method.value) {
-                "HEAD" -> respond("", HttpStatusCode.OK)
-                "PUT" -> {
-                    request.body.toByteArray()
-                    respond("", HttpStatusCode.Created, headersOf(
-                        HttpHeaders.LastModified to listOf(HttpUtils.formatDate(serverLastModified)),
-                        HttpHeaders.ETag to listOf("\"new-etag\"")
-                    ))
-                }
-                else -> respond("", HttpStatusCode.NotFound)
-            }
-        }
+        respondToPut(
+            HttpHeaders.LastModified to listOf(HttpUtils.formatDate(serverLastModified)),
+            HttpHeaders.ETag to listOf("\"new-etag\"")
+        )
 
-        openAndWrite("w")
+        openAndWrite(doc.id)
         val updated = awaitMetadataUpdate(doc.id)
 
         assertThat(updated.size).isEqualTo(CONTENT.length.toLong())
@@ -77,20 +69,9 @@ class OpenDocumentOperationTest : WebDavOperationTest() {
     @Test
     fun testOpenDocument_write_fallsBackToDateHeader() = runTest {
         val doc = insertDocumentWithMetadata()
-        handler = { request ->
-            when (request.method.value) {
-                "HEAD" -> respond("", HttpStatusCode.OK)
-                "PUT" -> {
-                    request.body.toByteArray()
-                    respond("", HttpStatusCode.Created, headersOf(
-                        HttpHeaders.Date to listOf(HttpUtils.formatDate(serverDate))
-                    ))
-                }
-                else -> respond("", HttpStatusCode.NotFound)
-            }
-        }
+        respondToPut(HttpHeaders.Date to listOf(HttpUtils.formatDate(serverDate)))
 
-        openAndWrite("w")
+        openAndWrite(doc.id)
         val updated = awaitMetadataUpdate(doc.id)
 
         assertThat(updated.lastModified).isEqualTo(serverDate.toEpochMilli())
@@ -101,18 +82,9 @@ class OpenDocumentOperationTest : WebDavOperationTest() {
     fun testOpenDocument_write_noMetadata_fallsBackToLocalTimeAndClearsETag() = runTest {
         val doc = insertDocumentWithMetadata()
         val start = System.currentTimeMillis()
-        handler = { request ->
-            when (request.method.value) {
-                "HEAD" -> respond("", HttpStatusCode.OK)
-                "PUT" -> {
-                    request.body.toByteArray()
-                    respond("", HttpStatusCode.Created)
-                }
-                else -> respond("", HttpStatusCode.NotFound)
-            }
-        }
+        respondToPut()
 
-        openAndWrite("w")
+        openAndWrite(doc.id)
         val updated = awaitMetadataUpdate(doc.id)
         val end = System.currentTimeMillis()
 
@@ -133,11 +105,7 @@ class OpenDocumentOperationTest : WebDavOperationTest() {
         }
 
         val fd = operation(doc.id.toString(), "r", null)
-        val downloaded = ParcelFileDescriptor.AutoCloseInputStream(fd).use { input ->
-            val buf = ByteArrayOutputStream()
-            input.copyTo(buf)
-            buf.toByteArray()
-        }
+        val downloaded = ParcelFileDescriptor.AutoCloseInputStream(fd).use { it.readBytes() }
 
         assertThat(String(downloaded)).isEqualTo(CONTENT)
         assertThat(documentDao.get(doc.id)!!).isEqualTo(doc)
@@ -155,7 +123,8 @@ class OpenDocumentOperationTest : WebDavOperationTest() {
         }
 
         val fd = operation(doc.id.toString(), "w", null)
-        awaitFdClosed(fd)
+        // StreamingFileDescriptor closes the descriptor when the transfer has finished
+        awaitUntil { !fd.fileDescriptor.valid() }
 
         assertThat(documentDao.get(doc.id)!!).isEqualTo(doc)
     }
@@ -164,38 +133,53 @@ class OpenDocumentOperationTest : WebDavOperationTest() {
     // helpers
 
     private suspend fun insertDocumentWithMetadata(): WebDavDocument {
-        val doc = insertDocument(root, "file.bin", isDirectory = false)
-        documentDao.update(doc.copy(lastModified = OLD_LAST_MODIFIED, eTag = OLD_ETAG, size = 1))
-        return documentDao.get(doc.id)!!
+        val id = documentDao.insert(
+            WebDavDocument(
+                mountId = root.mountId,
+                parentId = root.id,
+                name = "file.bin",
+                isDirectory = false,
+                size = 1,
+                eTag = OLD_ETAG,
+                lastModified = OLD_LAST_MODIFIED
+            )
+        )
+        return documentDao.get(id)!!
     }
 
-    private suspend fun openAndWrite(mode: String) {
-        val doc = documentDao.getByParentAndName(root.mountId, root.id, "file.bin")!!
-        operation(doc.id.toString(), mode, null).use { fd ->
+    /** Lets the mock server accept HEAD and PUT requests; PUT responses carry [headers]. */
+    private fun respondToPut(vararg headers: Pair<String, List<String>>) {
+        handler = { request ->
+            when (request.method.value) {
+                "HEAD" -> respond("", HttpStatusCode.OK)
+                "PUT" -> {
+                    request.body.toByteArray()
+                    respond("", HttpStatusCode.Created, headersOf(*headers))
+                }
+                else -> respond("", HttpStatusCode.NotFound)
+            }
+        }
+    }
+
+    private suspend fun openAndWrite(id: Long) {
+        operation(id.toString(), "w", null).use { fd ->
             FileOutputStream(fd.fileDescriptor).use { it.write(CONTENT.toByteArray()) }
         }
     }
 
     private suspend fun awaitMetadataUpdate(id: Long): WebDavDocument {
-        val end = System.nanoTime() + 5_000_000_000L
-        while (System.nanoTime() < end) {
-            documentDao.get(id)?.let { doc ->
-                if (doc.lastModified != OLD_LAST_MODIFIED)
-                    return doc
-            }
-            withContext(Dispatchers.IO) { delay(50.milliseconds) }
-        }
-        fail("Document metadata was not updated within 5 s")
+        awaitUntil { documentDao.get(id)!!.lastModified != OLD_LAST_MODIFIED }
+        return documentDao.get(id)!!
     }
 
-    /** Polls until the transfer has finished; StreamingFileDescriptor closes the descriptor in its finally block. */
-    private suspend fun awaitFdClosed(fd: ParcelFileDescriptor) {
-        val end = System.nanoTime() + 5_000_000_000L
-        while (fd.fileDescriptor.valid()) {
-            if (System.nanoTime() > end)
-                fail("Descriptor was not closed within 5 s")
-            withContext(Dispatchers.IO) { delay(50.milliseconds) }
-        }
+    /** Polls [condition] in real time (not the virtual time of runTest). */
+    private suspend fun awaitUntil(condition: suspend () -> Boolean) {
+        withContext(Dispatchers.IO) {
+            withTimeoutOrNull(5.seconds) {
+                while (!condition())
+                    delay(50.milliseconds)
+            }
+        } ?: fail("Condition not met within 5 s")
     }
 
 }

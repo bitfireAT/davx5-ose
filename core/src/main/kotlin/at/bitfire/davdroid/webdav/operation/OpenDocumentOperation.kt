@@ -78,7 +78,12 @@ class OpenDocumentOperation @Inject constructor(
 
         } else {
             logger.fine("Creating StreamingFileDescriptor for $url")
-            val fd = streamingFileDescriptorFactory.create(client, url, contentType, accessScope) { transferred, serverState, success ->
+            val fd = streamingFileDescriptorFactory.create(
+                client = client,
+                url = url,
+                mimeType = contentType,
+                externalScope = accessScope
+            ) { transferred, documentState, serverDate, success ->
                 // called when transfer is finished
                 if (!success)
                     return@create
@@ -88,8 +93,10 @@ class OpenDocumentOperation @Inject constructor(
                         doc.copy(
                             size = transferred,
                             // the previous ETag is stale after a write, so it can't be kept
-                            eTag = serverState?.eTag,
-                            lastModified = serverState?.lastModified?.toEpochMilli() ?: System.currentTimeMillis()
+                            eTag = documentState?.eTag,
+                            // Date isn't a validator, but still better than the client clock
+                            lastModified = (documentState?.lastModified ?: serverDate)?.toEpochMilli()
+                                ?: System.currentTimeMillis()
                         )
                     )
                 }

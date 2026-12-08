@@ -4,9 +4,7 @@
 
 package at.bitfire.davdroid.webdav
 
-import at.bitfire.dav4jvm.HttpUtils
 import at.bitfire.dav4jvm.ktor.DavResource
-import at.bitfire.dav4jvm.property.webdav.GetETag
 import io.ktor.client.HttpClient
 import io.ktor.http.HttpHeaders
 import io.ktor.http.Url
@@ -34,12 +32,9 @@ data class HeadResponse(
             var supportsPartial: Boolean? = null
 
             DavResource(client, url).head { response ->
-                GetETag.fromHttpResponse(response)?.let {
-                    if (!it.weak)
-                        eTag = it.eTag
-                }
-                response.headers[HttpHeaders.LastModified]?.let {
-                    lastModified = HttpUtils.parseDate(it)
+                DocumentState.fromHttpResponse(response)?.let {
+                    eTag = it.eTag
+                    lastModified = it.lastModified
                 }
                 response.headers[HttpHeaders.ContentLength]?.let {
                     size = it.toLong()

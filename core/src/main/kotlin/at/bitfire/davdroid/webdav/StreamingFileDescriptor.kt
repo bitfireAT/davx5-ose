@@ -8,7 +8,6 @@ import android.os.ParcelFileDescriptor
 import at.bitfire.dav4jvm.HttpUtils
 import at.bitfire.dav4jvm.ktor.DavResource
 import at.bitfire.dav4jvm.ktor.exception.HttpException
-import at.bitfire.dav4jvm.property.webdav.GetETag
 import at.bitfire.davdroid.util.DavUtils
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -26,6 +25,7 @@ import io.ktor.utils.io.jvm.javaio.toInputStream
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import java.io.IOException
+import java.time.Instant
 import java.util.logging.Level
 import java.util.logging.Logger
 import javax.annotation.WillClose
@@ -65,11 +65,15 @@ class StreamingFileDescriptor @AssistedInject constructor(
         val (readFd, writeFd) = ParcelFileDescriptor.createReliablePipe()
 
         var success = false
-        var serverState: DocumentState? = null
+        var documentState: DocumentState? = null
+        var serverDate: Instant? = null
         externalScope.launch {
             try {
                 if (upload)
-                    serverState = uploadNow(readFd)
+                    uploadNow(readFd).let { (state, date) ->
+                        documentState = state
+                        serverDate = date
+                    }
                 else
                     downloadNow(writeFd)
 
@@ -88,7 +92,7 @@ class StreamingFileDescriptor @AssistedInject constructor(
                 } catch (_: IOException) {}
 
                 client.close()
-                finishedCallback.onFinished(transferred, serverState, success)
+                finishedCallback.onFinished(transferred, documentState, serverDate, success)
             }
         }
 
@@ -118,10 +122,9 @@ class StreamingFileDescriptor @AssistedInject constructor(
      * Uploads a WebDAV resource.
      *
      * @param readFd    source file descriptor (could for instance represent a local file)
-     * @return          server metadata of the uploaded document, or null if the server sent none
+     * @return          validators of the uploaded document (if any) and `Date` of the response (if any)
      */
-    private suspend fun uploadNow(readFd: ParcelFileDescriptor): DocumentState? {
-        var serverState: DocumentState? = null
+    private suspend fun uploadNow(readFd: ParcelFileDescriptor): Pair<DocumentState?, Instant?> {
         val body = ChannelWriterContent(
             body = {
                 if (!readFd.fileDescriptor.valid()) {
@@ -138,20 +141,27 @@ class StreamingFileDescriptor @AssistedInject constructor(
             },
             contentType = mimeType
         )
-        dav.put(body) { response ->
-            val lastModified = response.headers[HttpHeaders.LastModified]?.let { HttpUtils.parseDate(it) }
-                ?: response.headers[HttpHeaders.Date]?.let { HttpUtils.parseDate(it) }
-            val eTag = GetETag.fromHttpResponse(response)?.takeIf { !it.weak }?.eTag
-            serverState = if (eTag != null || lastModified != null) DocumentState(eTag, lastModified) else null
+        return dav.put(body) { response ->
+            Pair(
+                DocumentState.fromHttpResponse(response),
+                response.headers[HttpHeaders.Date]?.let { HttpUtils.parseDate(it) }
+            )
         }
-        return serverState
     }
 
     private fun acceptHeaders() = headersOf(HttpHeaders.Accept, DavUtils.acceptAnything(preferred = mimeType))
 
 
     fun interface OnSuccessCallback {
-        suspend fun onFinished(transferred: Long, serverState: DocumentState?, success: Boolean)
+        /**
+         * Called when the transfer has finished.
+         *
+         * @param transferred   number of transferred bytes
+         * @param documentState validators of the uploaded document (null for downloads)
+         * @param serverDate    `Date` of the upload response (null for downloads)
+         * @param success       whether the transfer was successful
+         */
+        suspend fun onFinished(transferred: Long, documentState: DocumentState?, serverDate: Instant?, success: Boolean)
     }
 
 }
