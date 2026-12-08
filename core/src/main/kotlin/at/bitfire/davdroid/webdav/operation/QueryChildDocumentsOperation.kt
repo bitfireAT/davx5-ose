@@ -71,8 +71,7 @@ class QueryChildDocumentsOperation @Inject constructor(
 
         // Register watcher
         val result = DocumentsCursor(columns)
-        val notificationUri = DocumentProviderUtils.childrenUri(context, parentId)
-        result.setNotificationUri(context.contentResolver, notificationUri)
+        result.setNotificationUri(context.contentResolver, DocumentProviderUtils.childrenUri(context, parentId))
 
         // Dispatch worker querying for the children and keep track of it
         when (val state = refreshTracker.stateOrStartRefresh(parentId)) {

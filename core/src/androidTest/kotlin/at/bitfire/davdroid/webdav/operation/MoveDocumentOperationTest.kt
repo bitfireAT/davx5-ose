@@ -32,7 +32,7 @@ class MoveDocumentOperationTest : WebDavOperationTest() {
         val file = insertDocument(source, "file.txt", false)
         val destination = insertDocument(root, "destination", true)
 
-        val newId = operation(file.id.toString(), source.id.toString(), destination.id.toString())
+        val newId = operation(file.id.toString(), destination.id.toString())
 
         assertSoftly(documentDao.get(newId.toLong()).shouldNotBeNull()) {
             parentId shouldBe destination.id
@@ -46,7 +46,7 @@ class MoveDocumentOperationTest : WebDavOperationTest() {
         val folder = insertDocument(source, "folder", true)
         val destination = insertDocument(root, "destination", true)
 
-        operation(folder.id.toString(), source.id.toString(), destination.id.toString())
+        operation(folder.id.toString(), destination.id.toString())
 
         val move = mockEngine.requestHistory.single()
         assertSoftly {
@@ -61,7 +61,7 @@ class MoveDocumentOperationTest : WebDavOperationTest() {
         val file = insertDocument(source, "file.txt", false)
         val destination = insertDocument(root, "destination", true)
 
-        operation(file.id.toString(), source.id.toString(), destination.id.toString())
+        operation(file.id.toString(), destination.id.toString())
 
         val move = mockEngine.requestHistory.single()
         assertSoftly {
@@ -78,7 +78,7 @@ class MoveDocumentOperationTest : WebDavOperationTest() {
         val srcChanged = observeChange(childrenUri(context, root.id))
         val dstChanged = observeChange(childrenUri(context, dst.id))
 
-        operation(doc.id.toString(), root.id.toString(), dst.id.toString())
+        operation(doc.id.toString(), dst.id.toString())
 
         docChanged.shouldComplete()
         srcChanged.shouldComplete()

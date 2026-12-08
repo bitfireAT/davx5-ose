@@ -11,7 +11,6 @@ import at.bitfire.davdroid.webdav.DocumentProviderUtils.documentUri
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidTest
 import io.kotest.assertions.assertSoftly
-import io.kotest.assertions.nondeterministic.eventually
 import io.kotest.matchers.longs.shouldBeInRange
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -22,14 +21,11 @@ import io.ktor.client.engine.mock.toByteArray
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.withContext
 import org.junit.Test
 import java.io.FileOutputStream
 import java.time.Instant
 import javax.inject.Inject
-import kotlin.time.Duration.Companion.seconds
 
 @HiltAndroidTest
 class OpenDocumentOperationTest : WebDavOperationTest() {
@@ -190,11 +186,4 @@ class OpenDocumentOperationTest : WebDavOperationTest() {
                 it.lastModified shouldNotBe OLD_LAST_MODIFIED
             }
         }
-
-    /** Retries [assertion] until it passes, in real time (not the virtual time of runTest). */
-    private suspend fun <T> awaitUntil(assertion: suspend () -> T): T =
-        withContext(Dispatchers.IO) {
-            eventually(5.seconds) { assertion() }
-        }
-
 }

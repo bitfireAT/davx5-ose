@@ -44,7 +44,7 @@ object DocumentProviderUtils {
      * @return document URI
      */
     internal fun documentUri(context: Context, documentId: Long): Uri =
-        buildDocumentUri(context.getString(R.string.webdav_authority), documentId.toString())
+        buildDocumentUri(authority(context), documentId.toString())
 
     /**
      * URI of the children listing of a folder of our document provider.
@@ -54,7 +54,7 @@ object DocumentProviderUtils {
      * @return children URI
      */
     internal fun childrenUri(context: Context, parentDocumentId: Long): Uri =
-        buildChildDocumentsUri(context.getString(R.string.webdav_authority), parentDocumentId.toString())
+        buildChildDocumentsUri(authority(context), parentDocumentId.toString())
 
     /**
      * Notifies observers of changed documents and folder listings.
@@ -82,14 +82,21 @@ object DocumentProviderUtils {
         }
     }
 
-    /** URI of the root document of [rootId] of our document provider. */
-    internal fun rootUri(context: Context, rootId: String) =
-        buildRootUri(context.getString(R.string.webdav_authority), rootId)
+    /**
+     * URI of a root of our document provider.
+     *
+     * @param context context to get the authority from
+     * @param rootId ID of the root
+     * @return root URI
+     */
+    internal fun rootUri(context: Context, rootId: String): Uri =
+        buildRootUri(authority(context), rootId)
 
     internal fun notifyMountsChanged(context: Context) {
-        context.contentResolver.notifyChange(
-            buildRootsUri(context.getString(R.string.webdav_authority)),
-            null)
+        context.contentResolver.notifyChange(buildRootsUri(authority(context)), null)
     }
+
+    private fun authority(context: Context) =
+        context.getString(R.string.webdav_authority)
 
 }

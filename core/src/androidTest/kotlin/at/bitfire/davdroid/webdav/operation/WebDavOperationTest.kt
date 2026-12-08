@@ -110,12 +110,16 @@ abstract class WebDavOperationTest {
         return changed
     }
 
-    /** Waits in real time (not the virtual time of runTest) until the notification has arrived. */
-    suspend fun CompletableDeferred<Unit>.shouldComplete() {
+    /** Retries [assertion] until it passes, in real time (not the virtual time of runTest). */
+    suspend fun <T> awaitUntil(assertion: suspend () -> T): T =
         withContext(Dispatchers.IO) {
-            eventually(5.seconds) {
-                withClue("change notification") { isCompleted.shouldBeTrue() }
-            }
+            eventually(5.seconds) { assertion() }
+        }
+
+    /** Waits until the change notification has arrived. */
+    suspend fun CompletableDeferred<Unit>.shouldComplete() {
+        awaitUntil {
+            withClue("change notification") { isCompleted.shouldBeTrue() }
         }
     }
 
