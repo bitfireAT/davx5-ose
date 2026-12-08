@@ -15,24 +15,22 @@ import at.bitfire.davdroid.TestUtils
 import at.bitfire.davdroid.accounts.AndroidAccountManager
 import at.bitfire.davdroid.accounts.DbAccountId
 import at.bitfire.davdroid.accounts.LegacyAccount
+import at.bitfire.davdroid.accounts.check.AccountProblemDetector
 import at.bitfire.davdroid.db.AppDatabase
 import at.bitfire.davdroid.db.DbAccount
 import at.bitfire.davdroid.db.Service
+import at.bitfire.davdroid.di.AccountProblemDetectorModule
 import at.bitfire.davdroid.resource.local.AddressBookAccountManager
 import at.bitfire.davdroid.settings.SettingsManager
 import at.bitfire.davdroid.ui.NotificationRegistry
-import at.bitfire.davdroid.ui.accountscheck.AccountStatus
-import at.bitfire.davdroid.ui.accountscheck.AccountStatusesUseCase
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
-import io.mockk.every
+import dagger.hilt.android.testing.UninstallModules
 import io.mockk.impl.annotations.MockK
 import io.mockk.junit4.MockKRule
 import io.mockk.verify
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -44,6 +42,7 @@ import org.junit.Test
 import javax.inject.Inject
 
 @HiltAndroidTest
+@UninstallModules(AccountProblemDetectorModule::class)
 class AccountsCleanupWorkerTest {
 
     @get:Rule
@@ -73,9 +72,10 @@ class AccountsCleanupWorkerTest {
     @Inject
     lateinit var workerFactory: HiltWorkerFactory
 
-    // the real one doesn't emit with the injected test IO dispatcher
-    @BindValue @MockK
-    lateinit var accountStatuses: AccountStatusesUseCase
+    private val fakeAccountProblemDetector = FakeAccountProblemDetector()
+
+    @BindValue
+    val accountProblemDetector: AccountProblemDetector = fakeAccountProblemDetector
 
     @BindValue @MockK(relaxed = true)
     lateinit var notificationRegistry: NotificationRegistry
@@ -87,7 +87,6 @@ class AccountsCleanupWorkerTest {
 
     @Before
     fun setUp() {
-        every { accountStatuses() } returns flowOf(emptyList())
         hiltRule.inject()
         TestUtils.setUpWorkManager(context, workerFactory)
 
@@ -123,7 +122,7 @@ class AccountsCleanupWorkerTest {
 
     @Test
     fun testDoWork_notifiesAboutAccountProblems() {
-        every { accountStatuses() } returns flowOf(listOf(AccountStatus.MissingDbAccount(dbAndroidAccount)))
+        accountProblemDetectorWillReportProblem()
 
         val worker = TestListenableWorkerBuilder<AccountsCleanupWorker>(context)
             .setWorkerFactory(workerFactory)
@@ -135,7 +134,7 @@ class AccountsCleanupWorkerTest {
 
     @Test
     fun testDoWork_doesntNotifyWithoutAccountProblems() {
-        every { accountStatuses() } returns flowOf(listOf(AccountStatus.Linked("Linked")))
+        accountProblemDetectorWillReportProblem(false)
 
         val worker = TestListenableWorkerBuilder<AccountsCleanupWorker>(context)
             .setWorkerFactory(workerFactory)
@@ -147,7 +146,7 @@ class AccountsCleanupWorkerTest {
 
     @Test
     fun testDoWork_cancelsNotificationWithoutAccountProblems() {
-        every { accountStatuses() } returns flowOf(listOf(AccountStatus.Linked("Linked")))
+        accountProblemDetectorWillReportProblem(false)
         val worker = TestListenableWorkerBuilder<AccountsCleanupWorker>(context)
             .setWorkerFactory(workerFactory)
             .build()
@@ -299,4 +298,13 @@ class AccountsCleanupWorkerTest {
         return db.serviceDao().getBlocking(serviceId)!!
     }
 
+    private fun accountProblemDetectorWillReportProblem(value: Boolean = true) {
+        fakeAccountProblemDetector.hasProblem = value
+    }
+}
+
+private class FakeAccountProblemDetector(
+    var hasProblem: Boolean = false,
+) : AccountProblemDetector {
+    override fun accountWithProblemExists(): Boolean = hasProblem
 }
