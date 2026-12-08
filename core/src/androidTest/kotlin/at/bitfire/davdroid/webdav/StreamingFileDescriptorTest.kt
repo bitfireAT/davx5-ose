@@ -128,6 +128,18 @@ class StreamingFileDescriptorTest {
         assertThat(callbackArgs.success).isTrue()
     }
 
+    @Test
+    fun testDownload_returnedFdNotClosedAfterTransfer() = runTest {
+        val result = CompletableDeferred<OnFinishedArgs>()
+        val descriptor = streamingFileDescriptor(MockEngine { respond(CONTENT, HttpStatusCode.OK) }, result)
+        val fd = descriptor.download()
+        result.await()
+
+        val downloaded = ParcelFileDescriptor.AutoCloseInputStream(fd).use { it.readBytes() }
+
+        assertThat(String(downloaded)).isEqualTo(CONTENT)
+    }
+
 
     // helpers
 

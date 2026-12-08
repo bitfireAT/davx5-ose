@@ -85,10 +85,12 @@ class StreamingFileDescriptor @AssistedInject constructor(
                 logger.log(Level.INFO, "Couldn't serve file (not necessarily an error)", e)
                 writeFd.closeWithError(e.message)
             } finally {
-                // close pipe
+                // close only our end; the other one belongs to the caller
                 try {
-                    readFd.close()
-                    writeFd.close()
+                    if (upload)
+                        readFd.close()
+                    else
+                        writeFd.close()
                 } catch (_: IOException) {}
 
                 client.close()
