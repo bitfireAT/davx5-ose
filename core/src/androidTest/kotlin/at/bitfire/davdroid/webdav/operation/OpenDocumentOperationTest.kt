@@ -6,6 +6,7 @@ package at.bitfire.davdroid.webdav.operation
 
 import android.os.ParcelFileDescriptor
 import at.bitfire.dav4jvm.HttpUtils
+import at.bitfire.davdroid.TestUtils.eventuallyRealTime
 import at.bitfire.davdroid.db.WebDavDocument
 import at.bitfire.davdroid.webdav.DocumentProviderUtils.documentUri
 import dagger.hilt.android.testing.BindValue
@@ -136,7 +137,7 @@ class OpenDocumentOperationTest : WebDavOperationTest() {
 
         val fd = operation(doc.id.toString(), "w", null)
         // StreamingFileDescriptor closes the descriptor when the transfer has finished
-        awaitUntil { fd.fileDescriptor.valid() shouldBe false }
+        eventuallyRealTime { fd.fileDescriptor.valid() shouldBe false }
 
         documentDao.get(doc.id) shouldBe doc
     }
@@ -180,7 +181,7 @@ class OpenDocumentOperationTest : WebDavOperationTest() {
     }
 
     private suspend fun awaitMetadataUpdate(id: Long): WebDavDocument =
-        awaitUntil {
+        eventuallyRealTime {
             documentDao.get(id).shouldNotBeNull().also {
                 it.lastModified shouldNotBe OLD_LAST_MODIFIED
             }

@@ -14,7 +14,6 @@ import at.bitfire.davdroid.db.WebDavMount
 import at.bitfire.davdroid.webdav.DavHttpClientBuilder
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.testing.HiltAndroidRule
-import io.kotest.assertions.nondeterministic.eventually
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
@@ -25,13 +24,10 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.Url
 import io.mockk.coEvery
 import io.mockk.mockk
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withContext
 import org.junit.Before
 import org.junit.Rule
 import javax.inject.Inject
-import kotlin.time.Duration.Companion.seconds
 
 /**
  * Base for WebDAV operation tests: mount at `https://mock.example.com/webdav/` and a [mockEngine] answering with [handler].
@@ -86,11 +82,5 @@ abstract class WebDavOperationTest {
         )
         return documentDao.get(id)!!
     }
-
-    /** Retries [assertion] until it passes, in real time (not the virtual time of runTest). */
-    suspend fun <T> awaitUntil(assertion: suspend () -> T): T =
-        withContext(Dispatchers.IO) {
-            eventually(5.seconds) { assertion() }
-        }
 
 }

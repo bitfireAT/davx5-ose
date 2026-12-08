@@ -8,13 +8,10 @@ import android.content.ContentResolver
 import android.database.ContentObserver
 import android.net.Uri
 import androidx.test.platform.app.InstrumentationRegistry
-import io.kotest.assertions.nondeterministic.eventually
+import at.bitfire.davdroid.TestUtils.eventuallyRealTime
 import io.kotest.matchers.collections.shouldContainAll
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import org.junit.rules.ExternalResource
 import java.util.concurrent.ConcurrentLinkedQueue
-import kotlin.time.Duration.Companion.seconds
 
 /**
  * Records all content change notifications of [authority] during a test.
@@ -49,10 +46,8 @@ class ContentObserverRule(private val authority: String) : ExternalResource() {
      * @param uris URIs that are expected to be notified (exactly, not their descendants)
      */
     suspend fun shouldHaveNotified(vararg uris: Uri) {
-        withContext(Dispatchers.IO) {
-            eventually(5.seconds) {
-                notifiedUris.toList() shouldContainAll uris.toList()
-            }
+        eventuallyRealTime {
+            notifiedUris.toList() shouldContainAll uris.toList()
         }
     }
 
