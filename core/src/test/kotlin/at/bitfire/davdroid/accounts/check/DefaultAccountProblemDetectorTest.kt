@@ -19,7 +19,10 @@ import kotlin.random.Random
 @RunWith(RobolectricTestRunner::class)
 class DefaultAccountProblemDetectorTest {
     private val androidAccountManager = mockk<AndroidAccountManager>()
-    private val accountProblemDetector = DefaultAccountProblemDetector(androidAccountManager)
+    private val accountProblemDetector = DefaultAccountProblemDetector(
+        accountStatusMapper = AccountStatusMapper(androidAccountManager),
+        androidAccountManager = androidAccountManager
+    )
 
     @Test
     fun `empty list of accounts should not report problem`() {

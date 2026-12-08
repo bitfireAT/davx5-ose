@@ -9,6 +9,7 @@ import at.bitfire.davdroid.accounts.AndroidAccountManager
 import javax.inject.Inject
 
 class DefaultAccountProblemDetector @Inject constructor(
+    private val accountStatusMapper: AccountStatusMapper,
     private val androidAccountManager: AndroidAccountManager,
 ) : AccountProblemDetector {
 
@@ -17,6 +18,6 @@ class DefaultAccountProblemDetector @Inject constructor(
     }
 
     private fun hasProblem(androidAccountInfo: AndroidAccountInfo): Boolean {
-        return !androidAccountInfo.isLegacy && androidAccountManager.isOrphanedBlocking(androidAccountInfo.account)
+        return accountStatusMapper.mapToAccountStatusBlocking(androidAccountInfo).isProblem
     }
 }
