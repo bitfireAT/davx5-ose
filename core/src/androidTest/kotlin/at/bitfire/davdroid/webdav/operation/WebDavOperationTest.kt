@@ -5,8 +5,9 @@
 package at.bitfire.davdroid.webdav.operation
 
 import android.content.Context
-import android.database.ContentObserver
-import android.net.Uri
+import androidx.test.platform.app.InstrumentationRegistry
+import at.bitfire.davdroid.ContentObserverRule
+import at.bitfire.davdroid.R
 import at.bitfire.davdroid.db.AppDatabase
 import at.bitfire.davdroid.db.WebDavDocument
 import at.bitfire.davdroid.db.WebDavMount
@@ -14,8 +15,6 @@ import at.bitfire.davdroid.webdav.DavHttpClientBuilder
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.testing.HiltAndroidRule
 import io.kotest.assertions.nondeterministic.eventually
-import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeTrue
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
@@ -26,11 +25,9 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.Url
 import io.mockk.coEvery
 import io.mockk.mockk
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
-import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import javax.inject.Inject
@@ -44,6 +41,11 @@ abstract class WebDavOperationTest {
 
     @get:Rule
     val hiltRule = HiltAndroidRule(this)
+
+    @get:Rule
+    val contentObservers = ContentObserverRule(
+        InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.webdav_authority)
+    )
 
     @Inject
     @ApplicationContext
@@ -63,8 +65,6 @@ abstract class WebDavOperationTest {
 
     lateinit var root: WebDavDocument
 
-    private val observers = mutableListOf<ContentObserver>()
-
     @Before
     fun setUpWebDav() {
         hiltRule.inject()
@@ -76,11 +76,6 @@ abstract class WebDavOperationTest {
         }
     }
 
-    @After
-    fun unregisterObservers() {
-        observers.forEach { context.contentResolver.unregisterContentObserver(it) }
-    }
-
     fun mockHttpClientBuilder(): DavHttpClientBuilder = mockk {
         coEvery { build(any(), any()) } answers { HttpClient(mockEngine) }
     }
@@ -90,31 +85,6 @@ abstract class WebDavOperationTest {
             WebDavDocument(mountId = parent.mountId, parentId = parent.id, name = name, isDirectory = isDirectory, displayName = displayName)
         )
         return documentDao.get(id)!!
-    }
-
-    /**
-     * Observes [uri] (without descendants).
-     *
-     * @param uri URI to observe
-     * @return completed on the first change notification
-     */
-    fun observeChange(uri: Uri): CompletableDeferred<Unit> {
-        val changed = CompletableDeferred<Unit>()
-        val observer = object : ContentObserver(null) {
-            override fun onChange(selfChange: Boolean) {
-                changed.complete(Unit)
-            }
-        }
-        context.contentResolver.registerContentObserver(uri, false, observer)
-        observers += observer
-        return changed
-    }
-
-    /** Waits until the change notification of [observeChange] has arrived. */
-    suspend fun CompletableDeferred<Unit>.changeShouldComplete() {
-        awaitUntil {
-            withClue("change notification") { isCompleted.shouldBeTrue() }
-        }
     }
 
     /** Retries [assertion] until it passes, in real time (not the virtual time of runTest). */

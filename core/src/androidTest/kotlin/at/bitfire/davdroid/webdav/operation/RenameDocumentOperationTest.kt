@@ -198,11 +198,10 @@ class RenameDocumentOperationTest : WebDavOperationTest() {
     @Test
     fun testRename_notifiesDocumentUri() = runTest {
         val doc = insertDocument(root, "file.txt", false)
-        val changed = observeChange(documentUri(context, doc.id))
 
         operation(doc.id.toString(), "file2.txt")
 
-        changed.changeShouldComplete()
+        contentObservers.shouldHaveNotified(documentUri(context, doc.id))
     }
 
 

@@ -29,11 +29,10 @@ class DeleteDocumentOperationTest : WebDavOperationTest() {
     fun testDelete_removesDocumentAndNotifiesDocumentUri() = runTest {
         val doc = insertDocument(root, "file.txt", false)
         handler = { respond("", HttpStatusCode.NoContent) }
-        val changed = observeChange(documentUri(context, doc.id))
 
         operation(doc.id.toString())
 
-        changed.changeShouldComplete()
+        contentObservers.shouldHaveNotified(documentUri(context, doc.id))
         documentDao.get(doc.id).shouldBeNull()
     }
 
