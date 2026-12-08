@@ -5,8 +5,10 @@
 package at.bitfire.davdroid.webdav
 
 import android.os.ParcelFileDescriptor
+import at.bitfire.dav4jvm.HttpUtils
 import at.bitfire.dav4jvm.ktor.DavResource
 import at.bitfire.dav4jvm.ktor.exception.HttpException
+import at.bitfire.dav4jvm.property.webdav.GetETag
 import at.bitfire.davdroid.util.DavUtils
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -63,10 +65,11 @@ class StreamingFileDescriptor @AssistedInject constructor(
         val (readFd, writeFd) = ParcelFileDescriptor.createReliablePipe()
 
         var success = false
+        var serverState: DocumentState? = null
         externalScope.launch {
             try {
                 if (upload)
-                    uploadNow(readFd)
+                    serverState = uploadNow(readFd)
                 else
                     downloadNow(writeFd)
 
@@ -85,7 +88,7 @@ class StreamingFileDescriptor @AssistedInject constructor(
                 } catch (_: IOException) {}
 
                 client.close()
-                finishedCallback.onFinished(transferred, success)
+                finishedCallback.onFinished(transferred, serverState, success)
             }
         }
 
@@ -115,8 +118,10 @@ class StreamingFileDescriptor @AssistedInject constructor(
      * Uploads a WebDAV resource.
      *
      * @param readFd    source file descriptor (could for instance represent a local file)
+     * @return          server metadata of the uploaded document, or null if the server sent none
      */
-    private suspend fun uploadNow(readFd: ParcelFileDescriptor) {
+    private suspend fun uploadNow(readFd: ParcelFileDescriptor): DocumentState? {
+        var serverState: DocumentState? = null
         val body = ChannelWriterContent(
             body = {
                 if (!readFd.fileDescriptor.valid()) {
@@ -133,14 +138,20 @@ class StreamingFileDescriptor @AssistedInject constructor(
             },
             contentType = mimeType
         )
-        dav.put(body) { }
+        dav.put(body) { response ->
+            val lastModified = response.headers[HttpHeaders.LastModified]?.let { HttpUtils.parseDate(it) }
+                ?: response.headers[HttpHeaders.Date]?.let { HttpUtils.parseDate(it) }
+            val eTag = GetETag.fromHttpResponse(response)?.takeIf { !it.weak }?.eTag
+            serverState = if (eTag != null || lastModified != null) DocumentState(eTag, lastModified) else null
+        }
+        return serverState
     }
 
     private fun acceptHeaders() = headersOf(HttpHeaders.Accept, DavUtils.acceptAnything(preferred = mimeType))
 
 
     fun interface OnSuccessCallback {
-        suspend fun onFinished(transferred: Long, success: Boolean)
+        suspend fun onFinished(transferred: Long, serverState: DocumentState?, success: Boolean)
     }
 
 }

@@ -1,0 +1,204 @@
+/*
+ * Copyright © All Contributors. See LICENSE and AUTHORS in the root directory for details.
+ */
+
+package at.bitfire.davdroid.webdav.operation
+
+import android.os.ParcelFileDescriptor
+import assertk.assertThat
+import assertk.assertions.isBetween
+import assertk.assertions.isEqualTo
+import assertk.assertions.isNull
+import at.bitfire.dav4jvm.HttpUtils
+import at.bitfire.davdroid.db.WebDavDocument
+import dagger.hilt.android.testing.BindValue
+import dagger.hilt.android.testing.HiltAndroidTest
+import io.ktor.client.engine.mock.respond
+import io.ktor.client.engine.mock.toByteArray
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
+import kotlinx.coroutines.runBlocking
+import org.junit.Test
+import java.io.ByteArrayOutputStream
+import java.io.FileOutputStream
+import java.time.Instant
+import javax.inject.Inject
+
+@HiltAndroidTest
+class OpenDocumentOperationTest : WebDavOperationTest() {
+
+    @Inject
+    lateinit var operation: OpenDocumentOperation
+
+    @BindValue
+    @JvmField
+    val httpClientBuilder = mockHttpClientBuilder()
+
+    companion object {
+        private val serverLastModified = Instant.parse("2025-12-08T10:00:00Z")
+        private val serverDate = Instant.parse("2025-12-08T11:00:00Z")
+        private const val OLD_LAST_MODIFIED = 1000000L
+        private const val OLD_ETAG = "old-etag"
+        private const val CONTENT = "open document test data"
+    }
+
+
+    private suspend fun insertDocumentWithMetadata(): WebDavDocument {
+        val doc = insertDocument(root, "file.bin", isDirectory = false)
+        documentDao.update(doc.copy(lastModified = OLD_LAST_MODIFIED, eTag = OLD_ETAG, size = 1))
+        return documentDao.get(doc.id)!!
+    }
+
+    private fun openAndWrite(mode: String): ParcelFileDescriptor {
+        val fd = runBlocking { operation(documentId(), mode, null) }
+        FileOutputStream(fd.fileDescriptor).use { it.write(CONTENT.toByteArray()) }
+        fd.close()
+        return fd
+    }
+
+    private fun documentId(): String {
+        val doc = runBlocking {
+            documentDao.getByParentAndName(root.mountId, root.id, "file.bin")
+        }
+        return doc!!.id.toString()
+    }
+
+    private fun awaitMetadataUpdate(id: Long): WebDavDocument {
+        val end = System.nanoTime() + 5_000_000_000L
+        while (System.nanoTime() < end) {
+            val doc = runBlocking { documentDao.get(id) }
+            if (doc != null && doc.lastModified != OLD_LAST_MODIFIED)
+                return doc
+            Thread.sleep(50)
+        }
+        throw AssertionError("Document metadata was not updated within 5 s")
+    }
+
+    private fun awaitPutRequest() {
+        val end = System.nanoTime() + 5_000_000_000L
+        while (System.nanoTime() < end) {
+            if (mockEngine.requestHistory.any { it.method.value == "PUT" })
+                return
+            Thread.sleep(50)
+        }
+        throw AssertionError("PUT request was not sent within 5 s")
+    }
+
+
+    @Test
+    fun testOpenDocument_write_storesServerMetadata() {
+        val doc = runBlocking { insertDocumentWithMetadata() }
+        handler = { request ->
+            when (request.method.value) {
+                "HEAD" -> respond("", HttpStatusCode.OK)
+                "PUT" -> {
+                    request.body.toByteArray()
+                    respond("", HttpStatusCode.Created, headersOf(
+                        HttpHeaders.LastModified to listOf(HttpUtils.formatDate(serverLastModified)),
+                        HttpHeaders.ETag to listOf("\"new-etag\"")
+                    ))
+                }
+                else -> respond("", HttpStatusCode.NotFound)
+            }
+        }
+
+        openAndWrite("w")
+        val updated = awaitMetadataUpdate(doc.id)
+
+        assertThat(updated.size).isEqualTo(CONTENT.length.toLong())
+        assertThat(updated.lastModified).isEqualTo(serverLastModified.toEpochMilli())
+        assertThat(updated.eTag).isEqualTo("new-etag")
+    }
+
+    @Test
+    fun testOpenDocument_write_fallsBackToDateHeader() {
+        val doc = runBlocking { insertDocumentWithMetadata() }
+        handler = { request ->
+            when (request.method.value) {
+                "HEAD" -> respond("", HttpStatusCode.OK)
+                "PUT" -> {
+                    request.body.toByteArray()
+                    respond("", HttpStatusCode.Created, headersOf(
+                        HttpHeaders.Date to listOf(HttpUtils.formatDate(serverDate))
+                    ))
+                }
+                else -> respond("", HttpStatusCode.NotFound)
+            }
+        }
+
+        openAndWrite("w")
+        val updated = awaitMetadataUpdate(doc.id)
+
+        assertThat(updated.lastModified).isEqualTo(serverDate.toEpochMilli())
+        assertThat(updated.eTag).isNull()
+    }
+
+    @Test
+    fun testOpenDocument_write_noMetadata_fallsBackToLocalTimeAndClearsETag() {
+        val doc = runBlocking { insertDocumentWithMetadata() }
+        val start = System.currentTimeMillis()
+        handler = { request ->
+            when (request.method.value) {
+                "HEAD" -> respond("", HttpStatusCode.OK)
+                "PUT" -> {
+                    request.body.toByteArray()
+                    respond("", HttpStatusCode.Created)
+                }
+                else -> respond("", HttpStatusCode.NotFound)
+            }
+        }
+
+        openAndWrite("w")
+        val updated = awaitMetadataUpdate(doc.id)
+        val end = System.currentTimeMillis()
+
+        assertThat(updated.size).isEqualTo(CONTENT.length.toLong())
+        assertThat(updated.lastModified!!).isBetween(start - 1000, end + 1000)
+        assertThat(updated.eTag).isNull()
+    }
+
+    @Test
+    fun testOpenDocument_read_doesNotUpdateDocument() {
+        val doc = runBlocking { insertDocumentWithMetadata() }
+        handler = { request ->
+            when (request.method.value) {
+                "HEAD" -> respond("", HttpStatusCode.OK)
+                "GET" -> respond(CONTENT, HttpStatusCode.OK)
+                else -> respond("", HttpStatusCode.NotFound)
+            }
+        }
+
+        val fd = runBlocking { operation(doc.id.toString(), "r", null) }
+        ParcelFileDescriptor.AutoCloseInputStream(fd).use { input ->
+            assertThat(String(ByteArrayOutputStream().also { input.copyTo(it) }.toByteArray()))
+                .isEqualTo(CONTENT)
+        }
+
+        val unchanged = runBlocking { documentDao.get(doc.id)!! }
+        assertThat(unchanged).isEqualTo(doc)
+    }
+
+    @Test
+    fun testOpenDocument_failedUpload_doesNotUpdateDocument() {
+        val doc = runBlocking { insertDocumentWithMetadata() }
+        handler = { request ->
+            when (request.method.value) {
+                "HEAD" -> respond("", HttpStatusCode.OK)
+                "PUT" -> {
+                    request.body.toByteArray()
+                    respond("", HttpStatusCode.InternalServerError)
+                }
+                else -> respond("", HttpStatusCode.NotFound)
+            }
+        }
+
+        openAndWrite("w")
+        awaitPutRequest()
+        Thread.sleep(1000)
+
+        val unchanged = runBlocking { documentDao.get(doc.id)!! }
+        assertThat(unchanged).isEqualTo(doc)
+    }
+
+}

@@ -78,15 +78,20 @@ class OpenDocumentOperation @Inject constructor(
 
         } else {
             logger.fine("Creating StreamingFileDescriptor for $url")
-            val fd = streamingFileDescriptorFactory.create(client, url, contentType, accessScope) { transferred, success ->
+            val fd = streamingFileDescriptorFactory.create(client, url, contentType, accessScope) { transferred, serverState, success ->
                 // called when transfer is finished
                 if (!success)
                     return@create
 
-                val now = System.currentTimeMillis()
                 if (!readOnlyMode /* write access */) {
-                    // write access, update file size
-                    documentDao.update(doc.copy(size = transferred, lastModified = now))
+                    documentDao.update(
+                        doc.copy(
+                            size = transferred,
+                            // the previous ETag is stale after a write, so it can't be kept
+                            eTag = serverState?.eTag,
+                            lastModified = serverState?.lastModified?.toEpochMilli() ?: System.currentTimeMillis()
+                        )
+                    )
                 }
 
                 DocumentProviderUtils.notifyFolderChanged(context, doc.parentId)
