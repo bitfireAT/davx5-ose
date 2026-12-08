@@ -4,14 +4,11 @@
 
 package at.bitfire.davdroid.security
 
-import at.bitfire.davdroid.settings.Credentials
 import at.bitfire.davdroid.util.Base64ByteArraySerializer
-import at.bitfire.synctools.util.SensitiveString.Companion.toSensitiveString
 import kotlinx.serialization.Serializable
-import net.openid.appauth.AuthState
 
 @Serializable
-class EncryptedCredentials(
+data class EncryptedCredentials(
     val username: String? = null,
     @Serializable(Base64ByteArraySerializer::class)
     val password: ByteArray? = null,
@@ -19,27 +16,25 @@ class EncryptedCredentials(
     @Serializable(Base64ByteArraySerializer::class)
     val authState: ByteArray? = null
 ) {
-    fun decrypt(cipher: CredentialCipher): Credentials {
-        val decryptedPassword = password?.let(cipher::decryptSecret)
-            ?.toSensitiveString()
-        val decryptedAuthState = authState?.let(cipher::decryptSecret)
-            ?.let { AuthState.jsonDeserialize(it) }
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (javaClass != other?.javaClass) return false
 
-        return Credentials(username, decryptedPassword, certificateAlias, decryptedAuthState)
+        other as EncryptedCredentials
+
+        if (username != other.username) return false
+        if (!password.contentEquals(other.password)) return false
+        if (certificateAlias != other.certificateAlias) return false
+        if (!authState.contentEquals(other.authState)) return false
+
+        return true
     }
 
-    companion object {
-        fun fromCredentials(credentials: Credentials, cipher: CredentialCipher): EncryptedCredentials {
-            val encryptedPassword = credentials.password
-                ?.asString()
-                ?.let(cipher::encryptSecret)
-            val encryptedAuthState = credentials.authState
-                ?.jsonSerializeString()
-                ?.let(cipher::encryptSecret)
-
-            return with(credentials) {
-                EncryptedCredentials(username, encryptedPassword, certificateAlias, encryptedAuthState)
-            }
-        }
+    override fun hashCode(): Int {
+        var result = username.hashCode()
+        result = 31 * result + (password?.contentHashCode() ?: 0)
+        result = 31 * result + certificateAlias.hashCode()
+        result = 31 * result + (authState?.contentHashCode() ?: 0)
+        return result
     }
 }

@@ -12,6 +12,7 @@ import androidx.security.crypto.MasterKey
 import androidx.sqlite.db.SupportSQLiteDatabase
 import at.bitfire.davdroid.security.CredentialCipher
 import at.bitfire.davdroid.security.EncryptedCredentials
+import at.bitfire.davdroid.security.encrypt
 import at.bitfire.davdroid.settings.Credentials
 import at.bitfire.synctools.util.SensitiveString.Companion.toSensitiveString
 import dagger.Binds
