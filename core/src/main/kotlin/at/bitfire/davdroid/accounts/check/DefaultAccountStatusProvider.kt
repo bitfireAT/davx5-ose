@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.combine
 import javax.inject.Inject
 
 class DefaultAccountStatusProvider @Inject internal constructor(
+    private val accountStatusMapper: AccountStatusMapper,
     private val androidAccountManager: AndroidAccountManager,
     private val dbAccountRepository: DbAccountRepository,
 ) : AccountStatusProvider {
@@ -23,11 +24,7 @@ class DefaultAccountStatusProvider @Inject internal constructor(
         ) { androidAccounts, _ ->
             androidAccounts.associate { androidAccountInfo ->
                 val account = androidAccountInfo.account
-                val status = when {
-                    androidAccountInfo.isLegacy -> AccountStatus.Legacy
-                    androidAccountManager.isOrphaned(account) -> AccountStatus.Orphaned
-                    else -> AccountStatus.Linked
-                }
+                val status = accountStatusMapper.mapToAccountStatus(androidAccountInfo)
 
                 account to status
             }

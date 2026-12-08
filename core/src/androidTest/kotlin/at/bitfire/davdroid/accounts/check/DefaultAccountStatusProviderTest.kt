@@ -64,6 +64,7 @@ class DefaultAccountStatusProviderTest {
         )
 
         accountStatusProvider = DefaultAccountStatusProvider(
+            accountStatusMapper = AccountStatusMapper(androidAccountManager),
             androidAccountManager = androidAccountManager,
             dbAccountRepository = dbAccountRepository,
         )
