@@ -216,6 +216,7 @@ dependencies {
     testImplementation(libs.bitfire.dav4jvm)
     testImplementation(libs.conscrypt.openjdk.uber)
     testImplementation(libs.junit)
+    testImplementation(libs.kotest.assertions.core)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.ktor.client.mock)
     testImplementation(libs.mockk)
