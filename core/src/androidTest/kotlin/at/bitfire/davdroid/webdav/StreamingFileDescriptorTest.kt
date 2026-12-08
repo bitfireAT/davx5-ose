@@ -9,6 +9,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import at.bitfire.dav4jvm.HttpUtils
 import assertk.assertThat
 import assertk.assertions.isEqualTo
+import assertk.assertions.isFalse
 import assertk.assertions.isNull
 import assertk.assertions.isTrue
 import io.ktor.client.HttpClient
@@ -149,6 +150,19 @@ class StreamingFileDescriptorTest {
         val args = uploadAndAwait(engine, CONTENT.toByteArray(), results)
 
         assertThat(args.serverState).isEqualTo(DocumentState(null, lastModified))
+    }
+
+    @Test
+    fun testUpload_httpError_reportsFailure() = runTest {
+        val results = Channel<OnFinishedArgs>(Channel.UNLIMITED)
+        val engine = MockEngine {
+            respond("", HttpStatusCode.InternalServerError)
+        }
+
+        val args = uploadAndAwait(engine, CONTENT.toByteArray(), results)
+
+        assertThat(args.success).isFalse()
+        assertThat(args.serverState).isNull()
     }
 
     @Test

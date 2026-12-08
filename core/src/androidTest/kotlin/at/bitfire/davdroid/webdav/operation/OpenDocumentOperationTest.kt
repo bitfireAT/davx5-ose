@@ -72,14 +72,14 @@ class OpenDocumentOperationTest : WebDavOperationTest() {
         throw AssertionError("Document metadata was not updated within 5 s")
     }
 
-    private suspend fun awaitPutRequest() {
+    /** Polls until the transfer has finished; StreamingFileDescriptor closes the descriptor in its finally block. */
+    private suspend fun awaitFdClosed(fd: ParcelFileDescriptor) {
         val end = System.nanoTime() + 5_000_000_000L
-        while (System.nanoTime() < end) {
-            if (mockEngine.requestHistory.any { it.method.value == "PUT" })
-                return
+        while (fd.fileDescriptor.valid()) {
+            if (System.nanoTime() > end)
+                throw AssertionError("Descriptor was not closed within 5 s")
             withContext(Dispatchers.IO) { delay(50) }
         }
-        throw AssertionError("PUT request was not sent within 5 s")
     }
 
 
@@ -183,17 +183,13 @@ class OpenDocumentOperationTest : WebDavOperationTest() {
         handler = { request ->
             when (request.method.value) {
                 "HEAD" -> respond("", HttpStatusCode.OK)
-                "PUT" -> {
-                    request.body.toByteArray()
-                    respond("", HttpStatusCode.InternalServerError)
-                }
+                "PUT" -> respond("", HttpStatusCode.InternalServerError)
                 else -> respond("", HttpStatusCode.NotFound)
             }
         }
 
-        openAndWrite("w")
-        awaitPutRequest()
-        withContext(Dispatchers.IO) { delay(1000) }
+        val fd = operation(doc.id.toString(), "w", null)
+        awaitFdClosed(fd)
 
         assertThat(documentDao.get(doc.id)!!).isEqualTo(doc)
     }
