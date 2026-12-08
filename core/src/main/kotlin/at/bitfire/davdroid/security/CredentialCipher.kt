@@ -38,11 +38,7 @@ class CredentialCipher(@ApplicationContext context: Context) {
      */
     fun encryptSecret(plainSecret: String): ByteArray {
         val plaintextBytes = plainSecret.toByteArray(StandardCharsets.UTF_8)
-        return try {
-            aead.encrypt(plaintextBytes, null)
-        } finally {
-            plaintextBytes.fill(0)
-        }
+        return aead.encrypt(plaintextBytes, null)
     }
 
     /**
@@ -50,11 +46,7 @@ class CredentialCipher(@ApplicationContext context: Context) {
      */
     fun decryptSecret(ciphertext: ByteArray): String {
         val decryptedBytes = aead.decrypt(ciphertext, null)
-        return try {
-            String(decryptedBytes, StandardCharsets.UTF_8)
-        } finally {
-            decryptedBytes.fill(0)
-        }
+        return String(decryptedBytes, StandardCharsets.UTF_8)
     }
 
     companion object {
