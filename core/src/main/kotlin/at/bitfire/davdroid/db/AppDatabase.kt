@@ -55,8 +55,8 @@ import javax.inject.Singleton
     SyncStats::class,
     WebDavDocument::class,
     WebDavMount::class
-], exportSchema = true, version = 22, autoMigrations = [
-    AutoMigration(from = 21, to = 22, spec = AutoMigration22::class),   // webdav_mount: add credentials
+], exportSchema = true, version = 23, autoMigrations = [
+    AutoMigration(from = 22, to = 23, spec = AutoMigration23::class),   // webdav_mount: add credentials
     AutoMigration(from = 20, to = 21),      // service: add accountId
     AutoMigration(from = 19, to = 20),      // add account, account_setting
     AutoMigration(from = 18, to = 19),      // collection: add pushRegisteredEndpoint

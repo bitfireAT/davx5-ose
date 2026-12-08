@@ -28,6 +28,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
 import org.junit.runners.Parameterized.Parameters
+import kotlin.uuid.Uuid
 
 /**
  * Tests all [AccountSettingsStore] implementations.
@@ -64,7 +65,8 @@ class AccountSettingsStoreTest(private val parameters: TestParameters) {
             return TestParameters(
                 name = "DbAccountSettingsStore",
                 storeFactory = {
-                    val id = appDatabase.dbAccountDao().insertBlocking(DbAccount(name = "test"))
+                    val dbAccount = DbAccount(name = "test", systemAccountId = "irrelevant")
+                    val id = appDatabase.dbAccountDao().insertBlocking(dbAccount)
                     accountId = DbAccountId(id)
 
                     DbAccountSettingsStore(accountId, appDatabase)

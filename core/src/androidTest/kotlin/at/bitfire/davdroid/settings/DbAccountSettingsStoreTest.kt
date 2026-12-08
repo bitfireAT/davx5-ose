@@ -44,7 +44,7 @@ class DbAccountSettingsStoreTest {
         dao = db.accountSettingDao()
         accountDao = db.dbAccountDao()
 
-        dbAccountId = DbAccount(name = "test").let {
+        dbAccountId = DbAccount(name = "test", systemAccountId = "irrelevant").let {
             // insert returns the id of the inserted account, which is what we want
             db.dbAccountDao().insertBlocking(it)
         }

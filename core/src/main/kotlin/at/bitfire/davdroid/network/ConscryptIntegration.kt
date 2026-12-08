@@ -7,7 +7,6 @@ package at.bitfire.davdroid.network
 import androidx.annotation.VisibleForTesting
 import org.conscrypt.Conscrypt
 import java.security.Security
-import java.util.logging.Level
 import java.util.logging.Logger
 import javax.net.ssl.SSLContext
 
@@ -34,14 +33,11 @@ class ConscryptIntegration {
 
                 val version = Conscrypt.version()
                 logger.info("Using Conscrypt/${version.major()}.${version.minor()}.${version.patch()} for TLS")
+                logger.info("Conscrypt PQC-enabled = ${org.conscrypt.Platform.isPqcDefaultEnabled()}")
 
                 val engine = SSLContext.getDefault().createSSLEngine()
-                logger.log(
-                    Level.INFO, "Enabled protocols: {0} with ciphers: {1}", arrayOf(
-                        engine.enabledProtocols.joinToString(", "),
-                        engine.enabledCipherSuites.joinToString(", ")
-                    )
-                )
+                logger.info("Enabled protocols: ${engine.enabledProtocols.joinToString(", ")}")
+                logger.info("Enabled ciphers: ${engine.enabledCipherSuites.joinToString(", ")}")
             }
 
             initialized = true
