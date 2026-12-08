@@ -4,6 +4,7 @@
 
 package at.bitfire.davdroid.webdav.operation
 
+import at.bitfire.davdroid.webdav.DocumentProviderUtils.documentUri
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidTest
 import io.kotest.matchers.nulls.shouldBeNull
@@ -28,7 +29,7 @@ class DeleteDocumentOperationTest : WebDavOperationTest() {
     fun testDelete_removesDocumentAndNotifiesDocumentUri() = runTest {
         val doc = insertDocument(root, "file.txt", false)
         handler = { respond("", HttpStatusCode.NoContent) }
-        val changed = observeChange(documentUri(doc))
+        val changed = observeChange(documentUri(context, doc.id))
 
         operation(doc.id.toString())
 

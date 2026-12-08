@@ -5,6 +5,7 @@
 package at.bitfire.davdroid.webdav.operation
 
 import at.bitfire.dav4jvm.ktor.exception.NotFoundException
+import at.bitfire.davdroid.webdav.DocumentProviderUtils.documentUri
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidTest
 import io.kotest.assertions.assertSoftly
@@ -197,7 +198,7 @@ class RenameDocumentOperationTest : WebDavOperationTest() {
     @Test
     fun testRename_notifiesDocumentUri() = runTest {
         val doc = insertDocument(root, "file.txt", false)
-        val changed = observeChange(documentUri(doc))
+        val changed = observeChange(documentUri(context, doc.id))
 
         operation(doc.id.toString(), "file2.txt")
 

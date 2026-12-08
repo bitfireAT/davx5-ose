@@ -7,8 +7,6 @@ package at.bitfire.davdroid.webdav.operation
 import android.content.Context
 import android.database.ContentObserver
 import android.net.Uri
-import android.provider.DocumentsContract
-import at.bitfire.davdroid.R
 import at.bitfire.davdroid.db.AppDatabase
 import at.bitfire.davdroid.db.WebDavDocument
 import at.bitfire.davdroid.db.WebDavMount
@@ -94,9 +92,6 @@ abstract class WebDavOperationTest {
         return documentDao.get(id)!!
     }
 
-    fun documentUri(doc: WebDavDocument): Uri =
-        DocumentsContract.buildDocumentUri(context.getString(R.string.webdav_authority), doc.id.toString())
-
     /**
      * Observes [uri] (without descendants).
      *
@@ -116,11 +111,12 @@ abstract class WebDavOperationTest {
     }
 
     /** Waits in real time (not the virtual time of runTest) until the notification has arrived. */
-    suspend fun CompletableDeferred<Unit>.shouldComplete() =
+    suspend fun CompletableDeferred<Unit>.shouldComplete() {
         withContext(Dispatchers.IO) {
             eventually(5.seconds) {
                 withClue("change notification") { isCompleted.shouldBeTrue() }
             }
         }
+    }
 
 }

@@ -47,9 +47,7 @@ class MoveDocumentOperation @Inject constructor(
 
                 documentDao.update(doc.copy(parentId = dstParent.id))
 
-                DocumentProviderUtils.notifyFolderChanged(context, sourceParentDocumentId)
-                DocumentProviderUtils.notifyFolderChanged(context, targetParentDocumentId)
-                DocumentProviderUtils.notifyDocumentChanged(context, doc.id)
+                DocumentProviderUtils.notifyChanged(context, documentIds = listOf(doc.id), childrenOfIds = listOf(doc.parentId, dstParent.id))
             }
 
         return doc.id.toString()

@@ -7,6 +7,7 @@ package at.bitfire.davdroid.webdav.operation
 import android.os.ParcelFileDescriptor
 import at.bitfire.dav4jvm.HttpUtils
 import at.bitfire.davdroid.db.WebDavDocument
+import at.bitfire.davdroid.webdav.DocumentProviderUtils.documentUri
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidTest
 import io.kotest.assertions.assertSoftly
@@ -102,7 +103,7 @@ class OpenDocumentOperationTest : WebDavOperationTest() {
     fun testOpenDocument_write_notifiesDocumentUri() = runTest {
         val doc = insertDocumentWithMetadata()
         respondToPut()
-        val changed = observeChange(documentUri(doc))
+        val changed = observeChange(documentUri(context, doc.id))
 
         openAndWrite(doc.id)
 

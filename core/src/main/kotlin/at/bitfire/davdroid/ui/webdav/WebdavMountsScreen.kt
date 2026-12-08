@@ -357,7 +357,7 @@ fun WebdavMountsItem(
                                 addCategory(Intent.CATEGORY_OPENABLE)
                                 type = "*/*"
                             }
-                            val uri = DocumentProviderUtils.buildRootUri(context, info.mount.id.toString())
+                            val uri = DocumentProviderUtils.rootUri(context, info.mount.id.toString())
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                                 intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, uri)
                             }

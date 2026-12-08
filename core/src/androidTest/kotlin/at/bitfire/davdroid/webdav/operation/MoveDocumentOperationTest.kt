@@ -4,8 +4,8 @@
 
 package at.bitfire.davdroid.webdav.operation
 
-import android.provider.DocumentsContract.buildChildDocumentsUri
-import at.bitfire.davdroid.R
+import at.bitfire.davdroid.webdav.DocumentProviderUtils.childrenUri
+import at.bitfire.davdroid.webdav.DocumentProviderUtils.documentUri
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidTest
 import io.kotest.assertions.assertSoftly
@@ -74,10 +74,9 @@ class MoveDocumentOperationTest : WebDavOperationTest() {
     fun testMove_notifiesDocumentAndBothFolders() = runTest {
         val dst = insertDocument(root, "dst", true)
         val doc = insertDocument(root, "file.txt", false)
-        val authority = context.getString(R.string.webdav_authority)
-        val docChanged = observeChange(documentUri(doc))
-        val srcChanged = observeChange(buildChildDocumentsUri(authority, root.id.toString()))
-        val dstChanged = observeChange(buildChildDocumentsUri(authority, dst.id.toString()))
+        val docChanged = observeChange(documentUri(context, doc.id))
+        val srcChanged = observeChange(childrenUri(context, root.id))
+        val dstChanged = observeChange(childrenUri(context, dst.id))
 
         operation(doc.id.toString(), root.id.toString(), dst.id.toString())
 

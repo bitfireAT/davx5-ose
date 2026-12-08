@@ -99,10 +99,13 @@ class OpenDocumentOperation @Inject constructor(
                                 ?: System.currentTimeMillis()
                         )
                     )
-                    DocumentProviderUtils.notifyDocumentChanged(context, doc.id)
                 }
 
-                DocumentProviderUtils.notifyFolderChanged(context, doc.parentId)
+                DocumentProviderUtils.notifyChanged(
+                    context,
+                    documentIds = if (readOnlyMode) emptyList() else listOf(doc.id),
+                    childrenOfIds = listOf(doc.parentId)
+                )
             }
 
             if (readOnlyMode)

@@ -48,8 +48,7 @@ class RenameDocumentOperation @Inject constructor(
                 }
             }
 
-        DocumentProviderUtils.notifyFolderChanged(context, doc.parentId)
-        DocumentProviderUtils.notifyDocumentChanged(context, doc.id)
+        DocumentProviderUtils.notifyChanged(context, documentIds = listOf(doc.id), childrenOfIds = listOf(doc.parentId))
 
         // document ID is unchanged; returning it would make the framework revoke its URI permissions
         return null

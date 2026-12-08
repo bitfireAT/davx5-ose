@@ -5,6 +5,8 @@
 package at.bitfire.davdroid.webdav
 
 import android.content.Context
+import android.net.Uri
+import android.os.Build
 import android.provider.DocumentsContract.buildChildDocumentsUri
 import android.provider.DocumentsContract.buildDocumentUri
 import android.provider.DocumentsContract.buildRootUri
@@ -34,43 +36,54 @@ object DocumentProviderUtils {
             return safeName
     }
 
-    internal fun notifyFolderChanged(context: Context, parentDocumentId: Long?) {
-        if (parentDocumentId != null) {
-            val uri = buildChildDocumentsUri(
-                context.getString(R.string.webdav_authority),
-                parentDocumentId.toString()
-            )
-            logger.fine("Notifying observers of $uri")
-            context.contentResolver.notifyChange(uri, null)
+    /**
+     * URI of a document of our document provider.
+     *
+     * @param context context to get the authority from
+     * @param documentId ID of the document
+     * @return document URI
+     */
+    internal fun documentUri(context: Context, documentId: Long): Uri =
+        buildDocumentUri(context.getString(R.string.webdav_authority), documentId.toString())
+
+    /**
+     * URI of the children listing of a folder of our document provider.
+     *
+     * @param context context to get the authority from
+     * @param parentDocumentId ID of the folder
+     * @return children URI
+     */
+    internal fun childrenUri(context: Context, parentDocumentId: Long): Uri =
+        buildChildDocumentsUri(context.getString(R.string.webdav_authority), parentDocumentId.toString())
+
+    /**
+     * Notifies observers of changed documents and folder listings.
+     *
+     * @param context context to get the content resolver from
+     * @param documentIds IDs of changed documents
+     * @param childrenOfIds IDs of folders whose listings changed (`null` is ignored, e.g. the parent of a root)
+     */
+    internal fun notifyChanged(
+        context: Context,
+        documentIds: Collection<Long> = emptyList(),
+        childrenOfIds: Collection<Long?> = emptyList()
+    ) {
+        val uris = documentIds.map { documentUri(context, it) } +
+                childrenOfIds.filterNotNull().map { childrenUri(context, it) }
+        logger.fine("Notifying observers of $uris")
+
+        val resolver = context.contentResolver
+        when {
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.R ->
+                resolver.notifyChange(uris, null, 0)
+            else ->
+                for (uri in uris)
+                    resolver.notifyChange(uri, null)
         }
     }
 
-    internal fun notifyFolderChanged(context: Context, parentDocumentId: String) {
-        val uri = buildChildDocumentsUri(
-            context.getString(R.string.webdav_authority),
-            parentDocumentId
-        )
-        logger.fine("Notifying observers of $uri")
-        context.contentResolver.notifyChange(uri, null)
-    }
-
-    /**
-     * Notifies observers of a document that it has changed.
-     *
-     * @param context context to get the content resolver from
-     * @param documentId ID of the changed document
-     */
-    internal fun notifyDocumentChanged(context: Context, documentId: Long) {
-        val uri = buildDocumentUri(
-            context.getString(R.string.webdav_authority),
-            documentId.toString()
-        )
-        logger.fine("Notifying observers of $uri")
-        context.contentResolver.notifyChange(uri, null)
-    }
-
-    /** Builds the URI of the root document of [rootId] of our document provider. */
-    internal fun buildRootUri(context: Context, rootId: String) =
+    /** URI of the root document of [rootId] of our document provider. */
+    internal fun rootUri(context: Context, rootId: String) =
         buildRootUri(context.getString(R.string.webdav_authority), rootId)
 
     internal fun notifyMountsChanged(context: Context) {

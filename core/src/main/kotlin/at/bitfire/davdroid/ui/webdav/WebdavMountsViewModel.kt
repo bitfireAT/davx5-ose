@@ -55,7 +55,7 @@ class WebdavMountsViewModel @Inject constructor(
 
     private fun browseFilesIntent(rootId: String) = Intent(Intent.ACTION_VIEW).apply {
         setDataAndType(
-            DocumentProviderUtils.buildRootUri(context, rootId),
+            DocumentProviderUtils.rootUri(context, rootId),
             DocumentsContract.Root.MIME_TYPE_ITEM
         )
     }
