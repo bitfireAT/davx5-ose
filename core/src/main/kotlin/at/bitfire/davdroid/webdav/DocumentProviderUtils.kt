@@ -6,6 +6,7 @@ package at.bitfire.davdroid.webdav
 
 import android.content.Context
 import android.provider.DocumentsContract.buildChildDocumentsUri
+import android.provider.DocumentsContract.buildDocumentUri
 import android.provider.DocumentsContract.buildRootUri
 import android.provider.DocumentsContract.buildRootsUri
 import android.webkit.MimeTypeMap
@@ -48,6 +49,21 @@ object DocumentProviderUtils {
         val uri = buildChildDocumentsUri(
             context.getString(R.string.webdav_authority),
             parentDocumentId
+        )
+        logger.fine("Notifying observers of $uri")
+        context.contentResolver.notifyChange(uri, null)
+    }
+
+    /**
+     * Notifies observers of a document that it has changed.
+     *
+     * @param context context to get the content resolver from
+     * @param documentId ID of the changed document
+     */
+    internal fun notifyDocumentChanged(context: Context, documentId: Long) {
+        val uri = buildDocumentUri(
+            context.getString(R.string.webdav_authority),
+            documentId.toString()
         )
         logger.fine("Notifying observers of $uri")
         context.contentResolver.notifyChange(uri, null)

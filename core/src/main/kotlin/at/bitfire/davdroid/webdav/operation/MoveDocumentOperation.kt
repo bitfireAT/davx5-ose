@@ -49,6 +49,7 @@ class MoveDocumentOperation @Inject constructor(
 
                 DocumentProviderUtils.notifyFolderChanged(context, sourceParentDocumentId)
                 DocumentProviderUtils.notifyFolderChanged(context, targetParentDocumentId)
+                DocumentProviderUtils.notifyDocumentChanged(context, doc.id)
             }
 
         return doc.id.toString()

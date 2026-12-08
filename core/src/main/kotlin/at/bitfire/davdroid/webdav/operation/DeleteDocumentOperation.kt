@@ -37,6 +37,7 @@ class DeleteDocumentOperation @Inject constructor(
         documentDao.delete(doc)
 
         DocumentProviderUtils.notifyFolderChanged(context, doc.parentId)
+        DocumentProviderUtils.notifyDocumentChanged(context, doc.id)
     }
 
 }

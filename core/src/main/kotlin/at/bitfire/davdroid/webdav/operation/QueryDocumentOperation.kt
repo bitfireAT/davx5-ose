@@ -4,16 +4,21 @@
 
 package at.bitfire.davdroid.webdav.operation
 
+import android.content.Context
 import android.database.Cursor
 import android.provider.DocumentsContract.Document
+import android.provider.DocumentsContract.buildDocumentUri
+import at.bitfire.davdroid.R
 import at.bitfire.davdroid.db.AppDatabase
 import at.bitfire.davdroid.webdav.DocumentsCursor
+import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.FileNotFoundException
 import java.util.logging.Level
 import java.util.logging.Logger
 import javax.inject.Inject
 
 class QueryDocumentOperation @Inject constructor(
+    @ApplicationContext private val context: Context,
     db: AppDatabase,
     private val logger: Logger
 ) {
@@ -48,6 +53,9 @@ class QueryDocumentOperation @Inject constructor(
             }
 
             addRow(bundle)
+
+            // allow clients to observe changes of this document
+            setNotificationUri(context.contentResolver, buildDocumentUri(context.getString(R.string.webdav_authority), documentId))
         }
     }
 

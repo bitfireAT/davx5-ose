@@ -99,6 +99,17 @@ class OpenDocumentOperationTest : WebDavOperationTest() {
     }
 
     @Test
+    fun testOpenDocument_write_notifiesDocumentUri() = runTest {
+        val doc = insertDocumentWithMetadata()
+        respondToPut()
+        val changed = observeChange(documentUri(doc))
+
+        openAndWrite(doc.id)
+
+        changed.shouldComplete()
+    }
+
+    @Test
     fun testOpenDocument_read_doesNotUpdateDocument() = runTest {
         val doc = insertDocumentWithMetadata()
         handler = { request ->

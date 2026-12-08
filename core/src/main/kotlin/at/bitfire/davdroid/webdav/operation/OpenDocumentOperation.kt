@@ -99,6 +99,7 @@ class OpenDocumentOperation @Inject constructor(
                                 ?: System.currentTimeMillis()
                         )
                     )
+                    DocumentProviderUtils.notifyDocumentChanged(context, doc.id)
                 }
 
                 DocumentProviderUtils.notifyFolderChanged(context, doc.parentId)
