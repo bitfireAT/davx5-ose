@@ -38,7 +38,7 @@ import javax.inject.Inject
  * so that the user is asked to log in again).
  */
 @ProvidedAutoMigrationSpec
-class AutoMigration22 @Inject constructor(
+class AutoMigration23 @Inject constructor(
     @ApplicationContext private val context: Context,
     private val logger: Logger,
     private val cipher: CredentialCipher
@@ -103,7 +103,7 @@ class AutoMigration22 @Inject constructor(
     abstract class AutoMigrationModule {
         @Binds
         @IntoSet
-        abstract fun provide(impl: AutoMigration22): AutoMigrationSpec
+        abstract fun provide(impl: AutoMigration23): AutoMigrationSpec
     }
 
 }

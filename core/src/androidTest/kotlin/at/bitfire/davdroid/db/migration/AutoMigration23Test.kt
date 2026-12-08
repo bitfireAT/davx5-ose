@@ -29,7 +29,7 @@ import java.io.File
 import javax.inject.Inject
 
 @HiltAndroidTest
-class AutoMigration22Test {
+class AutoMigration23Test {
 
     @get:Rule
     val hiltRule = HiltAndroidRule(this)
@@ -41,7 +41,7 @@ class AutoMigration22Test {
     lateinit var db: AppDatabase
 
     @Inject
-    lateinit var migration: AutoMigration22
+    lateinit var migration: AutoMigration23
 
     @Inject
     lateinit var cipher: CredentialCipher

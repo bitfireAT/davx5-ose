@@ -15,7 +15,7 @@ import at.bitfire.davdroid.db.DbAccount
 import at.bitfire.davdroid.db.migration.AutoMigration12
 import at.bitfire.davdroid.db.migration.AutoMigration16
 import at.bitfire.davdroid.db.migration.AutoMigration18
-import at.bitfire.davdroid.db.migration.AutoMigration22
+import at.bitfire.davdroid.db.migration.AutoMigration23
 import at.bitfire.davdroid.sync.account.TestAccount
 import at.bitfire.synctools.util.SensitiveString.Companion.toSensitiveString
 import io.mockk.mockk
@@ -28,7 +28,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
 import org.junit.runners.Parameterized.Parameters
-import kotlin.uuid.Uuid
 
 /**
  * Tests all [AccountSettingsStore] implementations.
@@ -57,7 +56,7 @@ class AccountSettingsStoreTest(private val parameters: TestParameters) {
                 .addAutoMigrationSpec(mockk<AutoMigration12>())
                 .addAutoMigrationSpec(mockk<AutoMigration16>())
                 .addAutoMigrationSpec(mockk<AutoMigration18>())
-                .addAutoMigrationSpec(mockk<AutoMigration22>())
+                .addAutoMigrationSpec(mockk<AutoMigration23>())
                 .fallbackToDestructiveMigration(dropAllTables = true)
                 .build()
             lateinit var accountId: DbAccountId
