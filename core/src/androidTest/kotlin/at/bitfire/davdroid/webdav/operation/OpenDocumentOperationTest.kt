@@ -5,20 +5,23 @@
 package at.bitfire.davdroid.webdav.operation
 
 import android.os.ParcelFileDescriptor
+import at.bitfire.dav4jvm.HttpUtils
+import at.bitfire.davdroid.db.WebDavDocument
 import assertk.assertThat
 import assertk.assertions.isBetween
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNull
-import at.bitfire.dav4jvm.HttpUtils
-import at.bitfire.davdroid.db.WebDavDocument
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidTest
-import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteArray
+import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import org.junit.Test
 import java.io.ByteArrayOutputStream
 import java.io.FileOutputStream
@@ -50,45 +53,39 @@ class OpenDocumentOperationTest : WebDavOperationTest() {
         return documentDao.get(doc.id)!!
     }
 
-    private fun openAndWrite(mode: String): ParcelFileDescriptor {
-        val fd = runBlocking { operation(documentId(), mode, null) }
+    private suspend fun openAndWrite(mode: String) {
+        val doc = documentDao.getByParentAndName(root.mountId, root.id, "file.bin")!!
+        val fd = operation(doc.id.toString(), mode, null)
         FileOutputStream(fd.fileDescriptor).use { it.write(CONTENT.toByteArray()) }
         fd.close()
-        return fd
     }
 
-    private fun documentId(): String {
-        val doc = runBlocking {
-            documentDao.getByParentAndName(root.mountId, root.id, "file.bin")
-        }
-        return doc!!.id.toString()
-    }
-
-    private fun awaitMetadataUpdate(id: Long): WebDavDocument {
+    private suspend fun awaitMetadataUpdate(id: Long): WebDavDocument {
         val end = System.nanoTime() + 5_000_000_000L
         while (System.nanoTime() < end) {
-            val doc = runBlocking { documentDao.get(id) }
-            if (doc != null && doc.lastModified != OLD_LAST_MODIFIED)
-                return doc
-            Thread.sleep(50)
+            documentDao.get(id)?.let { doc ->
+                if (doc.lastModified != OLD_LAST_MODIFIED)
+                    return doc
+            }
+            withContext(Dispatchers.IO) { delay(50) }
         }
         throw AssertionError("Document metadata was not updated within 5 s")
     }
 
-    private fun awaitPutRequest() {
+    private suspend fun awaitPutRequest() {
         val end = System.nanoTime() + 5_000_000_000L
         while (System.nanoTime() < end) {
             if (mockEngine.requestHistory.any { it.method.value == "PUT" })
                 return
-            Thread.sleep(50)
+            withContext(Dispatchers.IO) { delay(50) }
         }
         throw AssertionError("PUT request was not sent within 5 s")
     }
 
 
     @Test
-    fun testOpenDocument_write_storesServerMetadata() {
-        val doc = runBlocking { insertDocumentWithMetadata() }
+    fun testOpenDocument_write_storesServerMetadata() = runTest {
+        val doc = insertDocumentWithMetadata()
         handler = { request ->
             when (request.method.value) {
                 "HEAD" -> respond("", HttpStatusCode.OK)
@@ -112,8 +109,8 @@ class OpenDocumentOperationTest : WebDavOperationTest() {
     }
 
     @Test
-    fun testOpenDocument_write_fallsBackToDateHeader() {
-        val doc = runBlocking { insertDocumentWithMetadata() }
+    fun testOpenDocument_write_fallsBackToDateHeader() = runTest {
+        val doc = insertDocumentWithMetadata()
         handler = { request ->
             when (request.method.value) {
                 "HEAD" -> respond("", HttpStatusCode.OK)
@@ -135,8 +132,8 @@ class OpenDocumentOperationTest : WebDavOperationTest() {
     }
 
     @Test
-    fun testOpenDocument_write_noMetadata_fallsBackToLocalTimeAndClearsETag() {
-        val doc = runBlocking { insertDocumentWithMetadata() }
+    fun testOpenDocument_write_noMetadata_fallsBackToLocalTimeAndClearsETag() = runTest {
+        val doc = insertDocumentWithMetadata()
         val start = System.currentTimeMillis()
         handler = { request ->
             when (request.method.value) {
@@ -159,8 +156,8 @@ class OpenDocumentOperationTest : WebDavOperationTest() {
     }
 
     @Test
-    fun testOpenDocument_read_doesNotUpdateDocument() {
-        val doc = runBlocking { insertDocumentWithMetadata() }
+    fun testOpenDocument_read_doesNotUpdateDocument() = runTest {
+        val doc = insertDocumentWithMetadata()
         handler = { request ->
             when (request.method.value) {
                 "HEAD" -> respond("", HttpStatusCode.OK)
@@ -169,19 +166,20 @@ class OpenDocumentOperationTest : WebDavOperationTest() {
             }
         }
 
-        val fd = runBlocking { operation(doc.id.toString(), "r", null) }
-        ParcelFileDescriptor.AutoCloseInputStream(fd).use { input ->
-            assertThat(String(ByteArrayOutputStream().also { input.copyTo(it) }.toByteArray()))
-                .isEqualTo(CONTENT)
+        val fd = operation(doc.id.toString(), "r", null)
+        val downloaded = ParcelFileDescriptor.AutoCloseInputStream(fd).use { input ->
+            val buf = ByteArrayOutputStream()
+            input.copyTo(buf)
+            buf.toByteArray()
         }
 
-        val unchanged = runBlocking { documentDao.get(doc.id)!! }
-        assertThat(unchanged).isEqualTo(doc)
+        assertThat(String(downloaded)).isEqualTo(CONTENT)
+        assertThat(documentDao.get(doc.id)!!).isEqualTo(doc)
     }
 
     @Test
-    fun testOpenDocument_failedUpload_doesNotUpdateDocument() {
-        val doc = runBlocking { insertDocumentWithMetadata() }
+    fun testOpenDocument_failedUpload_doesNotUpdateDocument() = runTest {
+        val doc = insertDocumentWithMetadata()
         handler = { request ->
             when (request.method.value) {
                 "HEAD" -> respond("", HttpStatusCode.OK)
@@ -195,10 +193,9 @@ class OpenDocumentOperationTest : WebDavOperationTest() {
 
         openAndWrite("w")
         awaitPutRequest()
-        Thread.sleep(1000)
+        withContext(Dispatchers.IO) { delay(1000) }
 
-        val unchanged = runBlocking { documentDao.get(doc.id)!! }
-        assertThat(unchanged).isEqualTo(doc)
+        assertThat(documentDao.get(doc.id)!!).isEqualTo(doc)
     }
 
 }
