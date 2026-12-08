@@ -5,30 +5,28 @@
 package at.bitfire.davdroid.webdav.operation
 
 import android.os.ParcelFileDescriptor
-import assertk.assertThat
-import assertk.assertions.isBetween
-import assertk.assertions.isEqualTo
-import assertk.assertions.isNull
-import assertk.fail
 import at.bitfire.dav4jvm.HttpUtils
 import at.bitfire.davdroid.db.WebDavDocument
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidTest
+import io.kotest.assertions.nondeterministic.eventually
+import io.kotest.matchers.longs.shouldBeInRange
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteArray
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Test
 import java.io.FileOutputStream
 import java.time.Instant
 import javax.inject.Inject
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 @HiltAndroidTest
@@ -61,9 +59,9 @@ class OpenDocumentOperationTest : WebDavOperationTest() {
         openAndWrite(doc.id)
         val updated = awaitMetadataUpdate(doc.id)
 
-        assertThat(updated.size).isEqualTo(CONTENT.length.toLong())
-        assertThat(updated.lastModified).isEqualTo(serverLastModified.toEpochMilli())
-        assertThat(updated.eTag).isEqualTo("new-etag")
+        updated.size shouldBe CONTENT.length.toLong()
+        updated.lastModified shouldBe serverLastModified.toEpochMilli()
+        updated.eTag shouldBe "new-etag"
     }
 
     @Test
@@ -74,8 +72,8 @@ class OpenDocumentOperationTest : WebDavOperationTest() {
         openAndWrite(doc.id)
         val updated = awaitMetadataUpdate(doc.id)
 
-        assertThat(updated.lastModified).isEqualTo(serverDate.toEpochMilli())
-        assertThat(updated.eTag).isNull()
+        updated.lastModified shouldBe serverDate.toEpochMilli()
+        updated.eTag.shouldBeNull()
     }
 
     @Test
@@ -88,9 +86,9 @@ class OpenDocumentOperationTest : WebDavOperationTest() {
         val updated = awaitMetadataUpdate(doc.id)
         val end = System.currentTimeMillis()
 
-        assertThat(updated.size).isEqualTo(CONTENT.length.toLong())
-        assertThat(updated.lastModified!!).isBetween(start - 1000, end + 1000)
-        assertThat(updated.eTag).isNull()
+        updated.size shouldBe CONTENT.length.toLong()
+        updated.lastModified.shouldNotBeNull() shouldBeInRange start - 1000..end + 1000
+        updated.eTag.shouldBeNull()
     }
 
     @Test
@@ -107,8 +105,8 @@ class OpenDocumentOperationTest : WebDavOperationTest() {
         val fd = operation(doc.id.toString(), "r", null)
         val downloaded = ParcelFileDescriptor.AutoCloseInputStream(fd).use { it.readBytes() }
 
-        assertThat(String(downloaded)).isEqualTo(CONTENT)
-        assertThat(documentDao.get(doc.id)!!).isEqualTo(doc)
+        String(downloaded) shouldBe CONTENT
+        documentDao.get(doc.id) shouldBe doc
     }
 
     @Test
@@ -124,9 +122,9 @@ class OpenDocumentOperationTest : WebDavOperationTest() {
 
         val fd = operation(doc.id.toString(), "w", null)
         // StreamingFileDescriptor closes the descriptor when the transfer has finished
-        awaitUntil { !fd.fileDescriptor.valid() }
+        awaitUntil { fd.fileDescriptor.valid() shouldBe false }
 
-        assertThat(documentDao.get(doc.id)!!).isEqualTo(doc)
+        documentDao.get(doc.id) shouldBe doc
     }
 
 
@@ -167,19 +165,17 @@ class OpenDocumentOperationTest : WebDavOperationTest() {
         }
     }
 
-    private suspend fun awaitMetadataUpdate(id: Long): WebDavDocument {
-        awaitUntil { documentDao.get(id)!!.lastModified != OLD_LAST_MODIFIED }
-        return documentDao.get(id)!!
-    }
-
-    /** Polls [condition] in real time (not the virtual time of runTest). */
-    private suspend fun awaitUntil(condition: suspend () -> Boolean) {
-        withContext(Dispatchers.IO) {
-            withTimeoutOrNull(5.seconds) {
-                while (!condition())
-                    delay(50.milliseconds)
+    private suspend fun awaitMetadataUpdate(id: Long): WebDavDocument =
+        awaitUntil {
+            documentDao.get(id).shouldNotBeNull().also {
+                it.lastModified shouldNotBe OLD_LAST_MODIFIED
             }
-        } ?: fail("Condition not met within 5 s")
-    }
+        }
+
+    /** Retries [assertion] until it passes, in real time (not the virtual time of runTest). */
+    private suspend fun <T> awaitUntil(assertion: suspend () -> T): T =
+        withContext(Dispatchers.IO) {
+            eventually(5.seconds) { assertion() }
+        }
 
 }

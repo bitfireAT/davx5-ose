@@ -6,14 +6,11 @@ package at.bitfire.davdroid.webdav
 
 import android.os.ParcelFileDescriptor
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import assertk.assertThat
-import assertk.assertions.isEqualTo
-import assertk.assertions.isFalse
-import assertk.assertions.isNull
-import assertk.assertions.isTrue
 import at.bitfire.dav4jvm.HttpUtils
 import at.bitfire.davdroid.webdav.StreamingFileDescriptor.UploadResult
 import at.bitfire.davdroid.webdav.StreamingFileDescriptorTest.Companion.CONTENT
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -58,9 +55,11 @@ class StreamingFileDescriptorTest {
             HttpHeaders.ETag to listOf("\"abc\"")
         )
 
-        assertThat(callbackArgs.transferred).isEqualTo(CONTENT.length.toLong())
-        assertThat(callbackArgs.uploadResult).isEqualTo(UploadResult(DocumentState("abc", lastModified), null))
-        assertThat(callbackArgs.success).isTrue()
+        callbackArgs shouldBe OnFinishedArgs(
+            transferred = CONTENT.length.toLong(),
+            uploadResult = UploadResult(DocumentState("abc", lastModified), null),
+            success = true
+        )
     }
 
     @Test
@@ -69,8 +68,11 @@ class StreamingFileDescriptorTest {
             HttpHeaders.Date to listOf(HttpUtils.formatDate(dateHeader))
         )
 
-        assertThat(callbackArgs.uploadResult).isEqualTo(UploadResult(null, dateHeader))
-        assertThat(callbackArgs.success).isTrue()
+        callbackArgs shouldBe OnFinishedArgs(
+            transferred = CONTENT.length.toLong(),
+            uploadResult = UploadResult(null, dateHeader),
+            success = true
+        )
     }
 
     @Test
@@ -80,16 +82,22 @@ class StreamingFileDescriptorTest {
             HttpHeaders.Date to listOf(HttpUtils.formatDate(dateHeader))
         )
 
-        assertThat(callbackArgs.uploadResult).isEqualTo(UploadResult(null, dateHeader))
-        assertThat(callbackArgs.success).isTrue()
+        callbackArgs shouldBe OnFinishedArgs(
+            transferred = CONTENT.length.toLong(),
+            uploadResult = UploadResult(null, dateHeader),
+            success = true
+        )
     }
 
     @Test
     fun testUpload_noMetadata_returnsNullDocumentState() = runTest {
         val callbackArgs = uploadAndAwait()
 
-        assertThat(callbackArgs.uploadResult).isEqualTo(UploadResult(null, null))
-        assertThat(callbackArgs.success).isTrue()
+        callbackArgs shouldBe OnFinishedArgs(
+            transferred = CONTENT.length.toLong(),
+            uploadResult = UploadResult(null, null),
+            success = true
+        )
     }
 
     @Test
@@ -99,15 +107,15 @@ class StreamingFileDescriptorTest {
             HttpHeaders.ETag to listOf("W/\"abc\"")
         )
 
-        assertThat(callbackArgs.uploadResult).isEqualTo(UploadResult(DocumentState(null, lastModified), null))
+        callbackArgs.uploadResult shouldBe UploadResult(DocumentState(null, lastModified), null)
     }
 
     @Test
     fun testUpload_httpError_reportsFailure() = runTest {
         val callbackArgs = uploadAndAwait(status = HttpStatusCode.InternalServerError)
 
-        assertThat(callbackArgs.success).isFalse()
-        assertThat(callbackArgs.uploadResult).isNull()
+        callbackArgs.success shouldBe false
+        callbackArgs.uploadResult.shouldBeNull()
     }
 
     @Test
@@ -118,10 +126,8 @@ class StreamingFileDescriptorTest {
         val downloaded = downloadBytes(descriptor)
         val callbackArgs = result.await()
 
-        assertThat(String(downloaded)).isEqualTo(CONTENT)
-        assertThat(callbackArgs.transferred).isEqualTo(CONTENT.length.toLong())
-        assertThat(callbackArgs.uploadResult).isNull()
-        assertThat(callbackArgs.success).isTrue()
+        String(downloaded) shouldBe CONTENT
+        callbackArgs shouldBe OnFinishedArgs(transferred = CONTENT.length.toLong(), uploadResult = null, success = true)
     }
 
     @Test
@@ -133,7 +139,7 @@ class StreamingFileDescriptorTest {
 
         val downloaded = ParcelFileDescriptor.AutoCloseInputStream(fd).use { it.readBytes() }
 
-        assertThat(String(downloaded)).isEqualTo(CONTENT)
+        String(downloaded) shouldBe CONTENT
     }
 
 
