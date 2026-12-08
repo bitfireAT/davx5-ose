@@ -9,6 +9,7 @@ import at.bitfire.dav4jvm.HttpUtils
 import at.bitfire.davdroid.db.WebDavDocument
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidTest
+import io.kotest.assertions.assertSoftly
 import io.kotest.assertions.nondeterministic.eventually
 import io.kotest.matchers.longs.shouldBeInRange
 import io.kotest.matchers.nulls.shouldBeNull
@@ -59,9 +60,11 @@ class OpenDocumentOperationTest : WebDavOperationTest() {
         openAndWrite(doc.id)
         val updated = awaitMetadataUpdate(doc.id)
 
-        updated.size shouldBe CONTENT.length.toLong()
-        updated.lastModified shouldBe serverLastModified.toEpochMilli()
-        updated.eTag shouldBe "new-etag"
+        assertSoftly(updated) {
+            size shouldBe CONTENT.length.toLong()
+            lastModified shouldBe serverLastModified.toEpochMilli()
+            eTag shouldBe "new-etag"
+        }
     }
 
     @Test
@@ -72,8 +75,10 @@ class OpenDocumentOperationTest : WebDavOperationTest() {
         openAndWrite(doc.id)
         val updated = awaitMetadataUpdate(doc.id)
 
-        updated.lastModified shouldBe serverDate.toEpochMilli()
-        updated.eTag.shouldBeNull()
+        assertSoftly(updated) {
+            lastModified shouldBe serverDate.toEpochMilli()
+            eTag.shouldBeNull()
+        }
     }
 
     @Test
@@ -86,9 +91,11 @@ class OpenDocumentOperationTest : WebDavOperationTest() {
         val updated = awaitMetadataUpdate(doc.id)
         val end = System.currentTimeMillis()
 
-        updated.size shouldBe CONTENT.length.toLong()
-        updated.lastModified.shouldNotBeNull() shouldBeInRange start - 1000..end + 1000
-        updated.eTag.shouldBeNull()
+        assertSoftly(updated) {
+            size shouldBe CONTENT.length.toLong()
+            lastModified.shouldNotBeNull() shouldBeInRange start - 1000..end + 1000
+            eTag.shouldBeNull()
+        }
     }
 
     @Test
