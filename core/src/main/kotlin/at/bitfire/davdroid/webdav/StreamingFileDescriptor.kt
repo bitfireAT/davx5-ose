@@ -65,15 +65,11 @@ class StreamingFileDescriptor @AssistedInject constructor(
         val (readFd, writeFd) = ParcelFileDescriptor.createReliablePipe()
 
         var success = false
-        var documentState: DocumentState? = null
-        var serverDate: Instant? = null
+        var uploadResult: UploadResult? = null
         externalScope.launch {
             try {
                 if (upload)
-                    uploadNow(readFd).let { (state, date) ->
-                        documentState = state
-                        serverDate = date
-                    }
+                    uploadResult = uploadNow(readFd)
                 else
                     downloadNow(writeFd)
 
@@ -94,7 +90,7 @@ class StreamingFileDescriptor @AssistedInject constructor(
                 } catch (_: IOException) {}
 
                 client.close()
-                finishedCallback.onFinished(transferred, documentState, serverDate, success)
+                finishedCallback.onFinished(transferred, uploadResult, success)
             }
         }
 
@@ -124,9 +120,9 @@ class StreamingFileDescriptor @AssistedInject constructor(
      * Uploads a WebDAV resource.
      *
      * @param readFd    source file descriptor (could for instance represent a local file)
-     * @return          validators of the uploaded document (if any) and `Date` of the response (if any)
+     * @return          metadata from the server's response
      */
-    private suspend fun uploadNow(readFd: ParcelFileDescriptor): Pair<DocumentState?, Instant?> {
+    private suspend fun uploadNow(readFd: ParcelFileDescriptor): UploadResult {
         val body = ChannelWriterContent(
             body = {
                 if (!readFd.fileDescriptor.valid()) {
@@ -144,9 +140,9 @@ class StreamingFileDescriptor @AssistedInject constructor(
             contentType = mimeType
         )
         return dav.put(body) { response ->
-            Pair(
-                DocumentState.fromHttpResponse(response),
-                response.headers[HttpHeaders.Date]?.let { HttpUtils.parseDate(it) }
+            UploadResult(
+                documentState = DocumentState.fromHttpResponse(response),
+                serverDate = response.headers[HttpHeaders.Date]?.let { HttpUtils.parseDate(it) }
             )
         }
     }
@@ -154,16 +150,26 @@ class StreamingFileDescriptor @AssistedInject constructor(
     private fun acceptHeaders() = headersOf(HttpHeaders.Accept, DavUtils.acceptAnything(preferred = mimeType))
 
 
+    /**
+     * Metadata from the server's response to an upload.
+     *
+     * @param documentState validators of the uploaded document (if any)
+     * @param serverDate    `Date` of the response (if any)
+     */
+    data class UploadResult(
+        val documentState: DocumentState?,
+        val serverDate: Instant?
+    )
+
     fun interface OnSuccessCallback {
         /**
          * Called when the transfer has finished.
          *
          * @param transferred   number of transferred bytes
-         * @param documentState validators of the uploaded document (null for downloads)
-         * @param serverDate    `Date` of the upload response (null for downloads)
+         * @param uploadResult  metadata from the server (null for downloads and failed uploads)
          * @param success       whether the transfer was successful
          */
-        suspend fun onFinished(transferred: Long, documentState: DocumentState?, serverDate: Instant?, success: Boolean)
+        suspend fun onFinished(transferred: Long, uploadResult: UploadResult?, success: Boolean)
     }
 
 }

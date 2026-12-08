@@ -83,7 +83,7 @@ class OpenDocumentOperation @Inject constructor(
                 url = url,
                 mimeType = contentType,
                 externalScope = accessScope
-            ) { transferred, documentState, serverDate, success ->
+            ) { transferred, uploadResult, success ->
                 // called when transfer is finished
                 if (!success)
                     return@create
@@ -93,9 +93,9 @@ class OpenDocumentOperation @Inject constructor(
                         doc.copy(
                             size = transferred,
                             // the previous ETag is stale after a write, so it can't be kept
-                            eTag = documentState?.eTag,
+                            eTag = uploadResult?.documentState?.eTag,
                             // Date isn't a validator, but still better than the client clock
-                            lastModified = (documentState?.lastModified ?: serverDate)?.toEpochMilli()
+                            lastModified = (uploadResult?.documentState?.lastModified ?: uploadResult?.serverDate)?.toEpochMilli()
                                 ?: System.currentTimeMillis()
                         )
                     )

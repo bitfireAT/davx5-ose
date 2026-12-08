@@ -12,6 +12,7 @@ import assertk.assertions.isFalse
 import assertk.assertions.isNull
 import assertk.assertions.isTrue
 import at.bitfire.dav4jvm.HttpUtils
+import at.bitfire.davdroid.webdav.StreamingFileDescriptor.UploadResult
 import at.bitfire.davdroid.webdav.StreamingFileDescriptorTest.Companion.CONTENT
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -43,8 +44,7 @@ class StreamingFileDescriptorTest {
 
     data class OnFinishedArgs(
         val transferred: Long,
-        val documentState: DocumentState?,
-        val serverDate: Instant?,
+        val uploadResult: UploadResult?,
         val success: Boolean
     )
 
@@ -59,7 +59,7 @@ class StreamingFileDescriptorTest {
         )
 
         assertThat(callbackArgs.transferred).isEqualTo(CONTENT.length.toLong())
-        assertThat(callbackArgs.documentState).isEqualTo(DocumentState("abc", lastModified))
+        assertThat(callbackArgs.uploadResult).isEqualTo(UploadResult(DocumentState("abc", lastModified), null))
         assertThat(callbackArgs.success).isTrue()
     }
 
@@ -69,8 +69,7 @@ class StreamingFileDescriptorTest {
             HttpHeaders.Date to listOf(HttpUtils.formatDate(dateHeader))
         )
 
-        assertThat(callbackArgs.documentState).isNull()
-        assertThat(callbackArgs.serverDate).isEqualTo(dateHeader)
+        assertThat(callbackArgs.uploadResult).isEqualTo(UploadResult(null, dateHeader))
         assertThat(callbackArgs.success).isTrue()
     }
 
@@ -81,8 +80,7 @@ class StreamingFileDescriptorTest {
             HttpHeaders.Date to listOf(HttpUtils.formatDate(dateHeader))
         )
 
-        assertThat(callbackArgs.documentState).isNull()
-        assertThat(callbackArgs.serverDate).isEqualTo(dateHeader)
+        assertThat(callbackArgs.uploadResult).isEqualTo(UploadResult(null, dateHeader))
         assertThat(callbackArgs.success).isTrue()
     }
 
@@ -90,8 +88,7 @@ class StreamingFileDescriptorTest {
     fun testUpload_noMetadata_returnsNullDocumentState() = runTest {
         val callbackArgs = uploadAndAwait()
 
-        assertThat(callbackArgs.documentState).isNull()
-        assertThat(callbackArgs.serverDate).isNull()
+        assertThat(callbackArgs.uploadResult).isEqualTo(UploadResult(null, null))
         assertThat(callbackArgs.success).isTrue()
     }
 
@@ -102,7 +99,7 @@ class StreamingFileDescriptorTest {
             HttpHeaders.ETag to listOf("W/\"abc\"")
         )
 
-        assertThat(callbackArgs.documentState).isEqualTo(DocumentState(null, lastModified))
+        assertThat(callbackArgs.uploadResult).isEqualTo(UploadResult(DocumentState(null, lastModified), null))
     }
 
     @Test
@@ -110,11 +107,11 @@ class StreamingFileDescriptorTest {
         val callbackArgs = uploadAndAwait(status = HttpStatusCode.InternalServerError)
 
         assertThat(callbackArgs.success).isFalse()
-        assertThat(callbackArgs.documentState).isNull()
+        assertThat(callbackArgs.uploadResult).isNull()
     }
 
     @Test
-    fun testDownload_returnsNullDocumentState() = runTest {
+    fun testDownload_returnsNoUploadResult() = runTest {
         val result = CompletableDeferred<OnFinishedArgs>()
         val descriptor = streamingFileDescriptor(MockEngine { respond(CONTENT, HttpStatusCode.OK) }, result)
 
@@ -123,8 +120,7 @@ class StreamingFileDescriptorTest {
 
         assertThat(String(downloaded)).isEqualTo(CONTENT)
         assertThat(callbackArgs.transferred).isEqualTo(CONTENT.length.toLong())
-        assertThat(callbackArgs.documentState).isNull()
-        assertThat(callbackArgs.serverDate).isNull()
+        assertThat(callbackArgs.uploadResult).isNull()
         assertThat(callbackArgs.success).isTrue()
     }
 
@@ -152,8 +148,8 @@ class StreamingFileDescriptorTest {
         mimeType = null,
         // cancelled at the end of the test, but runs on real threads
         externalScope = CoroutineScope(backgroundScope.coroutineContext + Dispatchers.IO),
-        finishedCallback = { transferred, documentState, serverDate, success ->
-            result.complete(OnFinishedArgs(transferred, documentState, serverDate, success))
+        finishedCallback = { transferred, uploadResult, success ->
+            result.complete(OnFinishedArgs(transferred, uploadResult, success))
         },
         logger = Logger.getLogger(StreamingFileDescriptorTest::class.java.name)
     )
