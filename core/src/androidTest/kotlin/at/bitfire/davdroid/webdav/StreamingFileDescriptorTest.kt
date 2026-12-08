@@ -6,12 +6,12 @@ package at.bitfire.davdroid.webdav
 
 import android.os.ParcelFileDescriptor
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import at.bitfire.dav4jvm.HttpUtils
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isNull
 import assertk.assertions.isTrue
+import at.bitfire.dav4jvm.HttpUtils
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -49,6 +49,113 @@ class StreamingFileDescriptorTest {
     private val url = Url("https://mock.example.com/file.bin")
 
 
+    @Test
+    fun testUpload_sendsLastModifiedAndETag() = runTest {
+        val results = Channel<OnFinishedArgs>(Channel.UNLIMITED)
+        val engine = MockEngine {
+            respond("", HttpStatusCode.Created, headersOf(
+                HttpHeaders.LastModified to listOf(HttpUtils.formatDate(lastModified)),
+                HttpHeaders.ETag to listOf("\"abc\"")
+            ))
+        }
+
+        val callbackArgs = uploadAndAwait(engine, CONTENT.toByteArray(), results)
+
+        assertThat(callbackArgs.serverState).isEqualTo(DocumentState("abc", lastModified))
+        assertThat(callbackArgs.success).isTrue()
+    }
+
+    @Test
+    fun testUpload_fallsBackToDateHeader() = runTest {
+        val results = Channel<OnFinishedArgs>(Channel.UNLIMITED)
+        val engine = MockEngine {
+            respond("", HttpStatusCode.Created, headersOf(
+                HttpHeaders.Date to listOf(HttpUtils.formatDate(dateHeader))
+            ))
+        }
+
+        val callbackArgs = uploadAndAwait(engine, CONTENT.toByteArray(), results)
+
+        assertThat(callbackArgs.serverState).isEqualTo(DocumentState(null, dateHeader))
+        assertThat(callbackArgs.success).isTrue()
+    }
+
+    @Test
+    fun testUpload_unparseableLastModified_fallsBackToDateHeader() = runTest {
+        val results = Channel<OnFinishedArgs>(Channel.UNLIMITED)
+        val engine = MockEngine {
+            respond("", HttpStatusCode.Created, headersOf(
+                HttpHeaders.LastModified to listOf("not-a-date"),
+                HttpHeaders.Date to listOf(HttpUtils.formatDate(dateHeader))
+            ))
+        }
+
+        val callbackArgs = uploadAndAwait(engine, CONTENT.toByteArray(), results)
+
+        assertThat(callbackArgs.serverState).isEqualTo(DocumentState(null, dateHeader))
+        assertThat(callbackArgs.success).isTrue()
+    }
+
+    @Test
+    fun testUpload_noMetadata_returnsNullServerState() = runTest {
+        val results = Channel<OnFinishedArgs>(Channel.UNLIMITED)
+        val engine = MockEngine {
+            respond("", HttpStatusCode.Created)
+        }
+
+        val callbackArgs = uploadAndAwait(engine, CONTENT.toByteArray(), results)
+
+        assertThat(callbackArgs.serverState).isNull()
+        assertThat(callbackArgs.success).isTrue()
+    }
+
+    @Test
+    fun testUpload_weakETagIsIgnored() = runTest {
+        val results = Channel<OnFinishedArgs>(Channel.UNLIMITED)
+        val engine = MockEngine {
+            respond("", HttpStatusCode.Created, headersOf(
+                HttpHeaders.LastModified to listOf(HttpUtils.formatDate(lastModified)),
+                HttpHeaders.ETag to listOf("W/\"abc\"")
+            ))
+        }
+
+        val callbackArgs = uploadAndAwait(engine, CONTENT.toByteArray(), results)
+
+        assertThat(callbackArgs.serverState).isEqualTo(DocumentState(null, lastModified))
+    }
+
+    @Test
+    fun testUpload_httpError_reportsFailure() = runTest {
+        val results = Channel<OnFinishedArgs>(Channel.UNLIMITED)
+        val engine = MockEngine {
+            respond("", HttpStatusCode.InternalServerError)
+        }
+
+        val callbackArgs = uploadAndAwait(engine, CONTENT.toByteArray(), results)
+
+        assertThat(callbackArgs.success).isFalse()
+        assertThat(callbackArgs.serverState).isNull()
+    }
+
+    @Test
+    fun testDownload_returnsNullServerState() = runTest {
+        val results = Channel<OnFinishedArgs>(Channel.UNLIMITED)
+        val engine = MockEngine {
+            respond(CONTENT, HttpStatusCode.OK)
+        }
+        val descriptor = streamingFileDescriptor(engine) { results.send(it) }
+
+        val downloaded = downloadBytes(descriptor)
+        val callbackArgs = awaitResult(results)
+
+        assertThat(String(downloaded)).isEqualTo(CONTENT)
+        assertThat(callbackArgs.serverState).isNull()
+        assertThat(callbackArgs.success).isTrue()
+    }
+
+
+    // helpers
+
     private fun streamingFileDescriptor(
         engine: MockEngine,
         callback: suspend (OnFinishedArgs) -> Unit
@@ -75,112 +182,6 @@ class StreamingFileDescriptorTest {
 
     private suspend fun awaitResult(results: Channel<OnFinishedArgs>): OnFinishedArgs =
         results.receive()
-
-
-    @Test
-    fun testUpload_sendsLastModifiedAndETag() = runTest {
-        val results = Channel<OnFinishedArgs>(Channel.UNLIMITED)
-        val engine = MockEngine {
-            respond("", HttpStatusCode.Created, headersOf(
-                HttpHeaders.LastModified to listOf(HttpUtils.formatDate(lastModified)),
-                HttpHeaders.ETag to listOf("\"abc\"")
-            ))
-        }
-
-        val args = uploadAndAwait(engine, CONTENT.toByteArray(), results)
-
-        assertThat(args.serverState).isEqualTo(DocumentState("abc", lastModified))
-        assertThat(args.success).isTrue()
-    }
-
-    @Test
-    fun testUpload_fallsBackToDateHeader() = runTest {
-        val results = Channel<OnFinishedArgs>(Channel.UNLIMITED)
-        val engine = MockEngine {
-            respond("", HttpStatusCode.Created, headersOf(
-                HttpHeaders.Date to listOf(HttpUtils.formatDate(dateHeader))
-            ))
-        }
-
-        val args = uploadAndAwait(engine, CONTENT.toByteArray(), results)
-
-        assertThat(args.serverState).isEqualTo(DocumentState(null, dateHeader))
-        assertThat(args.success).isTrue()
-    }
-
-    @Test
-    fun testUpload_unparseableLastModified_fallsBackToDateHeader() = runTest {
-        val results = Channel<OnFinishedArgs>(Channel.UNLIMITED)
-        val engine = MockEngine {
-            respond("", HttpStatusCode.Created, headersOf(
-                HttpHeaders.LastModified to listOf("not-a-date"),
-                HttpHeaders.Date to listOf(HttpUtils.formatDate(dateHeader))
-            ))
-        }
-
-        val args = uploadAndAwait(engine, CONTENT.toByteArray(), results)
-
-        assertThat(args.serverState).isEqualTo(DocumentState(null, dateHeader))
-        assertThat(args.success).isTrue()
-    }
-
-    @Test
-    fun testUpload_noMetadata_returnsNullServerState() = runTest {
-        val results = Channel<OnFinishedArgs>(Channel.UNLIMITED)
-        val engine = MockEngine {
-            respond("", HttpStatusCode.Created)
-        }
-
-        val args = uploadAndAwait(engine, CONTENT.toByteArray(), results)
-
-        assertThat(args.serverState).isNull()
-        assertThat(args.success).isTrue()
-    }
-
-    @Test
-    fun testUpload_weakETagIsIgnored() = runTest {
-        val results = Channel<OnFinishedArgs>(Channel.UNLIMITED)
-        val engine = MockEngine {
-            respond("", HttpStatusCode.Created, headersOf(
-                HttpHeaders.LastModified to listOf(HttpUtils.formatDate(lastModified)),
-                HttpHeaders.ETag to listOf("W/\"abc\"")
-            ))
-        }
-
-        val args = uploadAndAwait(engine, CONTENT.toByteArray(), results)
-
-        assertThat(args.serverState).isEqualTo(DocumentState(null, lastModified))
-    }
-
-    @Test
-    fun testUpload_httpError_reportsFailure() = runTest {
-        val results = Channel<OnFinishedArgs>(Channel.UNLIMITED)
-        val engine = MockEngine {
-            respond("", HttpStatusCode.InternalServerError)
-        }
-
-        val args = uploadAndAwait(engine, CONTENT.toByteArray(), results)
-
-        assertThat(args.success).isFalse()
-        assertThat(args.serverState).isNull()
-    }
-
-    @Test
-    fun testDownload_returnsNullServerState() = runTest {
-        val results = Channel<OnFinishedArgs>(Channel.UNLIMITED)
-        val engine = MockEngine {
-            respond(CONTENT, HttpStatusCode.OK)
-        }
-        val descriptor = streamingFileDescriptor(engine) { results.send(it) }
-
-        val downloaded = downloadBytes(descriptor)
-        val args = awaitResult(results)
-
-        assertThat(String(downloaded)).isEqualTo(CONTENT)
-        assertThat(args.serverState).isNull()
-        assertThat(args.success).isTrue()
-    }
-
 
     private suspend fun uploadAndAwait(
         engine: MockEngine,

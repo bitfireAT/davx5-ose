@@ -5,16 +5,17 @@
 package at.bitfire.davdroid.webdav.operation
 
 import android.os.ParcelFileDescriptor
-import at.bitfire.dav4jvm.HttpUtils
-import at.bitfire.davdroid.db.WebDavDocument
 import assertk.assertThat
 import assertk.assertions.isBetween
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNull
+import assertk.fail
+import at.bitfire.dav4jvm.HttpUtils
+import at.bitfire.davdroid.db.WebDavDocument
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidTest
-import io.ktor.client.engine.mock.toByteArray
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.engine.mock.toByteArray
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
@@ -27,6 +28,7 @@ import java.io.ByteArrayOutputStream
 import java.io.FileOutputStream
 import java.time.Instant
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.milliseconds
 
 @HiltAndroidTest
 class OpenDocumentOperationTest : WebDavOperationTest() {
@@ -44,42 +46,6 @@ class OpenDocumentOperationTest : WebDavOperationTest() {
         private const val OLD_LAST_MODIFIED = 1000000L
         private const val OLD_ETAG = "old-etag"
         private const val CONTENT = "open document test data"
-    }
-
-
-    private suspend fun insertDocumentWithMetadata(): WebDavDocument {
-        val doc = insertDocument(root, "file.bin", isDirectory = false)
-        documentDao.update(doc.copy(lastModified = OLD_LAST_MODIFIED, eTag = OLD_ETAG, size = 1))
-        return documentDao.get(doc.id)!!
-    }
-
-    private suspend fun openAndWrite(mode: String) {
-        val doc = documentDao.getByParentAndName(root.mountId, root.id, "file.bin")!!
-        val fd = operation(doc.id.toString(), mode, null)
-        FileOutputStream(fd.fileDescriptor).use { it.write(CONTENT.toByteArray()) }
-        fd.close()
-    }
-
-    private suspend fun awaitMetadataUpdate(id: Long): WebDavDocument {
-        val end = System.nanoTime() + 5_000_000_000L
-        while (System.nanoTime() < end) {
-            documentDao.get(id)?.let { doc ->
-                if (doc.lastModified != OLD_LAST_MODIFIED)
-                    return doc
-            }
-            withContext(Dispatchers.IO) { delay(50) }
-        }
-        throw AssertionError("Document metadata was not updated within 5 s")
-    }
-
-    /** Polls until the transfer has finished; StreamingFileDescriptor closes the descriptor in its finally block. */
-    private suspend fun awaitFdClosed(fd: ParcelFileDescriptor) {
-        val end = System.nanoTime() + 5_000_000_000L
-        while (fd.fileDescriptor.valid()) {
-            if (System.nanoTime() > end)
-                throw AssertionError("Descriptor was not closed within 5 s")
-            withContext(Dispatchers.IO) { delay(50) }
-        }
     }
 
 
@@ -192,6 +158,44 @@ class OpenDocumentOperationTest : WebDavOperationTest() {
         awaitFdClosed(fd)
 
         assertThat(documentDao.get(doc.id)!!).isEqualTo(doc)
+    }
+
+
+    // helpers
+
+    private suspend fun insertDocumentWithMetadata(): WebDavDocument {
+        val doc = insertDocument(root, "file.bin", isDirectory = false)
+        documentDao.update(doc.copy(lastModified = OLD_LAST_MODIFIED, eTag = OLD_ETAG, size = 1))
+        return documentDao.get(doc.id)!!
+    }
+
+    private suspend fun openAndWrite(mode: String) {
+        val doc = documentDao.getByParentAndName(root.mountId, root.id, "file.bin")!!
+        operation(doc.id.toString(), mode, null).use { fd ->
+            FileOutputStream(fd.fileDescriptor).use { it.write(CONTENT.toByteArray()) }
+        }
+    }
+
+    private suspend fun awaitMetadataUpdate(id: Long): WebDavDocument {
+        val end = System.nanoTime() + 5_000_000_000L
+        while (System.nanoTime() < end) {
+            documentDao.get(id)?.let { doc ->
+                if (doc.lastModified != OLD_LAST_MODIFIED)
+                    return doc
+            }
+            withContext(Dispatchers.IO) { delay(50.milliseconds) }
+        }
+        fail("Document metadata was not updated within 5 s")
+    }
+
+    /** Polls until the transfer has finished; StreamingFileDescriptor closes the descriptor in its finally block. */
+    private suspend fun awaitFdClosed(fd: ParcelFileDescriptor) {
+        val end = System.nanoTime() + 5_000_000_000L
+        while (fd.fileDescriptor.valid()) {
+            if (System.nanoTime() > end)
+                fail("Descriptor was not closed within 5 s")
+            withContext(Dispatchers.IO) { delay(50.milliseconds) }
+        }
     }
 
 }
