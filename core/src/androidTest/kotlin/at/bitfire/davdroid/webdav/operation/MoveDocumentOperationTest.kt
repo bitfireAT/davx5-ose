@@ -80,9 +80,9 @@ class MoveDocumentOperationTest : WebDavOperationTest() {
 
         operation(doc.id.toString(), dst.id.toString())
 
-        docChanged.shouldComplete()
-        srcChanged.shouldComplete()
-        dstChanged.shouldComplete()
+        docChanged.changeShouldComplete()
+        srcChanged.changeShouldComplete()
+        dstChanged.changeShouldComplete()
     }
 
 }

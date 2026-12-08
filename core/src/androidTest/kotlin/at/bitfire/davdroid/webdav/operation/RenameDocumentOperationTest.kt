@@ -202,7 +202,7 @@ class RenameDocumentOperationTest : WebDavOperationTest() {
 
         operation(doc.id.toString(), "file2.txt")
 
-        changed.shouldComplete()
+        changed.changeShouldComplete()
     }
 
 

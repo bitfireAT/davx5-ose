@@ -73,13 +73,11 @@ object DocumentProviderUtils {
         logger.fine("Notifying observers of $uris")
 
         val resolver = context.contentResolver
-        when {
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.R ->
-                resolver.notifyChange(uris, null, 0)
-            else ->
-                for (uri in uris)
-                    resolver.notifyChange(uri, null)
-        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
+            resolver.notifyChange(uris, null, 0)
+        else
+            for (uri in uris)
+                resolver.notifyChange(uri, null)
     }
 
     /**

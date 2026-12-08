@@ -33,7 +33,7 @@ class DeleteDocumentOperationTest : WebDavOperationTest() {
 
         operation(doc.id.toString())
 
-        changed.shouldComplete()
+        changed.changeShouldComplete()
         documentDao.get(doc.id).shouldBeNull()
     }
 

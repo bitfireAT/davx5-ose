@@ -101,8 +101,7 @@ class OpenDocumentOperation @Inject constructor(
                     )
                 }
 
-                DocumentProviderUtils.notifyChanged(
-                    context,
+                DocumentProviderUtils.notifyChanged(context,
                     documentIds = if (readOnlyMode) emptyList() else listOf(doc.id),
                     childrenOfIds = listOf(doc.parentId)
                 )

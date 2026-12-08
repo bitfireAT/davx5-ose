@@ -103,7 +103,7 @@ class OpenDocumentOperationTest : WebDavOperationTest() {
 
         openAndWrite(doc.id)
 
-        changed.shouldComplete()
+        changed.changeShouldComplete()
     }
 
     @Test

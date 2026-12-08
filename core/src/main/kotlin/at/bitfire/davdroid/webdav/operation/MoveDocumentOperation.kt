@@ -43,8 +43,7 @@ class MoveDocumentOperation @Inject constructor(
 
                 documentDao.update(doc.copy(parentId = dstParent.id))
 
-                DocumentProviderUtils.notifyChanged(
-                    context,
+                DocumentProviderUtils.notifyChanged(context,
                     documentIds = listOf(doc.id),
                     childrenOfIds = listOf(doc.parentId, dstParent.id)
                 )
