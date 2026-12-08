@@ -79,13 +79,13 @@ class WebDavMountRepository @Inject constructor(
         val resolver = context.contentResolver
 
         withContext(ioDispatcher) {
-            // query root document of each mount to refresh quota
+            // list the root folder of each mount, which refreshes its quota
             mountDao.getAll().forEach { mount ->
                 documentDao.getOrCreateRoot(mount).let { root ->
                     var loading = true
                     while (loading) {
-                        val rootDocumentUri = DocumentProviderUtils.childrenUri(context, root.id)
-                        resolver.query(rootDocumentUri, null, null, null, null)?.use { cursor ->
+                        val rootChildrenUri = DocumentProviderUtils.childrenUri(context, root.id)
+                        resolver.query(rootChildrenUri, null, null, null, null)?.use { cursor ->
                             loading = cursor.extras.getBoolean(DocumentsContract.EXTRA_LOADING)
                         }
 

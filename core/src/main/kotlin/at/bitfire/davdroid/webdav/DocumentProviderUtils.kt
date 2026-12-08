@@ -86,11 +86,11 @@ object DocumentProviderUtils {
      * URI of a root of our document provider.
      *
      * @param context context to get the authority from
-     * @param rootId ID of the root
+     * @param rootId ID of the root (= mount ID)
      * @return root URI
      */
-    internal fun rootUri(context: Context, rootId: String): Uri =
-        buildRootUri(authority(context), rootId)
+    internal fun rootUri(context: Context, rootId: Long): Uri =
+        buildRootUri(authority(context), rootId.toString())
 
     internal fun notifyMountsChanged(context: Context) {
         context.contentResolver.notifyChange(buildRootsUri(authority(context)), null)
