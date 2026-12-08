@@ -15,10 +15,11 @@ import com.google.crypto.tink.integration.android.AndroidKeysetManager
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.nio.charset.StandardCharsets
 import java.security.GeneralSecurityException
+import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class CredentialCipher(@ApplicationContext context: Context) {
+class CredentialCipher @Inject constructor(@ApplicationContext context: Context) {
 
     private val aead: Aead by lazy {
         AeadConfig.register()
