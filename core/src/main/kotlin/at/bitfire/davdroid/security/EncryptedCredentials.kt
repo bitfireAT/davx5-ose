@@ -20,26 +20,22 @@ class EncryptedCredentials(
     val authState: ByteArray? = null
 ) {
     fun decrypt(cipher: CredentialCipher): Credentials {
-        val decryptedPassword = password?.let { cipher.decryptSecret(it, CONTEXT_PASSWORD) }
+        val decryptedPassword = password?.let(cipher::decryptSecret)
             ?.toSensitiveString()
-        val decryptedAuthState = authState?.let { cipher.decryptSecret(it, CONTEXT_AUTH_STATE) }
+        val decryptedAuthState = authState?.let(cipher::decryptSecret)
             ?.let { AuthState.jsonDeserialize(it) }
 
         return Credentials(username, decryptedPassword, certificateAlias, decryptedAuthState)
     }
 
     companion object {
-        /** Associated data contexts, so that the password and auth state ciphertexts can't be swapped. */
-        private const val CONTEXT_PASSWORD = "password"
-        private const val CONTEXT_AUTH_STATE = "authState"
-
         fun fromCredentials(credentials: Credentials, cipher: CredentialCipher): EncryptedCredentials {
             val encryptedPassword = credentials.password
                 ?.asString()
-                ?.let { cipher.encryptSecret(it, CONTEXT_PASSWORD) }
+                ?.let(cipher::encryptSecret)
             val encryptedAuthState = credentials.authState
                 ?.jsonSerializeString()
-                ?.let { cipher.encryptSecret(it, CONTEXT_AUTH_STATE) }
+                ?.let(cipher::encryptSecret)
 
             return with(credentials) {
                 EncryptedCredentials(username, encryptedPassword, certificateAlias, encryptedAuthState)
