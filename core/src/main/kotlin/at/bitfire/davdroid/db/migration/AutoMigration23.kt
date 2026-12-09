@@ -10,7 +10,6 @@ import androidx.room.migration.AutoMigrationSpec
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import androidx.sqlite.db.SupportSQLiteDatabase
-import at.bitfire.davdroid.security.CredentialCipher
 import at.bitfire.davdroid.security.EncryptedCredentials
 import at.bitfire.davdroid.security.encrypt
 import at.bitfire.davdroid.settings.Credentials
@@ -41,8 +40,7 @@ import javax.inject.Inject
 @ProvidedAutoMigrationSpec
 class AutoMigration23 @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val logger: Logger,
-    private val cipher: CredentialCipher
+    private val logger: Logger
 ) : AutoMigrationSpec {
 
     override fun onPostMigrate(db: SupportSQLiteDatabase) {
@@ -53,10 +51,10 @@ class AutoMigration23 @Inject constructor(
 
         var allMigrated = true
         try {
-            val masterKey = MasterKey.Builder(context)
+            @Suppress("DEPRECATION") val masterKey = MasterKey.Builder(context)
                 .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
                 .build()
-            val legacy = EncryptedSharedPreferences.create(context, LEGACY_PREF_FILE_NAME, masterKey,
+            @Suppress("DEPRECATION") val legacy = EncryptedSharedPreferences.create(context, LEGACY_PREF_FILE_NAME, masterKey,
                 EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
                 EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM)
 
@@ -71,7 +69,7 @@ class AutoMigration23 @Inject constructor(
                         legacy.getString("$mountId.$PASSWORD", null)?.toSensitiveString(),
                         legacy.getString("$mountId.$CERTIFICATE_ALIAS", null)
                     )
-                    val encryptedCredentials = credentials.encrypt(cipher)
+                    val encryptedCredentials = credentials.encrypt()
                     val json = Json.encodeToString(EncryptedCredentials.serializer(), encryptedCredentials)
                     db.execSQL("UPDATE webdav_mount SET credentials=? WHERE id=?", arrayOf<Any>(json, mountId))
                     logger.fine("Migrated credentials of WebDAV mount $mountId")

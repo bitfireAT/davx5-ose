@@ -10,7 +10,6 @@ import at.bitfire.davdroid.R
 import at.bitfire.davdroid.db.AppDatabase
 import at.bitfire.davdroid.db.WebDavMount
 import at.bitfire.davdroid.di.qualifier.IoDispatcher
-import at.bitfire.davdroid.security.CredentialCipher
 import at.bitfire.davdroid.security.decrypt
 import at.bitfire.davdroid.security.encrypt
 import at.bitfire.davdroid.settings.Credentials
@@ -23,9 +22,8 @@ import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
 
 class WebDavMountRepository @Inject constructor(
-    private val cipher: CredentialCipher,
     @ApplicationContext private val context: Context,
-    private val db: AppDatabase,
+    db: AppDatabase,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     private val webDavUrlChecker: WebDavUrlChecker
 ) {
@@ -56,7 +54,7 @@ class WebDavMountRepository @Inject constructor(
         val mount = WebDavMount(
             url = webdavUrl,
             name = displayName,
-            credentials = credentials?.encrypt(cipher)
+            credentials = credentials?.encrypt()
         )
         mountDao.insert(mount)
 
@@ -77,7 +75,7 @@ class WebDavMountRepository @Inject constructor(
     /**
      * @return the credentials of the mount, or `null` if the mount doesn't exist or has no credentials
      */
-    suspend fun getCredentials(mountId: Long): Credentials? = mountDao.getCredentials(mountId)?.decrypt(cipher)
+    suspend fun getCredentials(mountId: Long): Credentials? = mountDao.getCredentials(mountId)?.decrypt()
 
     fun getAllFlow() = mountDao.getAllFlow()
 
