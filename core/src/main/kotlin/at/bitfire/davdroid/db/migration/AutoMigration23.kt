@@ -31,8 +31,8 @@ import javax.inject.Inject
  * there.
  *
  * Credentials used to be stored as separate entries in [EncryptedSharedPreferences] (deprecated by Jetpack), with keys
- * in the format `<mountId>.<name>`. They are serialized as [EncryptedCredentials] (password encrypted with Tink)
- * and the legacy preferences are deleted afterwards.
+ * in the format `<mountId>.<name>`. They are serialized as [EncryptedCredentials] (password and auth state encrypted
+ * with the Android Keystore, bound to the mount ID) and the legacy preferences are deleted afterwards.
  *
  * If some credentials can't be migrated, the legacy preferences are kept (and the affected mounts have no credentials,
  * so that the user is asked to log in again).
@@ -69,7 +69,7 @@ class AutoMigration23 @Inject constructor(
                         legacy.getString("$mountId.$PASSWORD", null)?.toSensitiveString(),
                         legacy.getString("$mountId.$CERTIFICATE_ALIAS", null)
                     )
-                    val encryptedCredentials = credentials.encrypt()
+                    val encryptedCredentials = credentials.encrypt(mountId)
                     val json = Json.encodeToString(EncryptedCredentials.serializer(), encryptedCredentials)
                     db.execSQL("UPDATE webdav_mount SET credentials=? WHERE id=?", arrayOf<Any>(json, mountId))
                     logger.fine("Migrated credentials of WebDAV mount $mountId")

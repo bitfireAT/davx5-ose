@@ -10,29 +10,33 @@ import at.bitfire.synctools.util.SensitiveString.Companion.toSensitiveString
 import net.openid.appauth.AuthState
 import java.nio.charset.StandardCharsets
 
-private val PASSWORD_AAD = "credentials.password".toByteArray(StandardCharsets.UTF_8)
-private val AUTH_STATE_AAD = "credentials.authState".toByteArray(StandardCharsets.UTF_8)
+/**
+ * The associated data binds a ciphertext to its field and to its WebDAV mount, so that encrypted values can't be
+ * swapped between fields or between mounts (decryption then fails the GCM authentication).
+ */
+private fun passwordAad(mountId: Long) = "credentials.password:$mountId".toByteArray(StandardCharsets.UTF_8)
+private fun authStateAad(mountId: Long) = "credentials.authState:$mountId".toByteArray(StandardCharsets.UTF_8)
 
 @WorkerThread
-fun EncryptedCredentials.decrypt(): Credentials {
+fun EncryptedCredentials.decrypt(mountId: Long): Credentials {
     val decryptedPassword = password
-        ?.let { CredentialCipher.decryptSecret(it, PASSWORD_AAD) }
+        ?.let { CredentialCipher.decryptSecret(it, passwordAad(mountId)) }
         ?.toSensitiveString()
     val decryptedAuthState = authState
-        ?.let { CredentialCipher.decryptSecret(it, AUTH_STATE_AAD) }
+        ?.let { CredentialCipher.decryptSecret(it, authStateAad(mountId)) }
         ?.let { AuthState.jsonDeserialize(it) }
 
     return Credentials(username, decryptedPassword, certificateAlias, decryptedAuthState)
 }
 
 @WorkerThread
-fun Credentials.encrypt(): EncryptedCredentials {
+fun Credentials.encrypt(mountId: Long): EncryptedCredentials {
     val encryptedPassword = password
         ?.asString()
-        ?.let { CredentialCipher.encryptSecret(it, PASSWORD_AAD) }
+        ?.let { CredentialCipher.encryptSecret(it, passwordAad(mountId)) }
     val encryptedAuthState = authState
         ?.jsonSerializeString()
-        ?.let { CredentialCipher.encryptSecret(it, AUTH_STATE_AAD) }
+        ?.let { CredentialCipher.encryptSecret(it, authStateAad(mountId)) }
 
     return EncryptedCredentials(username, encryptedPassword, certificateAlias, encryptedAuthState)
 }

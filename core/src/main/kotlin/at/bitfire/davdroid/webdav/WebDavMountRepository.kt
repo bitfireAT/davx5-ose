@@ -53,10 +53,14 @@ class WebDavMountRepository @Inject constructor(
         // create in database
         val mount = WebDavMount(
             url = webdavUrl,
-            name = displayName,
-            credentials = credentials?.encrypt()
+            name = displayName
         )
-        mountDao.insert(mount)
+        val id = mountDao.insert(mount)
+
+        // The credentials are bound to the mount ID, which is only known after inserting. A mount without credentials
+        // (in case this fails halfway) just makes the user authenticate again.
+        if (credentials != null)
+            mountDao.updateCredentials(id, withContext(ioDispatcher) { credentials.encrypt(id) })
 
         // notify content URI listeners
         DocumentProviderUtils.notifyMountsChanged(context)
@@ -75,7 +79,9 @@ class WebDavMountRepository @Inject constructor(
     /**
      * @return the credentials of the mount, or `null` if the mount doesn't exist or has no credentials
      */
-    suspend fun getCredentials(mountId: Long): Credentials? = mountDao.getCredentials(mountId)?.decrypt()
+    suspend fun getCredentials(mountId: Long): Credentials? = withContext(ioDispatcher) {
+        mountDao.getCredentials(mountId)?.decrypt(mountId)
+    }
 
     fun getAllFlow() = mountDao.getAllFlow()
 
