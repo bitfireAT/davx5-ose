@@ -10,8 +10,8 @@ import androidx.room.migration.AutoMigrationSpec
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import androidx.sqlite.db.SupportSQLiteDatabase
+import at.bitfire.davdroid.security.CredentialsMapper
 import at.bitfire.davdroid.security.EncryptedCredentials
-import at.bitfire.davdroid.security.encrypt
 import at.bitfire.davdroid.settings.Credentials
 import at.bitfire.synctools.util.SensitiveString.Companion.toSensitiveString
 import dagger.Binds
@@ -20,6 +20,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import java.io.File
 import java.util.logging.Level
@@ -40,6 +41,7 @@ import javax.inject.Inject
 @ProvidedAutoMigrationSpec
 class AutoMigration23 @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val credentialsMapper: CredentialsMapper,
     private val logger: Logger
 ) : AutoMigrationSpec {
 
@@ -69,7 +71,7 @@ class AutoMigration23 @Inject constructor(
                         legacy.getString("$mountId.$PASSWORD", null)?.toSensitiveString(),
                         legacy.getString("$mountId.$CERTIFICATE_ALIAS", null)
                     )
-                    val encryptedCredentials = credentials.encrypt(mountId)
+                    val encryptedCredentials = runBlocking { credentialsMapper.encrypt(credentials, mountId) }   // Room runs migrations on its own thread
                     val json = Json.encodeToString(EncryptedCredentials.serializer(), encryptedCredentials)
                     db.execSQL("UPDATE webdav_mount SET credentials=? WHERE id=?", arrayOf<Any>(json, mountId))
                     logger.fine("Migrated credentials of WebDAV mount $mountId")

@@ -10,7 +10,7 @@ import androidx.core.content.edit
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import at.bitfire.davdroid.db.AppDatabase
-import at.bitfire.davdroid.security.decrypt
+import at.bitfire.davdroid.security.CredentialsMapper
 import at.bitfire.davdroid.settings.Credentials
 import at.bitfire.synctools.util.SensitiveString.Companion.toSensitiveString
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -42,6 +42,9 @@ class AutoMigration23Test {
 
     @Inject
     lateinit var migration: AutoMigration23
+
+    @Inject
+    lateinit var credentialsMapper: CredentialsMapper
 
     private val mountDao by lazy { db.webDavMountDao() }
 
@@ -84,7 +87,7 @@ class AutoMigration23Test {
 
     private fun migrate() = migration.onPostMigrate(db.openHelper.writableDatabase)
 
-    private fun credentials(mountId: Long): Credentials? = runBlocking { mountDao.getCredentials(mountId)?.decrypt(mountId) }
+    private fun credentials(mountId: Long): Credentials? = runBlocking { mountDao.getCredentials(mountId)?.let { credentialsMapper.decrypt(it, mountId) } }
 
     private fun legacyFileExists() =
         File(context.applicationInfo.dataDir, "shared_prefs/$LEGACY_PREF_FILE_NAME.xml").exists()
