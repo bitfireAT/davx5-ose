@@ -68,9 +68,9 @@ object CredentialCipher {
 
     private fun getOrCreateSecretKey(): SecretKey = keyCreationLock.withLock {
         val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
-        (keyStore.getEntry(keyAlias, null) as? KeyStore.SecretKeyEntry)?.secretKey?.let {
-            return it
-        }
+        val existing = (keyStore.getEntry(keyAlias, null) as? KeyStore.SecretKeyEntry)?.secretKey
+        if (existing != null)
+            return@withLock existing
 
         val keyGenerator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE)
         val spec = KeyGenParameterSpec.Builder(
@@ -83,7 +83,7 @@ object CredentialCipher {
             .build()
 
         keyGenerator.init(spec)
-        return keyGenerator.generateKey()
+        keyGenerator.generateKey()
     }
 
     const val ANDROID_KEYSTORE = "AndroidKeyStore"
