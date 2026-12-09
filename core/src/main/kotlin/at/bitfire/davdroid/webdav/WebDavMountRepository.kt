@@ -23,11 +23,11 @@ import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
 
 class WebDavMountRepository @Inject constructor(
+    private val cipher: CredentialCipher,
     @ApplicationContext private val context: Context,
     private val db: AppDatabase,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
-    private val webDavUrlChecker: WebDavUrlChecker,
-    private val cipher: CredentialCipher
+    private val webDavUrlChecker: WebDavUrlChecker
 ) {
 
     private val mountDao = db.webDavMountDao()
