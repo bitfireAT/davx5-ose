@@ -12,7 +12,7 @@ import android.util.Base64
 import androidx.core.content.edit
 import at.bitfire.davdroid.BuildConfig
 import at.bitfire.davdroid.di.qualifier.IoDispatcher
-import com.davx5.feature.backuptransfer.api.KeysetBackup
+import com.davx5.feature.backuptransfer.api.CredentialsKeyBackup
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.sync.Mutex
@@ -43,9 +43,9 @@ import kotlin.time.Duration.Companion.seconds
  * - Data is encrypted with a random 256-bit *data key*.
  * - The data key is stored locally, wrapped (encrypted) with a non-extractable *wrapping key* from the Android Keystore.
  *   The wrapping key never leaves the Keystore (and doesn't survive a device transfer).
- * - If a [KeysetBackup] is provided (optional, for instance by the Google Play variant), the data key is also stored
+ * - If a [CredentialsKeyBackup] is provided (optional, for instance by the Google Play variant), the data key is also stored
  *   there. It's restored from there when there's no usable local data key (new or restored device), and re-wrapped
- *   with a new wrapping key. Without a [KeysetBackup] (for instance in OSE), the data key is never exported and the
+ *   with a new wrapping key. Without a [CredentialsKeyBackup] (for instance in OSE), the data key is never exported and the
  *   credentials are bound to the device.
  *
  * All methods are main-safe: they switch to the IO dispatcher themselves.
@@ -54,11 +54,11 @@ import kotlin.time.Duration.Companion.seconds
 class CredentialCipher @Inject constructor(
     @ApplicationContext private val context: Context,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
-    keysetBackup: Optional<KeysetBackup>
+    keyBackup: Optional<CredentialsKeyBackup>
 ) {
 
     /** optional external backup of the data key, so that credentials survive a device transfer */
-    private val backup: KeysetBackup? = keysetBackup.orElse(null)
+    private val backup: CredentialsKeyBackup? = keyBackup.orElse(null)
 
     private val logger = Logger.getLogger(javaClass.name)
     private val prefs: SharedPreferences by lazy {
@@ -183,7 +183,7 @@ class CredentialCipher @Inject constructor(
     }
 
     /** Stores the data key in [backup]; if that fails, it's retried the next time the key is loaded. */
-    private suspend fun backUpDataKey(key: SecretKey, backup: KeysetBackup) {
+    private suspend fun backUpDataKey(key: SecretKey, backup: CredentialsKeyBackup) {
         val bytes = byteArrayOf(BACKUP_FORMAT_VERSION) + key.encoded
         try {
             withTimeout(BACKUP_TIMEOUT) { backup.store(bytes) }
@@ -255,7 +255,7 @@ class CredentialCipher @Inject constructor(
         internal const val GCM_TAG_LENGTH_BITS = 128
         internal const val KEY_SIZE_BYTES = 32
 
-        /** version of the format of the data key in [KeysetBackup] (version byte + raw key) */
+        /** version of the format of the data key in [CredentialsKeyBackup] (version byte + raw key) */
         internal const val BACKUP_FORMAT_VERSION: Byte = 1
 
         internal const val PREF_FILE_NAME = "credential_key_prefs"

@@ -4,7 +4,7 @@
 
 package at.bitfire.davdroid.di
 
-import com.davx5.feature.backuptransfer.api.KeysetBackup
+import com.davx5.feature.backuptransfer.api.CredentialsKeyBackup
 import dagger.BindsOptionalOf
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -14,5 +14,5 @@ import dagger.hilt.components.SingletonComponent
 @InstallIn(SingletonComponent::class)
 interface BackupTransferApiModule {
     @BindsOptionalOf
-    fun keysetBackup(): KeysetBackup
+    fun keyBackup(): CredentialsKeyBackup
 }
