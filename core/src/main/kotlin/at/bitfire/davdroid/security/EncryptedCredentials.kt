@@ -4,16 +4,13 @@
 
 package at.bitfire.davdroid.security
 
-import at.bitfire.davdroid.util.Base64ByteArraySerializer
 import kotlinx.serialization.Serializable
 
 @Serializable
 data class EncryptedCredentials(
     val username: String? = null,
-    @Serializable(Base64ByteArraySerializer::class)
     val password: ByteArray? = null,
     val certificateAlias: String? = null,
-    @Serializable(Base64ByteArraySerializer::class)
     val authState: ByteArray? = null
 ) {
     override fun equals(other: Any?): Boolean {
