@@ -8,12 +8,15 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import androidx.annotation.WorkerThread
 import at.bitfire.davdroid.BuildConfig
+import at.bitfire.davdroid.security.CredentialCipher.getOrCreateSecretKey
 import java.nio.charset.StandardCharsets
 import java.security.KeyStore
+import java.util.concurrent.locks.ReentrantLock
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
+import kotlin.concurrent.withLock
 
 object CredentialCipher {
 
@@ -57,7 +60,13 @@ object CredentialCipher {
     fun decryptSecret(payload: ByteArray, associatedData: ByteArray? = null): String =
         String(decryptBytes(payload, associatedData), StandardCharsets.UTF_8)
 
-    private fun getOrCreateSecretKey(): SecretKey {
+    /**
+     * Two concurrent calls to [getOrCreateSecretKey] can generate two different keys. This lock makes sure one call
+     * goes after the other.
+     */
+    private val keyCreationLock = ReentrantLock()
+
+    private fun getOrCreateSecretKey(): SecretKey = keyCreationLock.withLock {
         val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
         (keyStore.getEntry(keyAlias, null) as? KeyStore.SecretKeyEntry)?.secretKey?.let {
             return it
