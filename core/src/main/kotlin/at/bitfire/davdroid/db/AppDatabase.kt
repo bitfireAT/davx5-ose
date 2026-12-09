@@ -36,6 +36,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import java.io.Writer
+import java.util.logging.Logger
 import javax.inject.Singleton
 
 /**
@@ -84,10 +85,12 @@ abstract class AppDatabase: RoomDatabase() {
             addressBookAccountManager: Lazy<AddressBookAccountManager>,
             autoMigrations: Set<@JvmSuppressWildcards AutoMigrationSpec>,
             @ApplicationContext context: Context,
+            logger: Logger,
             manualMigrations: Set<@JvmSuppressWildcards Migration>,
             notificationRegistry: NotificationRegistry
         ): AppDatabase = Room
             .databaseBuilder(context, AppDatabase::class.java, "services.db")
+            .addTypeConverter(Converters(logger))
             .addMigrations(*manualMigrations.toTypedArray())
             .apply {
                 for (spec in autoMigrations)
