@@ -10,7 +10,7 @@ import androidx.room.migration.AutoMigrationSpec
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import androidx.sqlite.db.SupportSQLiteDatabase
-import at.bitfire.davdroid.security.CredentialCipher
+import at.bitfire.davdroid.security.CredentialsMapper
 import at.bitfire.davdroid.security.EncryptedCredentials
 import at.bitfire.davdroid.settings.Credentials
 import at.bitfire.synctools.util.SensitiveString.Companion.toSensitiveString
@@ -20,6 +20,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import java.io.File
 import java.util.logging.Level
@@ -31,17 +32,17 @@ import javax.inject.Inject
  * there.
  *
  * Credentials used to be stored as separate entries in [EncryptedSharedPreferences] (deprecated by Jetpack), with keys
- * in the format `<mountId>.<name>`. They are serialized as [EncryptedCredentials] (password encrypted with Tink)
- * and the legacy preferences are deleted afterwards.
+ * in the format `<mountId>.<name>`. They are serialized as [EncryptedCredentials] (password and auth state encrypted
+ * with the Android Keystore, bound to the mount ID) and the legacy preferences are deleted afterwards.
  *
  * If some credentials can't be migrated, the legacy preferences are kept (and the affected mounts have no credentials,
  * so that the user is asked to log in again).
  */
 @ProvidedAutoMigrationSpec
-class AutoMigration22 @Inject constructor(
+class AutoMigration23 @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val logger: Logger,
-    private val cipher: CredentialCipher
+    private val credentialsMapper: CredentialsMapper,
+    private val logger: Logger
 ) : AutoMigrationSpec {
 
     override fun onPostMigrate(db: SupportSQLiteDatabase) {
@@ -52,10 +53,10 @@ class AutoMigration22 @Inject constructor(
 
         var allMigrated = true
         try {
-            val masterKey = MasterKey.Builder(context)
+            @Suppress("DEPRECATION") val masterKey = MasterKey.Builder(context)
                 .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
                 .build()
-            val legacy = EncryptedSharedPreferences.create(context, LEGACY_PREF_FILE_NAME, masterKey,
+            @Suppress("DEPRECATION") val legacy = EncryptedSharedPreferences.create(context, LEGACY_PREF_FILE_NAME, masterKey,
                 EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
                 EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM)
 
@@ -70,7 +71,7 @@ class AutoMigration22 @Inject constructor(
                         legacy.getString("$mountId.$PASSWORD", null)?.toSensitiveString(),
                         legacy.getString("$mountId.$CERTIFICATE_ALIAS", null)
                     )
-                    val encryptedCredentials = credentials.encrypt(cipher)
+                    val encryptedCredentials = runBlocking { credentialsMapper.encrypt(credentials, mountId) }   // Room runs migrations on its own thread
                     val json = Json.encodeToString(EncryptedCredentials.serializer(), encryptedCredentials)
                     db.execSQL("UPDATE webdav_mount SET credentials=? WHERE id=?", arrayOf<Any>(json, mountId))
                     logger.fine("Migrated credentials of WebDAV mount $mountId")
@@ -103,7 +104,7 @@ class AutoMigration22 @Inject constructor(
     abstract class AutoMigrationModule {
         @Binds
         @IntoSet
-        abstract fun provide(impl: AutoMigration22): AutoMigrationSpec
+        abstract fun provide(impl: AutoMigration23): AutoMigrationSpec
     }
 
 }

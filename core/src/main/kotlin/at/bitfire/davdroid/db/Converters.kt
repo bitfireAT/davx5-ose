@@ -4,6 +4,7 @@
 
 package at.bitfire.davdroid.db
 
+import androidx.room.ProvidedTypeConverter
 import androidx.room.TypeConverter
 import at.bitfire.dav4jvm.ktor.toContentTypeOrNull
 import at.bitfire.dav4jvm.ktor.toUrlOrNull
@@ -19,9 +20,8 @@ import java.util.logging.Logger
 /**
  * Room type converters.
  */
-class Converters {
-
-    private val logger: Logger = Logger.getLogger(javaClass.name)
+@ProvidedTypeConverter
+class Converters(private val logger: Logger) {
 
     @TypeConverter
     fun credentialsToString(credentials: EncryptedCredentials?): String? =

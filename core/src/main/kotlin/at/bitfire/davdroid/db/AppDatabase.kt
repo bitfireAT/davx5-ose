@@ -24,7 +24,7 @@ import at.bitfire.davdroid.R
 import at.bitfire.davdroid.db.migration.AutoMigration12
 import at.bitfire.davdroid.db.migration.AutoMigration16
 import at.bitfire.davdroid.db.migration.AutoMigration18
-import at.bitfire.davdroid.db.migration.AutoMigration22
+import at.bitfire.davdroid.db.migration.AutoMigration23
 import at.bitfire.davdroid.resource.local.AddressBookAccountManager
 import at.bitfire.davdroid.ui.AccountsActivity
 import at.bitfire.davdroid.ui.NotificationRegistry
@@ -36,6 +36,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import java.io.Writer
+import java.util.logging.Logger
 import javax.inject.Singleton
 
 /**
@@ -55,8 +56,8 @@ import javax.inject.Singleton
     SyncStats::class,
     WebDavDocument::class,
     WebDavMount::class
-], exportSchema = true, version = 22, autoMigrations = [
-    AutoMigration(from = 21, to = 22, spec = AutoMigration22::class),   // webdav_mount: add credentials
+], exportSchema = true, version = 23, autoMigrations = [
+    AutoMigration(from = 22, to = 23, spec = AutoMigration23::class),   // webdav_mount: add credentials
     AutoMigration(from = 20, to = 21),      // service: add accountId
     AutoMigration(from = 19, to = 20),      // add account, account_setting
     AutoMigration(from = 18, to = 19),      // collection: add pushRegisteredEndpoint
@@ -84,10 +85,12 @@ abstract class AppDatabase: RoomDatabase() {
             addressBookAccountManager: Lazy<AddressBookAccountManager>,
             autoMigrations: Set<@JvmSuppressWildcards AutoMigrationSpec>,
             @ApplicationContext context: Context,
+            logger: Logger,
             manualMigrations: Set<@JvmSuppressWildcards Migration>,
             notificationRegistry: NotificationRegistry
         ): AppDatabase = Room
             .databaseBuilder(context, AppDatabase::class.java, "services.db")
+            .addTypeConverter(Converters(logger))
             .addMigrations(*manualMigrations.toTypedArray())
             .apply {
                 for (spec in autoMigrations)

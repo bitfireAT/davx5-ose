@@ -35,6 +35,9 @@ interface WebDavMountDao {
     @Insert
     suspend fun insert(mount: WebDavMount): Long
 
+    @Query("UPDATE webdav_mount SET credentials=:credentials WHERE id=:id")
+    suspend fun updateCredentials(id: Long, credentials: EncryptedCredentials?)
+
 
     // complex queries
 

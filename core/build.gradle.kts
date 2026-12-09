@@ -6,6 +6,7 @@ plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.hilt)
+    alias(libs.plugins.kotlin.power.assert)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.mikepenz.aboutLibraries.android)
@@ -14,6 +15,12 @@ plugins {
 
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
+}
+
+// show sub-expression values in failed Kotest assertions
+powerAssert {
+    functions = listOf("io.kotest.matchers.shouldBe")
+    includedSourceSets = listOf("debugAndroidTest")
 }
 
 // Translations are maintained in davx5-translations and pulled in as the l10n submodule.
@@ -172,7 +179,6 @@ dependencies {
     implementation(libs.mikepenz.aboutLibraries.m3)
     implementation(libs.okhttp.base)
     implementation(libs.openid.appauth)
-    implementation(libs.tink)
     implementation(libs.unifiedpush) {
         // UnifiedPush connector seems to be using a workaround by importing this library.
         // Will be removed after https://github.com/tink-crypto/tink-java-apps/pull/5 is merged.
@@ -198,6 +204,8 @@ dependencies {
     androidTestImplementation(libs.assertk)
     androidTestImplementation(libs.hilt.android.testing)
     androidTestImplementation(libs.junit)
+    androidTestImplementation(libs.kotest.assertions.core)
+    androidTestImplementation(libs.kotlin.power.assert.runtime)     // for power-assert plugin
     androidTestImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(libs.ktor.client.mock)
     androidTestImplementation(libs.mockk.android)

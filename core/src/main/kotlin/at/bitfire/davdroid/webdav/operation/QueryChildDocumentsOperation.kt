@@ -29,41 +29,31 @@ import at.bitfire.davdroid.di.qualifier.ApplicationScope
 import at.bitfire.davdroid.webdav.DavHttpClientBuilder
 import at.bitfire.davdroid.webdav.DocumentSortByMapper
 import at.bitfire.davdroid.webdav.DocumentsCursor
+import at.bitfire.davdroid.webdav.FolderRefreshTracker
 import at.bitfire.synctools.util.trimToNull
 import dagger.Lazy
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import java.io.FileNotFoundException
-import java.util.concurrent.ConcurrentHashMap
 import java.util.logging.Level
 import java.util.logging.Logger
 import javax.inject.Inject
 
-/**
- * Singleton so that [applicationScope] (and the running-query bookkeeping it launches into) has a
- * single, well-defined lifetime instead of a new, uncancellable scope per Hilt injection.
- */
 class QueryChildDocumentsOperation @Inject constructor(
+    @ApplicationScope private val applicationScope: CoroutineScope,
     @ApplicationContext private val context: Context,
+    private val davClientBuilder: DavHttpClientBuilder,
     private val db: AppDatabase,
     private val documentSortByMapper: Lazy<DocumentSortByMapper>,
-    private val davClientBuilder: DavHttpClientBuilder,
     private val logger: Logger,
-    @ApplicationScope private val applicationScope: CoroutineScope
+    private val refreshTracker: FolderRefreshTracker
 ) {
 
     private val authority = context.getString(R.string.webdav_authority)
     private val documentDao = db.webDavDocumentDao()
 
-    suspend operator fun invoke(parentDocumentId: String, projection: Array<out String>?, sortOrder: String?) =
-        mutex.withLock {
-            queryChildDocuments(parentDocumentId, projection, sortOrder)
-        }
-
-    private suspend fun queryChildDocuments(
+    suspend operator fun invoke(
         parentDocumentId: String,
         projection: Array<out String>?,
         sortOrder: String?
@@ -87,21 +77,24 @@ class QueryChildDocumentsOperation @Inject constructor(
         result.setNotificationUri(context.contentResolver, notificationUri)
 
         // Dispatch worker querying for the children and keep track of it
-        val state = childQueryStates.getOrPut(parentId) {
-            applicationScope.launch {
-                val error = try {
-                    queryChildren(parent)
-                    null
-                } catch (e: Exception) {
-                    logger.log(Level.WARNING, "Couldn't query children of $parent", e)
-                    e.message ?: e.toString()
+        when (val state = refreshTracker.stateOrStartRefresh(parentId)) {
+            null -> {       // state is now "running", start actual refresh
+                applicationScope.launch {
+                    val error = try {
+                        queryChildren(parent)
+                        null
+                    } catch (e: Exception) {
+                        logger.log(Level.WARNING, "Couldn't query children of $parent", e)
+                        e.message ?: e.toString()
+                    }
+                    refreshTracker.finishRefresh(parentId, error)
+                    // notify - effectively calling this method again
+                    context.contentResolver.notifyChange(notificationUri, null)
                 }
-                // Once the query is done, set query as finished (not running) ..
-                childQueryStates[parentId] = ChildQueryState(running = false, error = error)
-                // .. and notify - effectively calling this method again
-                context.contentResolver.notifyChange(notificationUri, null)
+                result.loading = true
             }
-            ChildQueryState(running = true)
+            is FolderRefreshTracker.State.Running -> result.loading = true
+            is FolderRefreshTracker.State.Finished -> state.error?.let { result.error = it }
         }
 
         // Prepare SORT BY clause
@@ -118,13 +111,6 @@ class QueryChildDocumentsOperation @Inject constructor(
             result.addRow(bundle)
         }
 
-        if (state.running)        // worker still running
-            result.loading = true
-        else {                    // remove worker from list if done; show its error, if any
-            childQueryStates.remove(parentId)
-            state.error?.let { result.error = it }
-        }
-
         return result
     }
 
@@ -133,7 +119,7 @@ class QueryChildDocumentsOperation @Inject constructor(
      * updates existing children, adds new ones or removes deleted ones.
      * Throws on failure; then the cached children are not deleted.
      *
-     * There must never be more than one running instance per [parent]!
+     * Callers must ensure there is at most one running instance per [parent] (see [FolderRefreshTracker]).
      *
      * @param parent    folder to search for children
      */
@@ -203,14 +189,6 @@ class QueryChildDocumentsOperation @Inject constructor(
     }
 
 
-    /** State of a folder-listing refresh. */
-    private data class ChildQueryState(
-        /** Whether the PROPFIND is still running. */
-        val running: Boolean,
-        /** Message of a failed refresh, shown by the follow-up query. */
-        val error: String? = null
-    )
-
     companion object {
 
         val DAV_FILE_FIELDS = arrayOf(
@@ -224,17 +202,6 @@ class QueryChildDocumentsOperation @Inject constructor(
             WebDAV.QuotaAvailableBytes,
             WebDAV.QuotaUsedBytes,
         )
-
-        /** State of currently active or just finished [queryChildDocuments] refreshes.
-         *
-         *  Key: document ID (directory) for which children are listed.
-         *  Value: refresh state; finished states are removed when read, so that the next query
-         *  starts a new refresh.
-         */
-        private val childQueryStates = ConcurrentHashMap<Long, ChildQueryState>()
-
-        /** Serializes [queryChildDocuments] across all instances. */
-        private val mutex = Mutex()
 
     }
 

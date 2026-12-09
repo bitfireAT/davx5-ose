@@ -5,6 +5,7 @@
 package at.bitfire.davdroid.webdav
 
 import android.os.ParcelFileDescriptor
+import at.bitfire.dav4jvm.HttpUtils
 import at.bitfire.dav4jvm.ktor.DavResource
 import at.bitfire.dav4jvm.ktor.exception.HttpException
 import at.bitfire.davdroid.util.DavUtils
@@ -24,6 +25,7 @@ import io.ktor.utils.io.jvm.javaio.toInputStream
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import java.io.IOException
+import java.time.Instant
 import java.util.logging.Level
 import java.util.logging.Logger
 import javax.annotation.WillClose
@@ -63,10 +65,11 @@ class StreamingFileDescriptor @AssistedInject constructor(
         val (readFd, writeFd) = ParcelFileDescriptor.createReliablePipe()
 
         var success = false
+        var uploadResult: UploadResult? = null
         externalScope.launch {
             try {
                 if (upload)
-                    uploadNow(readFd)
+                    uploadResult = uploadNow(readFd)
                 else
                     downloadNow(writeFd)
 
@@ -78,14 +81,16 @@ class StreamingFileDescriptor @AssistedInject constructor(
                 logger.log(Level.INFO, "Couldn't serve file (not necessarily an error)", e)
                 writeFd.closeWithError(e.message)
             } finally {
-                // close pipe
+                // close only our end; the other one belongs to the caller
                 try {
-                    readFd.close()
-                    writeFd.close()
+                    if (upload)
+                        readFd.close()
+                    else
+                        writeFd.close()
                 } catch (_: IOException) {}
 
                 client.close()
-                finishedCallback.onFinished(transferred, success)
+                finishedCallback.onFinished(transferred, uploadResult, success)
             }
         }
 
@@ -115,8 +120,9 @@ class StreamingFileDescriptor @AssistedInject constructor(
      * Uploads a WebDAV resource.
      *
      * @param readFd    source file descriptor (could for instance represent a local file)
+     * @return          metadata from the server's response
      */
-    private suspend fun uploadNow(readFd: ParcelFileDescriptor) {
+    private suspend fun uploadNow(readFd: ParcelFileDescriptor): UploadResult {
         val body = ChannelWriterContent(
             body = {
                 if (!readFd.fileDescriptor.valid()) {
@@ -133,14 +139,37 @@ class StreamingFileDescriptor @AssistedInject constructor(
             },
             contentType = mimeType
         )
-        dav.put(body) { }
+        return dav.put(body) { response ->
+            UploadResult(
+                documentState = DocumentState.fromHttpResponse(response),
+                serverDate = response.headers[HttpHeaders.Date]?.let { HttpUtils.parseDate(it) }
+            )
+        }
     }
 
     private fun acceptHeaders() = headersOf(HttpHeaders.Accept, DavUtils.acceptAnything(preferred = mimeType))
 
 
+    /**
+     * Metadata from the server's response to an upload.
+     *
+     * @param documentState validators of the uploaded document (if any)
+     * @param serverDate    `Date` of the response (if any)
+     */
+    data class UploadResult(
+        val documentState: DocumentState?,
+        val serverDate: Instant?
+    )
+
     fun interface OnSuccessCallback {
-        suspend fun onFinished(transferred: Long, success: Boolean)
+        /**
+         * Called when the transfer has finished.
+         *
+         * @param transferred   number of transferred bytes
+         * @param uploadResult  metadata from the server (null for downloads and failed uploads)
+         * @param success       whether the transfer was successful
+         */
+        suspend fun onFinished(transferred: Long, uploadResult: UploadResult?, success: Boolean)
     }
 
 }

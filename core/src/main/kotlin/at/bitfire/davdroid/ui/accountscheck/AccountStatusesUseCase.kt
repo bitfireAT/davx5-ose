@@ -22,11 +22,12 @@ class AccountStatusesUseCase @Inject internal constructor(
         androidAccountManager.getAllFlow(),
         dbAccountRepository.getAllDbAccountsFlow()  // only to check again when DB accounts change
     ) { androidAccounts, _ ->
-        androidAccounts.map { androidAccount ->
-            val name = androidAccount.account.name
+        androidAccounts.map { androidAccountInfo ->
+            val androidAccount = androidAccountInfo.account
+            val name = androidAccount.name
             when {
-                androidAccount.isLegacy -> AccountStatus.Legacy(name)
-                androidAccountManager.isOrphaned(androidAccount.linkedDbAccountId) -> AccountStatus.MissingDbAccount(androidAccount.account)
+                androidAccountInfo.isLegacy -> AccountStatus.Legacy(name)
+                androidAccountManager.isOrphaned(androidAccount) -> AccountStatus.MissingDbAccount(androidAccount)
                 else -> AccountStatus.Linked(name)
             }
         }

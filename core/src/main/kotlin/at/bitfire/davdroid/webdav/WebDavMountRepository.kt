@@ -10,7 +10,7 @@ import at.bitfire.davdroid.R
 import at.bitfire.davdroid.db.AppDatabase
 import at.bitfire.davdroid.db.WebDavMount
 import at.bitfire.davdroid.di.qualifier.IoDispatcher
-import at.bitfire.davdroid.security.CredentialCipher
+import at.bitfire.davdroid.security.CredentialsMapper
 import at.bitfire.davdroid.settings.Credentials
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.ktor.http.Url
@@ -18,13 +18,14 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.milliseconds
 
 class WebDavMountRepository @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val db: AppDatabase,
+    private val credentialsMapper: CredentialsMapper,
+    db: AppDatabase,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
-    private val webDavUrlChecker: WebDavUrlChecker,
-    private val cipher: CredentialCipher
+    private val webDavUrlChecker: WebDavUrlChecker
 ) {
 
     private val mountDao = db.webDavMountDao()
@@ -52,10 +53,14 @@ class WebDavMountRepository @Inject constructor(
         // create in database
         val mount = WebDavMount(
             url = webdavUrl,
-            name = displayName,
-            credentials = credentials?.encrypt(cipher)
+            name = displayName
         )
-        mountDao.insert(mount)
+        val id = mountDao.insert(mount)
+
+        // The credentials are bound to the mount ID, which is only known after inserting. A mount without credentials
+        // (in case this fails halfway) just makes the user authenticate again.
+        if (credentials != null)
+            mountDao.updateCredentials(id, credentialsMapper.encrypt(credentials, id))
 
         // notify content URI listeners
         DocumentProviderUtils.notifyMountsChanged(context)
@@ -75,7 +80,7 @@ class WebDavMountRepository @Inject constructor(
      * @return the credentials of the mount, or `null` if the mount doesn't exist or has no credentials
      */
     suspend fun getCredentials(mountId: Long): Credentials? =
-        mountDao.getCredentials(mountId)?.decrypt(cipher)
+        mountDao.getCredentials(mountId)?.let { credentialsMapper.decrypt(it, mountId) }
 
     fun getAllFlow() = mountDao.getAllFlow()
 
@@ -96,7 +101,7 @@ class WebDavMountRepository @Inject constructor(
                         }
 
                         if (loading)        // still loading, wait a bit
-                            delay(100)
+                            delay(100.milliseconds)
                     }
                 }
             }

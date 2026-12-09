@@ -4,8 +4,6 @@
 
 package at.bitfire.davdroid.settings
 
-import at.bitfire.davdroid.security.CredentialCipher
-import at.bitfire.davdroid.security.EncryptedCredentials
 import at.bitfire.synctools.util.SensitiveString
 import net.openid.appauth.AuthState
 
@@ -43,10 +41,6 @@ data class Credentials(
             s += "authState=${authState.jsonSerializeString()}"
 
         return "Credentials(" + s.joinToString(", ") + ")"
-    }
-
-    fun encrypt(cipher: CredentialCipher): EncryptedCredentials {
-        return EncryptedCredentials.fromCredentials(this, cipher)
     }
 
 }

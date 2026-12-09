@@ -10,7 +10,7 @@ import androidx.core.content.edit
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import at.bitfire.davdroid.db.AppDatabase
-import at.bitfire.davdroid.security.CredentialCipher
+import at.bitfire.davdroid.security.CredentialsMapper
 import at.bitfire.davdroid.settings.Credentials
 import at.bitfire.synctools.util.SensitiveString.Companion.toSensitiveString
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -29,7 +29,7 @@ import java.io.File
 import javax.inject.Inject
 
 @HiltAndroidTest
-class AutoMigration22Test {
+class AutoMigration23Test {
 
     @get:Rule
     val hiltRule = HiltAndroidRule(this)
@@ -41,10 +41,10 @@ class AutoMigration22Test {
     lateinit var db: AppDatabase
 
     @Inject
-    lateinit var migration: AutoMigration22
+    lateinit var migration: AutoMigration23
 
     @Inject
-    lateinit var cipher: CredentialCipher
+    lateinit var credentialsMapper: CredentialsMapper
 
     private val mountDao by lazy { db.webDavMountDao() }
 
@@ -87,7 +87,7 @@ class AutoMigration22Test {
 
     private fun migrate() = migration.onPostMigrate(db.openHelper.writableDatabase)
 
-    private fun credentials(mountId: Long): Credentials? = runBlocking { mountDao.getCredentials(mountId)?.decrypt(cipher) }
+    private fun credentials(mountId: Long): Credentials? = runBlocking { mountDao.getCredentials(mountId)?.let { credentialsMapper.decrypt(it, mountId) } }
 
     private fun legacyFileExists() =
         File(context.applicationInfo.dataDir, "shared_prefs/$LEGACY_PREF_FILE_NAME.xml").exists()

@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 22,
-    "identityHash": "0b8f294dd5640de7825f931824d9cfd3",
+    "identityHash": "2de7eea0274a15cb6875d99edb5916b2",
     "entities": [
       {
         "tableName": "account_setting",
@@ -304,7 +304,7 @@
       },
       {
         "tableName": "account",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `systemAccountId` TEXT NOT NULL)",
         "fields": [
           {
             "fieldPath": "id",
@@ -315,6 +315,12 @@
           {
             "fieldPath": "name",
             "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "systemAccountId",
+            "columnName": "systemAccountId",
             "affinity": "TEXT",
             "notNull": true
           }
@@ -334,6 +340,15 @@
             ],
             "orders": [],
             "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_account_name` ON `${TABLE_NAME}` (`name`)"
+          },
+          {
+            "name": "index_account_systemAccountId",
+            "unique": true,
+            "columnNames": [
+              "systemAccountId"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_account_systemAccountId` ON `${TABLE_NAME}` (`systemAccountId`)"
           }
         ]
       },
@@ -743,7 +758,7 @@
       },
       {
         "tableName": "webdav_mount",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `url` TEXT NOT NULL, `credentials` TEXT)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `url` TEXT NOT NULL)",
         "fields": [
           {
             "fieldPath": "id",
@@ -762,11 +777,6 @@
             "columnName": "url",
             "affinity": "TEXT",
             "notNull": true
-          },
-          {
-            "fieldPath": "credentials",
-            "columnName": "credentials",
-            "affinity": "TEXT"
           }
         ],
         "primaryKey": {
@@ -779,7 +789,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '0b8f294dd5640de7825f931824d9cfd3')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '2de7eea0274a15cb6875d99edb5916b2')"
     ]
   }
 }
