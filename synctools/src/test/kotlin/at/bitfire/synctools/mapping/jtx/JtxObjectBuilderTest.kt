@@ -10,6 +10,13 @@ import at.bitfire.synctools.icalendar.AssociatedComponents
 import at.bitfire.synctools.icalendar.ICalendarParser
 import at.bitfire.synctools.icalendar.plusAssign
 import at.techbee.jtx.JtxContract
+import io.kotest.assertions.assertSoftly
+import io.kotest.assertions.throwables.shouldThrowWithMessage
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldBeSingle
+import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.Component
 import net.fortuna.ical4j.model.component.CalendarComponent
 import net.fortuna.ical4j.model.component.VJournal
@@ -17,11 +24,6 @@ import net.fortuna.ical4j.model.component.VToDo
 import net.fortuna.ical4j.model.property.Priority
 import net.fortuna.ical4j.model.property.RecurrenceId
 import net.fortuna.ical4j.model.property.XProperty
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -48,9 +50,11 @@ class JtxObjectBuilderTest {
 
         val result = builder.build(component)
 
-        assertNotNull(result.main)
-        assertTrue(result.exceptions.isEmpty())
-        assertEquals("VTODO", result.main.entity.entityValues.get(JtxContract.JtxICalObject.COMPONENT))
+        assertSoftly(result) {
+            main.shouldNotBeNull()
+            exceptions.shouldBeEmpty()
+            main.entity.entityValues.get(JtxContract.JtxICalObject.COMPONENT) shouldBe "VTODO"
+        }
     }
 
     @Test
@@ -65,10 +69,11 @@ class JtxObjectBuilderTest {
 
         val result = builder.build(component)
 
-        assertNotNull(result.main)
-        assertFalse(result.exceptions.isEmpty())
-        assertEquals("VTODO", result.main.entity.entityValues.get(JtxContract.JtxICalObject.COMPONENT))
-        assertEquals("VTODO", result.exceptions.single().entity.entityValues.get(JtxContract.JtxICalObject.COMPONENT))
+        assertSoftly(result) {
+            main.shouldNotBeNull()
+            main.entity.entityValues.get(JtxContract.JtxICalObject.COMPONENT) shouldBe "VTODO"
+            exceptions.shouldBeSingle().entity.entityValues.get(JtxContract.JtxICalObject.COMPONENT) shouldBe "VTODO"
+        }
     }
 
     @Test
@@ -83,7 +88,7 @@ class JtxObjectBuilderTest {
 
         val result = builder.build(component)
 
-        assertEquals(5, result.main.entity.entityValues.get(JtxContract.JtxICalObject.PRIORITY))
+        result.main.entity.entityValues.get(JtxContract.JtxICalObject.PRIORITY) shouldBe 5
     }
 
     @Test
@@ -98,10 +103,7 @@ class JtxObjectBuilderTest {
 
         val result = builder.build(component)
 
-        assertEquals(
-            "Bla",
-            result.main.entity.entityValues.getAsString(JtxContract.JtxICalObject.EXTENDED_STATUS)
-        )
+        result.main.entity.entityValues.getAsString(JtxContract.JtxICalObject.EXTENDED_STATUS) shouldBe "Bla"
     }
 
     @Test
@@ -169,32 +171,33 @@ class JtxObjectBuilderTest {
 
         val result = builder.build(component)
 
-        val values = result.main.entity.entityValues
-        assertEquals(23L, values.getAsLong(JtxContract.JtxICalObject.ICALOBJECT_COLLECTIONID))
-        assertEquals("rich.ics", values.getAsString(JtxContract.JtxICalObject.FILENAME))
-        assertEquals("etag", values.getAsString(JtxContract.JtxICalObject.ETAG))
-        assertEquals("schedule-tag", values.getAsString(JtxContract.JtxICalObject.SCHEDULETAG))
-        assertEquals(7, values.getAsInteger(JtxContract.JtxICalObject.FLAGS))
-        assertEquals(false, values.getAsBoolean(JtxContract.JtxICalObject.DIRTY))
-        assertEquals(false, values.getAsBoolean(JtxContract.JtxICalObject.DELETED))
-        assertEquals("rich-uid", values.getAsString(JtxContract.JtxICalObject.UID))
-        assertEquals("Rich task", values.getAsString(JtxContract.JtxICalObject.SUMMARY))
-        assertEquals("PRIVATE", values.getAsString(JtxContract.JtxICalObject.CLASSIFICATION))
-        assertEquals("IN-PROCESS", values.getAsString(JtxContract.JtxICalObject.STATUS))
-        assertEquals("Conference Room", values.getAsString(JtxContract.JtxICalObject.LOCATION))
-        assertEquals("https://domain.example/task", values.getAsString(JtxContract.JtxICalObject.URL))
-        assertEquals(40, values.getAsInteger(JtxContract.JtxICalObject.PERCENT))
-        assertEquals(3L, values.getAsLong(JtxContract.JtxICalObject.SEQUENCE))
-        assertEquals(0xFF112233.toInt(), values.getAsInteger(JtxContract.JtxICalObject.COLOR))
-        assertEquals("Jane Contact", values.getAsString(JtxContract.JtxICalObject.CONTACT))
-        assertEquals(25, values.getAsInteger(JtxContract.JtxICalObject.GEOFENCE_RADIUS))
-        assertNotNull(values.get(JtxContract.JtxICalObject.COMPLETED))
-        assertNotNull(values.get(JtxContract.JtxICalObject.CREATED))
-        assertNotNull(values.get(JtxContract.JtxICalObject.LAST_MODIFIED))
-        assertNotNull(values.get(JtxContract.JtxICalObject.DTSTAMP))
-        assertNotNull(values.get(JtxContract.JtxICalObject.DTSTART))
-        assertNotNull(values.get(JtxContract.JtxICalObject.DUE))
-        assertEquals("FREQ=DAILY;COUNT=2", values.getAsString(JtxContract.JtxICalObject.RRULE))
+        assertSoftly(result.main.entity.entityValues) {
+            getAsLong(JtxContract.JtxICalObject.ICALOBJECT_COLLECTIONID) shouldBe 23L
+            getAsString(JtxContract.JtxICalObject.FILENAME) shouldBe "rich.ics"
+            getAsString(JtxContract.JtxICalObject.ETAG) shouldBe "etag"
+            getAsString(JtxContract.JtxICalObject.SCHEDULETAG) shouldBe "schedule-tag"
+            getAsInteger(JtxContract.JtxICalObject.FLAGS) shouldBe 7
+            getAsBoolean(JtxContract.JtxICalObject.DIRTY) shouldBe false
+            getAsBoolean(JtxContract.JtxICalObject.DELETED) shouldBe false
+            getAsString(JtxContract.JtxICalObject.UID) shouldBe "rich-uid"
+            getAsString(JtxContract.JtxICalObject.SUMMARY) shouldBe "Rich task"
+            getAsString(JtxContract.JtxICalObject.CLASSIFICATION) shouldBe "PRIVATE"
+            getAsString(JtxContract.JtxICalObject.STATUS) shouldBe "IN-PROCESS"
+            getAsString(JtxContract.JtxICalObject.LOCATION) shouldBe "Conference Room"
+            getAsString(JtxContract.JtxICalObject.URL) shouldBe "https://domain.example/task"
+            getAsInteger(JtxContract.JtxICalObject.PERCENT) shouldBe 40
+            getAsLong(JtxContract.JtxICalObject.SEQUENCE) shouldBe 3L
+            getAsInteger(JtxContract.JtxICalObject.COLOR) shouldBe 0xFF112233.toInt()
+            getAsString(JtxContract.JtxICalObject.CONTACT) shouldBe "Jane Contact"
+            getAsInteger(JtxContract.JtxICalObject.GEOFENCE_RADIUS) shouldBe 25
+            get(JtxContract.JtxICalObject.COMPLETED).shouldNotBeNull()
+            get(JtxContract.JtxICalObject.CREATED).shouldNotBeNull()
+            get(JtxContract.JtxICalObject.LAST_MODIFIED).shouldNotBeNull()
+            get(JtxContract.JtxICalObject.DTSTAMP).shouldNotBeNull()
+            get(JtxContract.JtxICalObject.DTSTART).shouldNotBeNull()
+            get(JtxContract.JtxICalObject.DUE).shouldNotBeNull()
+            getAsString(JtxContract.JtxICalObject.RRULE) shouldBe "FREQ=DAILY;COUNT=2"
+        }
 
         val subValues = result.main.entity.subValues
         assertSubValue(
@@ -214,14 +217,15 @@ class JtxObjectBuilderTest {
         assertSubValue(subValues, JtxContract.JtxRelatedto.CONTENT_URI, JtxContract.JtxRelatedto.TEXT, "parent-uid")
         assertSubValue(subValues, JtxContract.JtxResource.CONTENT_URI, JtxContract.JtxResource.TEXT, "projector")
         assertSubValue(subValues, JtxContract.JtxAlarm.CONTENT_URI, JtxContract.JtxAlarm.DESCRIPTION, "reminder")
-        assertTrue(subValues.any {
+        subValues shouldExist {
             it.uri == JtxContract.JtxUnknown.CONTENT_URI &&
                     it.values.getAsString(JtxContract.JtxUnknown.UNKNOWN_VALUE).contains("X-UNKNOWN")
-        })
+        }
 
-        val attachment = result.main.binaryDataRows.single()
-        assertEquals(JtxContract.JtxAttachment.CONTENT_URI, attachment.uri)
-        assertEquals("https://domain.example/file.txt", attachment.values.getAsString(JtxContract.JtxAttachment.URI))
+        assertSoftly(result.main.binaryDataRows.shouldBeSingle()) {
+            uri shouldBe JtxContract.JtxAttachment.CONTENT_URI
+            values.getAsString(JtxContract.JtxAttachment.URI) shouldBe "https://domain.example/file.txt"
+        }
     }
 
     @Test
@@ -233,9 +237,11 @@ class JtxObjectBuilderTest {
 
         val result = builder.build(component)
 
-        assertNotNull(result.main)
-        assertTrue(result.exceptions.isEmpty())
-        assertEquals("VJOURNAL", result.main.entity.entityValues.get(JtxContract.JtxICalObject.COMPONENT))
+        assertSoftly(result) {
+            main.shouldNotBeNull()
+            exceptions.shouldBeEmpty()
+            main.entity.entityValues.get(JtxContract.JtxICalObject.COMPONENT) shouldBe "VJOURNAL"
+        }
     }
 
     @Test
@@ -250,10 +256,11 @@ class JtxObjectBuilderTest {
 
         val result = builder.build(component)
 
-        assertNotNull(result.main)
-        assertFalse(result.exceptions.isEmpty())
-        assertEquals("VJOURNAL", result.main.entity.entityValues.get(JtxContract.JtxICalObject.COMPONENT))
-        assertEquals("VJOURNAL", result.exceptions.single().entity.entityValues.get(JtxContract.JtxICalObject.COMPONENT))
+        assertSoftly(result) {
+            main.shouldNotBeNull()
+            main.entity.entityValues.get(JtxContract.JtxICalObject.COMPONENT) shouldBe "VJOURNAL"
+            exceptions.shouldBeSingle().entity.entityValues.get(JtxContract.JtxICalObject.COMPONENT) shouldBe "VJOURNAL"
+        }
     }
 
     @Test
@@ -266,11 +273,8 @@ class JtxObjectBuilderTest {
             exceptions = listOf(exception)
         )
 
-        try {
+        shouldThrowWithMessage<IllegalArgumentException>("Exceptions need to be of same type as main component") {
             builder.build(component)
-            fail("Expected exception")
-        } catch (e: IllegalArgumentException) {
-            assertEquals("Exceptions need to be of same type as main component", e.message)
         }
     }
 
@@ -286,10 +290,11 @@ class JtxObjectBuilderTest {
 
         val result = builder.build(component)
 
-        assertNotNull(result.main)
-        assertFalse(result.exceptions.isEmpty())
-        assertEquals("VTODO", result.main.entity.entityValues.get(JtxContract.JtxICalObject.COMPONENT))
-        assertEquals("VTODO", result.exceptions.single().entity.entityValues.get(JtxContract.JtxICalObject.COMPONENT))
+        assertSoftly(result) {
+            main.shouldNotBeNull()
+            main.entity.entityValues.get(JtxContract.JtxICalObject.COMPONENT) shouldBe "VTODO"
+            exceptions.shouldBeSingle().entity.entityValues.get(JtxContract.JtxICalObject.COMPONENT) shouldBe "VTODO"
+        }
     }
 
     @Test
@@ -304,10 +309,11 @@ class JtxObjectBuilderTest {
 
         val result = builder.build(component)
 
-        assertNotNull(result.main)
-        assertFalse(result.exceptions.isEmpty())
-        assertEquals("VJOURNAL", result.main.entity.entityValues.get(JtxContract.JtxICalObject.COMPONENT))
-        assertEquals("VJOURNAL", result.exceptions.single().entity.entityValues.get(JtxContract.JtxICalObject.COMPONENT))
+        assertSoftly(result) {
+            main.shouldNotBeNull()
+            main.entity.entityValues.get(JtxContract.JtxICalObject.COMPONENT) shouldBe "VJOURNAL"
+            exceptions.shouldBeSingle().entity.entityValues.get(JtxContract.JtxICalObject.COMPONENT) shouldBe "VJOURNAL"
+        }
     }
 
     private fun assertSubValue(
@@ -316,6 +322,6 @@ class JtxObjectBuilderTest {
         column: String,
         value: String
     ) {
-        assertTrue(subValues.any { it.uri == uri && it.values.getAsString(column) == value })
+        subValues shouldExist { it.uri == uri && it.values.getAsString(column) == value }
     }
 }

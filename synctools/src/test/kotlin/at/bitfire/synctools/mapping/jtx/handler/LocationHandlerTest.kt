@@ -8,12 +8,14 @@ import android.content.ContentValues
 import android.content.Entity
 import androidx.core.content.contentValuesOf
 import at.techbee.jtx.JtxContract
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.Parameter
 import net.fortuna.ical4j.model.component.VToDo
 import net.fortuna.ical4j.model.parameter.AltRep
 import net.fortuna.ical4j.model.property.Location
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -31,7 +33,7 @@ class LocationHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertNull(output.location)
+        output.location.shouldBeNull()
     }
 
     @Test
@@ -41,7 +43,7 @@ class LocationHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals(Location("Vienna, Austria"), output.location)
+        output.location shouldBe Location("Vienna, Austria")
     }
 
     @Test
@@ -56,11 +58,10 @@ class LocationHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals("Office", output.location?.value)
-        assertEquals(
-            "https://example.com/location",
-            output.location?.getParameter<AltRep>(Parameter.ALTREP)?.getOrNull()?.value
-        )
+        assertSoftly(output.location.shouldNotBeNull()) {
+            value shouldBe "Office"
+            getParameter<AltRep>(Parameter.ALTREP)?.getOrNull()?.value shouldBe "https://example.com/location"
+        }
     }
 
     @Test
@@ -74,6 +75,6 @@ class LocationHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertNull(output.location)
+        output.location.shouldBeNull()
     }
 }

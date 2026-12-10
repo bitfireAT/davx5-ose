@@ -8,13 +8,13 @@ import android.content.ContentValues
 import android.content.Entity
 import android.provider.CalendarContract.Events
 import androidx.core.content.contentValuesOf
+import io.kotest.matchers.optional.shouldBeEmpty
+import io.kotest.matchers.optional.shouldBePresent
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VEvent
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import kotlin.jvm.optionals.getOrNull
 
 @RunWith(RobolectricTestRunner::class)
 class UidHandlerTest {
@@ -26,7 +26,7 @@ class UidHandlerTest {
         val result = VEvent()
         val entity = Entity(ContentValues())
         handler.process(entity, entity, result)
-        assertNull(result.uid.getOrNull())
+        result.uid.shouldBeEmpty()
     }
 
     @Test
@@ -36,7 +36,7 @@ class UidHandlerTest {
         ))
         val result = VEvent()
         handler.process(entity, entity, result)
-        assertEquals("from-event", result.uid?.getOrNull()?.value)
+        result.uid.shouldBePresent().value shouldBe "from-event"
     }
 
 }

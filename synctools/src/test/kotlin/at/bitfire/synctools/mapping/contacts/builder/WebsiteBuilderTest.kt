@@ -10,7 +10,9 @@ import at.bitfire.synctools.mapping.contacts.Contact
 import at.bitfire.synctools.mapping.contacts.LabeledProperty
 import at.bitfire.synctools.vcard.property.CustomType
 import ezvcard.property.Url
-import org.junit.Assert.assertEquals
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.shouldBe
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -19,125 +21,127 @@ import org.robolectric.RobolectricTestRunner
 class WebsiteBuilderTest {
 
     @Test
-    fun testEmpty() {
+    fun `build() without URLs returns no rows`() {
         WebsiteBuilder(Uri.EMPTY, null, Contact(), false).build().also { result ->
-            assertEquals(0, result.size)
+            result.shouldBeEmpty()
         }
     }
 
 
     @Test
-    fun testUrl_Empty() {
+    fun `build() with empty URL returns no rows`() {
         WebsiteBuilder(Uri.EMPTY, null, Contact().apply {
             urls += LabeledProperty(Url(""))
         }, false).build().also { result ->
-            assertEquals(0, result.size)
+            result.shouldBeEmpty()
         }
     }
 
     @Test
-    fun testUrl_Value() {
+    fun `build() with URL sets URL`() {
         WebsiteBuilder(Uri.EMPTY, null, Contact().apply {
             urls += LabeledProperty(Url("https://example.com"))
         }, false).build().also { result ->
-            assertEquals("https://example.com", result[0].values[CommonDataKinds.Website.URL])
+            result[0].values[CommonDataKinds.Website.URL] shouldBe "https://example.com"
         }
     }
 
 
     @Test
-    fun testLabel() {
+    fun `build() with label sets TYPE_CUSTOM and LABEL`() {
         WebsiteBuilder(Uri.EMPTY, null, Contact().apply {
             urls += LabeledProperty(Url("https://example.com"), "Label")
         }, false).build().also { result ->
-            assertEquals(CommonDataKinds.Im.TYPE_CUSTOM, result[0].values[CommonDataKinds.Website.TYPE])
-            assertEquals("Label", result[0].values[CommonDataKinds.Website.LABEL])
+            assertSoftly(result[0].values) {
+                get(CommonDataKinds.Website.TYPE) shouldBe CommonDataKinds.Im.TYPE_CUSTOM
+                get(CommonDataKinds.Website.LABEL) shouldBe "Label"
+            }
         }
     }
 
 
     @Test
-    fun testMimeType() {
+    fun `build() sets MIMETYPE`() {
         WebsiteBuilder(Uri.EMPTY, null, Contact().apply {
             urls += LabeledProperty(Url("https://example.com"))
         }, false).build().also { result ->
-            assertEquals(CommonDataKinds.Website.CONTENT_ITEM_TYPE, result[0].values[CommonDataKinds.Website.MIMETYPE])
+            result[0].values[CommonDataKinds.Website.MIMETYPE] shouldBe CommonDataKinds.Website.CONTENT_ITEM_TYPE
         }
     }
 
 
     @Test
-    fun testType_Blog() {
+    fun `build() with blog type sets TYPE_BLOG`() {
         WebsiteBuilder(Uri.EMPTY, null, Contact().apply {
             urls += LabeledProperty(Url("https://example.com").apply {
                 type = CustomType.Url.TYPE_BLOG
             })
         }, false).build().also { result ->
-            assertEquals(CommonDataKinds.Website.TYPE_BLOG, result[0].values[CommonDataKinds.Im.TYPE])
+            result[0].values[CommonDataKinds.Im.TYPE] shouldBe CommonDataKinds.Website.TYPE_BLOG
         }
     }
 
     @Test
-    fun testType_Ftp() {
+    fun `build() with FTP type sets TYPE_FTP`() {
         WebsiteBuilder(Uri.EMPTY, null, Contact().apply {
             urls += LabeledProperty(Url("ftps://example.com").apply {
                 type = CustomType.Url.TYPE_FTP
             })
         }, false).build().also { result ->
-            assertEquals(CommonDataKinds.Website.TYPE_FTP, result[0].values[CommonDataKinds.Im.TYPE])
+            result[0].values[CommonDataKinds.Im.TYPE] shouldBe CommonDataKinds.Website.TYPE_FTP
         }
     }
 
     @Test
-    fun testType_Home() {
+    fun `build() with HOME type sets TYPE_HOME`() {
         WebsiteBuilder(Uri.EMPTY, null, Contact().apply {
             urls += LabeledProperty(Url("https://example.com").apply {
                 type = CustomType.HOME
             })
         }, false).build().also { result ->
-            assertEquals(CommonDataKinds.Website.TYPE_HOME, result[0].values[CommonDataKinds.Im.TYPE])
+            result[0].values[CommonDataKinds.Im.TYPE] shouldBe CommonDataKinds.Website.TYPE_HOME
         }
     }
 
     @Test
-    fun testType_Homepage() {
+    fun `build() with homepage type sets TYPE_HOMEPAGE`() {
         WebsiteBuilder(Uri.EMPTY, null, Contact().apply {
             urls += LabeledProperty(Url("https://example.com").apply {
                 type = CustomType.Url.TYPE_HOMEPAGE
             })
         }, false).build().also { result ->
-            assertEquals(CommonDataKinds.Website.TYPE_HOMEPAGE, result[0].values[CommonDataKinds.Im.TYPE])
+            result[0].values[CommonDataKinds.Im.TYPE] shouldBe CommonDataKinds.Website.TYPE_HOMEPAGE
         }
     }
 
     @Test
-    fun testType_None() {
+    fun `build() without type sets TYPE_OTHER`() {
         WebsiteBuilder(Uri.EMPTY, null, Contact().apply {
             urls += LabeledProperty(Url("ftps://example.com"))
         }, false).build().also { result ->
-            assertEquals(CommonDataKinds.Website.TYPE_OTHER, result[0].values[CommonDataKinds.Im.TYPE])
+            result[0].values[CommonDataKinds.Im.TYPE] shouldBe CommonDataKinds.Website.TYPE_OTHER
         }
     }
 
     @Test
-    fun testType_Profile() {
+    fun `build() with profile type sets TYPE_PROFILE`() {
         WebsiteBuilder(Uri.EMPTY, null, Contact().apply {
             urls += LabeledProperty(Url("https://example.com").apply {
                 type = CustomType.Url.TYPE_PROFILE
             })
         }, false).build().also { result ->
-            assertEquals(CommonDataKinds.Website.TYPE_PROFILE, result[0].values[CommonDataKinds.Im.TYPE])
+            result[0].values[CommonDataKinds.Im.TYPE] shouldBe CommonDataKinds.Website.TYPE_PROFILE
         }
     }
 
     @Test
-    fun testType_Work() {
+    fun `build() with WORK type sets TYPE_WORK`() {
         WebsiteBuilder(Uri.EMPTY, null, Contact().apply {
             urls += LabeledProperty(Url("https://example.com").apply {
                 type = CustomType.WORK
             })
         }, false).build().also { result ->
-            assertEquals(CommonDataKinds.Website.TYPE_WORK, result[0].values[CommonDataKinds.Im.TYPE])
+            result[0].values[CommonDataKinds.Im.TYPE] shouldBe CommonDataKinds.Website.TYPE_WORK
         }
     }
 

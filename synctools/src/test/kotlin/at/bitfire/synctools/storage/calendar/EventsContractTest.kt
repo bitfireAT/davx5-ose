@@ -7,7 +7,7 @@ package at.bitfire.synctools.storage.calendar
 import android.accounts.Account
 import android.net.Uri
 import at.bitfire.synctools.storage.calendar.EventsContract.asSyncAdapter
-import org.junit.Assert.assertEquals
+import io.kotest.matchers.shouldBe
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -16,13 +16,10 @@ import org.robolectric.RobolectricTestRunner
 class EventsContractTest {
 
     @Test
-    fun testUriHelper_asSyncAdapter() {
+    fun `asSyncAdapter() appends account and sync adapter parameters`() {
         val account = Account("testName", "testType")
         val baseUri = Uri.parse("test://example.com/")
-        assertEquals(
-            Uri.parse("$baseUri?account_name=testName&account_type=testType&caller_is_syncadapter=true"),
-            baseUri.asSyncAdapter(account)
-        )
+        baseUri.asSyncAdapter(account) shouldBe Uri.parse("$baseUri?account_name=testName&account_type=testType&caller_is_syncadapter=true")
     }
 
 }

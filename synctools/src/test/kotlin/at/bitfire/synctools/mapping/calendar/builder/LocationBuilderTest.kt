@@ -8,11 +8,11 @@ import android.content.ContentValues
 import android.content.Entity
 import android.provider.CalendarContract.Events
 import at.bitfire.synctools.icalendar.propertyListOf
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VEvent
 import net.fortuna.ical4j.model.property.Location
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -30,8 +30,10 @@ class LocationBuilderTest {
             main = VEvent(),
             to = result
         )
-        assertTrue(result.entityValues.containsKey(Events.EVENT_LOCATION))
-        assertNull(result.entityValues.get(Events.EVENT_LOCATION))
+        assertSoftly(result.entityValues) {
+            containsKey(Events.EVENT_LOCATION) shouldBe true
+            get(Events.EVENT_LOCATION).shouldBeNull()
+        }
     }
 
     @Test
@@ -42,8 +44,10 @@ class LocationBuilderTest {
             main = VEvent(),
             to = result
         )
-        assertTrue(result.entityValues.containsKey(Events.EVENT_LOCATION))
-        assertNull(result.entityValues.get(Events.EVENT_LOCATION))
+        assertSoftly(result.entityValues) {
+            containsKey(Events.EVENT_LOCATION) shouldBe true
+            get(Events.EVENT_LOCATION).shouldBeNull()
+        }
     }
 
     @Test
@@ -54,7 +58,7 @@ class LocationBuilderTest {
             main = VEvent(),
             to = result
         )
-        assertEquals("Event Location", result.entityValues.getAsString(Events.EVENT_LOCATION))
+        result.entityValues.getAsString(Events.EVENT_LOCATION) shouldBe "Event Location"
     }
 
 }

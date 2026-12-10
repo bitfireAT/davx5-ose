@@ -9,10 +9,10 @@ import android.provider.ContactsContract.CommonDataKinds.Phone
 import at.bitfire.synctools.mapping.contacts.Contact
 import at.bitfire.synctools.vcard.property.CustomType
 import ezvcard.parameter.TelephoneType
-import org.junit.Assert.assertArrayEquals
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldBeSingle
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -21,194 +21,194 @@ import org.robolectric.RobolectricTestRunner
 class PhoneHandlerTest {
 
     @Test
-    fun testIsPrimary_False() {
+    fun `handle() with IS_PRIMARY=0 sets no pref`() {
         val contact = Contact()
         PhoneHandler.handle(ContentValues().apply {
             put(Phone.NUMBER, "+1 555 12345")
             put(Phone.IS_PRIMARY, 0)
         }, contact)
-        assertNull(contact.phoneNumbers[0].property.pref)
+        contact.phoneNumbers[0].property.pref.shouldBeNull()
     }
 
     @Test
-    fun testIsPrimary_True() {
+    fun `handle() with IS_PRIMARY=1 sets pref`() {
         val contact = Contact()
         PhoneHandler.handle(ContentValues().apply {
             put(Phone.NUMBER, "+1 555 12345")
             put(Phone.IS_PRIMARY, 1)
         }, contact)
-        assertEquals(1, contact.phoneNumbers[0].property.pref)
+        contact.phoneNumbers[0].property.pref shouldBe 1
     }
 
 
     @Test
-    fun testNumber_Empty() {
+    fun `handle() with empty NUMBER adds no phone number`() {
         val contact = Contact()
         PhoneHandler.handle(ContentValues().apply {
             putNull(Phone.NUMBER)
         }, contact)
-        assertTrue(contact.phoneNumbers.isEmpty())
+        contact.phoneNumbers.shouldBeEmpty()
     }
 
     @Test
-    fun testNumber_Value() {
+    fun `handle() with NUMBER adds phone number`() {
         val contact = Contact()
         PhoneHandler.handle(ContentValues().apply {
             put(Phone.NUMBER, "+1 555 12345")
         }, contact)
-        assertEquals(1, contact.phoneNumbers.size)
-        assertEquals("+1 555 12345", contact.phoneNumbers[0].property.text)
+        contact.phoneNumbers.shouldBeSingle().property.text shouldBe "+1 555 12345"
+
     }
 
 
     @Test
-    fun testType_Assistant() {
+    fun `handle() with TYPE_ASSISTANT sets ASSISTANT type`() {
         val contact = Contact()
         PhoneHandler.handle(ContentValues().apply {
             put(Phone.NUMBER, "+1 555 12345")
             put(Phone.TYPE, Phone.TYPE_ASSISTANT)
         }, contact)
-        assertArrayEquals(arrayOf(CustomType.Phone.ASSISTANT), contact.phoneNumbers[0].property.types.toTypedArray())
+        contact.phoneNumbers[0].property.types.toTypedArray() shouldBe arrayOf(CustomType.Phone.ASSISTANT)
     }
 
     @Test
-    fun testType_Callback() {
+    fun `handle() with TYPE_CALLBACK sets CALLBACK type`() {
         val contact = Contact()
         PhoneHandler.handle(ContentValues().apply {
             put(Phone.NUMBER, "+1 555 12345")
             put(Phone.TYPE, Phone.TYPE_CALLBACK)
         }, contact)
-        assertArrayEquals(arrayOf(CustomType.Phone.CALLBACK), contact.phoneNumbers[0].property.types.toTypedArray())
+        contact.phoneNumbers[0].property.types.toTypedArray() shouldBe arrayOf(CustomType.Phone.CALLBACK)
     }
 
     @Test
-    fun testType_Car() {
+    fun `handle() with TYPE_CAR sets CAR type`() {
         val contact = Contact()
         PhoneHandler.handle(ContentValues().apply {
             put(Phone.NUMBER, "+1 555 12345")
             put(Phone.TYPE, Phone.TYPE_CAR)
         }, contact)
-        assertArrayEquals(arrayOf(TelephoneType.CAR), contact.phoneNumbers[0].property.types.toTypedArray())
+        contact.phoneNumbers[0].property.types.toTypedArray() shouldBe arrayOf(TelephoneType.CAR)
     }
 
     @Test
-    fun testType_CompanyName() {
+    fun `handle() with TYPE_COMPANY_MAIN sets COMPANY_MAIN type`() {
         val contact = Contact()
         PhoneHandler.handle(ContentValues().apply {
             put(Phone.NUMBER, "+1 555 12345")
             put(Phone.TYPE, Phone.TYPE_COMPANY_MAIN)
         }, contact)
-        assertArrayEquals(arrayOf(CustomType.Phone.COMPANY_MAIN), contact.phoneNumbers[0].property.types.toTypedArray())
+        contact.phoneNumbers[0].property.types.toTypedArray() shouldBe arrayOf(CustomType.Phone.COMPANY_MAIN)
     }
 
     @Test
-    fun testType_FaxHome() {
+    fun `handle() with TYPE_FAX_HOME sets FAX and HOME types`() {
         val contact = Contact()
         PhoneHandler.handle(ContentValues().apply {
             put(Phone.NUMBER, "+1 555 12345")
             put(Phone.TYPE, Phone.TYPE_FAX_HOME)
         }, contact)
-        assertArrayEquals(arrayOf(TelephoneType.FAX, TelephoneType.HOME), contact.phoneNumbers[0].property.types.toTypedArray())
+        contact.phoneNumbers[0].property.types.toTypedArray() shouldBe arrayOf(TelephoneType.FAX, TelephoneType.HOME)
     }
 
     @Test
-    fun testType_FaxOther() {
+    fun `handle() with TYPE_OTHER_FAX sets FAX type`() {
         val contact = Contact()
         PhoneHandler.handle(ContentValues().apply {
             put(Phone.NUMBER, "+1 555 12345")
             put(Phone.TYPE, Phone.TYPE_OTHER_FAX)
         }, contact)
-        assertArrayEquals(arrayOf(TelephoneType.FAX), contact.phoneNumbers[0].property.types.toTypedArray())
+        contact.phoneNumbers[0].property.types.toTypedArray() shouldBe arrayOf(TelephoneType.FAX)
     }
 
     @Test
-    fun testType_FaxWork() {
+    fun `handle() with TYPE_FAX_WORK sets FAX and WORK types`() {
         val contact = Contact()
         PhoneHandler.handle(ContentValues().apply {
             put(Phone.NUMBER, "+1 555 12345")
             put(Phone.TYPE, Phone.TYPE_FAX_WORK)
         }, contact)
-        assertArrayEquals(arrayOf(TelephoneType.FAX, TelephoneType.WORK), contact.phoneNumbers[0].property.types.toTypedArray())
+        contact.phoneNumbers[0].property.types.toTypedArray() shouldBe arrayOf(TelephoneType.FAX, TelephoneType.WORK)
     }
 
     @Test
-    fun testType_Home() {
+    fun `handle() with TYPE_HOME sets HOME type`() {
         val contact = Contact()
         PhoneHandler.handle(ContentValues().apply {
             put(Phone.NUMBER, "+1 555 12345")
             put(Phone.TYPE, Phone.TYPE_HOME)
         }, contact)
-        assertArrayEquals(arrayOf(TelephoneType.HOME), contact.phoneNumbers[0].property.types.toTypedArray())
+        contact.phoneNumbers[0].property.types.toTypedArray() shouldBe arrayOf(TelephoneType.HOME)
     }
 
     @Test
-    fun testType_Isdn() {
+    fun `handle() with TYPE_ISDN sets ISDN type`() {
         val contact = Contact()
         PhoneHandler.handle(ContentValues().apply {
             put(Phone.NUMBER, "+1 555 12345")
             put(Phone.TYPE, Phone.TYPE_ISDN)
         }, contact)
-        assertArrayEquals(arrayOf(TelephoneType.ISDN), contact.phoneNumbers[0].property.types.toTypedArray())
+        contact.phoneNumbers[0].property.types.toTypedArray() shouldBe arrayOf(TelephoneType.ISDN)
     }
 
     @Test
-    fun testType_Mms() {
+    fun `handle() with TYPE_MMS sets MMS type`() {
         val contact = Contact()
         PhoneHandler.handle(ContentValues().apply {
             put(Phone.NUMBER, "+1 555 12345")
             put(Phone.TYPE, Phone.TYPE_MMS)
         }, contact)
-        assertArrayEquals(arrayOf(CustomType.Phone.MMS), contact.phoneNumbers[0].property.types.toTypedArray())
+        contact.phoneNumbers[0].property.types.toTypedArray() shouldBe arrayOf(CustomType.Phone.MMS)
     }
 
     @Test
-    fun testType_Pager() {
+    fun `handle() with TYPE_PAGER sets PAGER type`() {
         val contact = Contact()
         PhoneHandler.handle(ContentValues().apply {
             put(Phone.NUMBER, "+1 555 12345")
             put(Phone.TYPE, Phone.TYPE_PAGER)
         }, contact)
-        assertArrayEquals(arrayOf(TelephoneType.PAGER), contact.phoneNumbers[0].property.types.toTypedArray())
+        contact.phoneNumbers[0].property.types.toTypedArray() shouldBe arrayOf(TelephoneType.PAGER)
     }
 
     @Test
-    fun testType_PagerWork() {
+    fun `handle() with TYPE_WORK_PAGER sets PAGER and WORK types`() {
         val contact = Contact()
         PhoneHandler.handle(ContentValues().apply {
             put(Phone.NUMBER, "+1 555 12345")
             put(Phone.TYPE, Phone.TYPE_WORK_PAGER)
         }, contact)
-        assertArrayEquals(arrayOf(TelephoneType.PAGER, TelephoneType.WORK), contact.phoneNumbers[0].property.types.toTypedArray())
+        contact.phoneNumbers[0].property.types.toTypedArray() shouldBe arrayOf(TelephoneType.PAGER, TelephoneType.WORK)
     }
 
     @Test
-    fun testType_Radio() {
+    fun `handle() with TYPE_RADIO sets RADIO type`() {
         val contact = Contact()
         PhoneHandler.handle(ContentValues().apply {
             put(Phone.NUMBER, "+1 555 12345")
             put(Phone.TYPE, Phone.TYPE_RADIO)
         }, contact)
-        assertArrayEquals(arrayOf(CustomType.Phone.RADIO), contact.phoneNumbers[0].property.types.toTypedArray())
+        contact.phoneNumbers[0].property.types.toTypedArray() shouldBe arrayOf(CustomType.Phone.RADIO)
     }
 
     @Test
-    fun testType_Work() {
+    fun `handle() with TYPE_WORK sets WORK type`() {
         val contact = Contact()
         PhoneHandler.handle(ContentValues().apply {
             put(Phone.NUMBER, "+1 555 12345")
             put(Phone.TYPE, Phone.TYPE_WORK)
         }, contact)
-        assertArrayEquals(arrayOf(TelephoneType.WORK), contact.phoneNumbers[0].property.types.toTypedArray())
+        contact.phoneNumbers[0].property.types.toTypedArray() shouldBe arrayOf(TelephoneType.WORK)
     }
 
     @Test
-    fun testType_WorkMobile() {
+    fun `handle() with TYPE_WORK_MOBILE sets CELL and WORK types`() {
         val contact = Contact()
         PhoneHandler.handle(ContentValues().apply {
             put(Phone.NUMBER, "+1 555 12345")
             put(Phone.TYPE, Phone.TYPE_WORK_MOBILE)
         }, contact)
-        assertArrayEquals(arrayOf(TelephoneType.CELL, TelephoneType.WORK), contact.phoneNumbers[0].property.types.toTypedArray())
+        contact.phoneNumbers[0].property.types.toTypedArray() shouldBe arrayOf(TelephoneType.CELL, TelephoneType.WORK)
     }
 
 }

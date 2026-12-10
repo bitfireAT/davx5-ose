@@ -6,8 +6,9 @@ package at.bitfire.synctools.storage
 
 import android.content.ContentValues
 import android.database.MatrixCursor
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -16,18 +17,20 @@ import org.robolectric.RobolectricTestRunner
 class ContentValuesHelpersTest {
 
     @Test
-    fun testCursorToContentValues() {
+    fun `toContentValues() returns values of current cursor row`() {
         val columns = arrayOf("col1", "col2")
         val c = MatrixCursor(columns)
         c.addRow(arrayOf("row1_val1", "row1_val2"))
         c.moveToFirst()
         val values = c.toContentValues()
-        assertEquals("row1_val1", values.getAsString("col1"))
-        assertEquals("row1_val2", values.getAsString("col2"))
+        assertSoftly(values) {
+            getAsString("col1") shouldBe "row1_val1"
+            getAsString("col2") shouldBe "row1_val2"
+        }
     }
 
     @Test
-    fun testContentValuesRemoveBlank() {
+    fun `removeBlank() removes blank String values`() {
         val values = ContentValues()
         values.put("key1", "value")
         values.put("key2", 1L)
@@ -36,12 +39,14 @@ class ContentValuesHelpersTest {
         values.put("key5", " \n ")
         values.put("key6", " ")
         values.removeBlank()
-        assertEquals("value", values.getAsString("key1"))
-        assertEquals(1L, values.getAsLong("key2"))
-        assertNull(values.get("key3"))
-        assertNull(values.get("key4"))
-        assertNull(values.get("key5"))
-        assertNull(values.get("key6"))
+        assertSoftly(values) {
+            getAsString("key1") shouldBe "value"
+            getAsLong("key2") shouldBe 1L
+            get("key3").shouldBeNull()
+            get("key4").shouldBeNull()
+            get("key5").shouldBeNull()
+            get("key6").shouldBeNull()
+        }
     }
 
 }

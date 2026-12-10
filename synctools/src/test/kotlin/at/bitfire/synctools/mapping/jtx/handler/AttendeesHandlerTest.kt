@@ -9,6 +9,11 @@ import android.content.Entity
 import android.net.Uri
 import androidx.core.content.contentValuesOf
 import at.techbee.jtx.JtxContract
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.Parameter
 import net.fortuna.ical4j.model.Property
 import net.fortuna.ical4j.model.component.CalendarComponent
@@ -27,10 +32,6 @@ import net.fortuna.ical4j.model.parameter.Rsvp
 import net.fortuna.ical4j.model.parameter.SentBy
 import net.fortuna.ical4j.model.parameter.XParameter
 import net.fortuna.ical4j.model.property.Attendee
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -49,7 +50,7 @@ class AttendeesHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals(0, output.attendees.size)
+        output.attendees.shouldBeEmpty()
     }
 
     @Test
@@ -63,7 +64,7 @@ class AttendeesHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals(0, output.attendees.size)
+        output.attendees.shouldBeEmpty()
     }
 
     @Test
@@ -75,7 +76,7 @@ class AttendeesHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals(URI("mailto:attendee@domain.example"), output.firstAttendee.calAddress)
+        output.firstAttendee.calAddress shouldBe URI("mailto:attendee@domain.example")
     }
 
     @Test
@@ -87,7 +88,7 @@ class AttendeesHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals(0, output.attendees.size)
+        output.attendees.shouldBeEmpty()
     }
 
     @Test
@@ -99,8 +100,10 @@ class AttendeesHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertNull(output.firstAttendee.calAddress)
-        assertEquals("Jane Attendee", output.firstAttendee.cn?.value)
+        assertSoftly(output.firstAttendee) {
+            calAddress.shouldBeNull()
+            cn?.value shouldBe "Jane Attendee"
+        }
     }
 
     @Test
@@ -112,7 +115,7 @@ class AttendeesHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals(URI("mailto:attendee@domain.example"), output.firstAttendee.calAddress)
+        output.firstAttendee.calAddress shouldBe URI("mailto:attendee@domain.example")
     }
 
     @Test
@@ -138,20 +141,21 @@ class AttendeesHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        val attendee = output.firstAttendee
-        assertEquals(URI("mailto:attendee@domain.example"), attendee.calAddress)
-        assertEquals("Jane Attendee", attendee.cn?.value)
-        assertEquals("\"mailto:delegated-to@domain.example\"", attendee.delegatedTo?.value)
-        assertEquals("\"mailto:delegated-from@domain.example\"", attendee.delegatedFrom?.value)
-        assertEquals(CuType.INDIVIDUAL, attendee.cuType)
-        assertEquals("ldap://ldap.domain.example/something", attendee.dir?.value)
-        assertEquals("en-US", attendee.language?.value)
-        assertEquals("\"mailto:list@domain.example\"", attendee.member?.value)
-        assertEquals(PartStat.ACCEPTED, attendee.partStat)
-        assertEquals(Role.REQ_PARTICIPANT, attendee.role)
-        assertFalse(attendee.rsvp?.rsvp ?: true)
-        assertEquals("mailto:sent-by@domain.example", attendee.sentBy?.value)
-        assertEquals("custom-value", attendee.getParameter<XParameter>("X-CUSTOM").getOrNull()?.value)
+        assertSoftly(output.firstAttendee) {
+            calAddress shouldBe URI("mailto:attendee@domain.example")
+            cn?.value shouldBe "Jane Attendee"
+            delegatedTo?.value shouldBe "\"mailto:delegated-to@domain.example\""
+            delegatedFrom?.value shouldBe "\"mailto:delegated-from@domain.example\""
+            cuType shouldBe CuType.INDIVIDUAL
+            dir?.value shouldBe "ldap://ldap.domain.example/something"
+            language?.value shouldBe "en-US"
+            member?.value shouldBe "\"mailto:list@domain.example\""
+            partStat shouldBe PartStat.ACCEPTED
+            role shouldBe Role.REQ_PARTICIPANT
+            (rsvp?.rsvp ?: true) shouldBe false
+            sentBy?.value shouldBe "mailto:sent-by@domain.example"
+            getParameter<XParameter>("X-CUSTOM").getOrNull()?.value shouldBe "custom-value"
+        }
     }
 
     @Test
@@ -164,9 +168,9 @@ class AttendeesHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals(2, output.attendees.size)
-        assertEquals(URI("mailto:one@domain.example"), output.attendees[0].calAddress)
-        assertEquals(URI("mailto:two@domain.example"), output.attendees[1].calAddress)
+        output.attendees shouldHaveSize 2
+        output.attendees[0].calAddress shouldBe URI("mailto:one@domain.example")
+        output.attendees[1].calAddress shouldBe URI("mailto:two@domain.example")
     }
 
     @Test
@@ -190,7 +194,7 @@ class AttendeesHandlerTest {
 
             handler.process(from = input, main = input, to = output)
 
-            assertEquals(cuType, output.firstAttendee.cuType)
+            output.firstAttendee.cuType shouldBe cuType
         }
     }
 
@@ -206,7 +210,7 @@ class AttendeesHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals(CuType.UNKNOWN, output.firstAttendee.cuType)
+        output.firstAttendee.cuType shouldBe CuType.UNKNOWN
     }
 
     @Test
@@ -222,7 +226,7 @@ class AttendeesHandlerTest {
 
             handler.process(from = input, main = input, to = output)
 
-            assertTrue(output.firstAttendee.rsvp?.rsvp ?: false)
+            (output.firstAttendee.rsvp?.rsvp ?: false) shouldBe true
         }
     }
 
@@ -239,7 +243,7 @@ class AttendeesHandlerTest {
 
             handler.process(from = input, main = input, to = output)
 
-            assertFalse(output.firstAttendee.rsvp?.rsvp ?: true)
+            (output.firstAttendee.rsvp?.rsvp ?: true) shouldBe false
         }
     }
 }

@@ -8,8 +8,10 @@ import android.content.ContentValues
 import android.provider.ContactsContract.CommonDataKinds.Nickname
 import at.bitfire.synctools.mapping.contacts.Contact
 import at.bitfire.synctools.vcard.property.CustomType
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -18,69 +20,79 @@ import org.robolectric.RobolectricTestRunner
 class NicknameHandlerTest {
 
     @Test
-    fun testNickname_Empty() {
+    fun `handle() with empty NAME sets no nickname`() {
         val contact = Contact()
         NicknameHandler.handle(ContentValues().apply {
             putNull(Nickname.NAME)
         }, contact)
-        assertNull(contact.nickName)
+        contact.nickName.shouldBeNull()
     }
 
 
     @Test
-    fun testNickname_TypeCustom_NoLabel() {
+    fun `handle() with TYPE_CUSTOM without label sets no label`() {
         val contact = Contact()
         NicknameHandler.handle(ContentValues().apply {
             put(Nickname.NAME, "Nick")
             put(Nickname.TYPE, Nickname.TYPE_CUSTOM)
         }, contact)
-        assertEquals("Nick", contact.nickName!!.property.values[0])
-        assertNull(contact.nickName!!.label)
+        assertSoftly(contact.nickName.shouldNotBeNull()) {
+            property.values[0] shouldBe "Nick"
+            label.shouldBeNull()
+        }
     }
 
     @Test
-    fun testNickname_TypeCustom_WithLabel() {
+    fun `handle() with TYPE_CUSTOM with label sets label`() {
         val contact = Contact()
         NicknameHandler.handle(ContentValues().apply {
             put(Nickname.NAME, "Nick")
             put(Nickname.TYPE, Nickname.TYPE_CUSTOM)
             put(Nickname.LABEL, "Label")
         }, contact)
-        assertEquals("Nick", contact.nickName!!.property.values[0])
-        assertEquals("Label", contact.nickName!!.label)
+        assertSoftly(contact.nickName.shouldNotBeNull()) {
+            property.values[0] shouldBe "Nick"
+            label shouldBe "Label"
+        }
     }
 
     @Test
-    fun testNickname_TypeInitials() {
+    fun `handle() with TYPE_INITIALS sets INITIALS type`() {
         val contact = Contact()
         NicknameHandler.handle(ContentValues().apply {
             put(Nickname.NAME, "I1")
             put(Nickname.TYPE, Nickname.TYPE_INITIALS)
         }, contact)
-        assertEquals("I1", contact.nickName!!.property.values[0])
-        assertEquals(CustomType.Nickname.INITIALS, contact.nickName!!.property.type)
+        assertSoftly(contact.nickName.shouldNotBeNull()) {
+            property.values[0] shouldBe "I1"
+            property.type shouldBe CustomType.Nickname.INITIALS
+        }
     }
 
     @Test
-    fun testNickname_TypeMaidenName() {
+    fun `handle() with TYPE_MAIDEN_NAME sets MAIDEN_NAME type`() {
         val contact = Contact()
         NicknameHandler.handle(ContentValues().apply {
             put(Nickname.NAME, "Mai Den")
             put(Nickname.TYPE, Nickname.TYPE_MAIDEN_NAME)
         }, contact)
-        assertEquals("Mai Den", contact.nickName!!.property.values[0])
-        assertEquals(CustomType.Nickname.MAIDEN_NAME, contact.nickName!!.property.type)
+        assertSoftly(contact.nickName.shouldNotBeNull()) {
+            property.values[0] shouldBe "Mai Den"
+            property.type shouldBe CustomType.Nickname.MAIDEN_NAME
+        }
     }
 
     @Test
-    fun testNickname_TypeShortName() {
+    fun `handle() with TYPE_SHORT_NAME sets SHORT_NAME type`() {
         val contact = Contact()
         NicknameHandler.handle(ContentValues().apply {
             put(Nickname.NAME, "Short Name")
             put(Nickname.TYPE, Nickname.TYPE_SHORT_NAME)
         }, contact)
-        assertEquals("Short Name", contact.nickName!!.property.values[0])
-        assertEquals(CustomType.Nickname.SHORT_NAME, contact.nickName!!.property.type)
+        assertSoftly(contact.nickName.shouldNotBeNull()) {
+            property.values[0] shouldBe "Short Name"
+            property.type shouldBe CustomType.Nickname.SHORT_NAME
+        }
     }
 
 }

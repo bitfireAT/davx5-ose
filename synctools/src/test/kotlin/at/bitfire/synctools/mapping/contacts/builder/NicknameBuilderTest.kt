@@ -10,7 +10,11 @@ import at.bitfire.synctools.mapping.contacts.Contact
 import at.bitfire.synctools.mapping.contacts.LabeledProperty
 import at.bitfire.synctools.vcard.property.CustomType
 import ezvcard.property.Nickname
-import org.junit.Assert.assertEquals
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldBeSingle
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.shouldBe
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -19,15 +23,15 @@ import org.robolectric.RobolectricTestRunner
 class NicknameBuilderTest {
 
     @Test
-    fun testEmpty() {
+    fun `build() without nickname returns no rows`() {
         NicknameBuilder(Uri.EMPTY, null, Contact(), false).build().also { result ->
-            assertEquals(0, result.size)
+            result.shouldBeEmpty()
         }
     }
 
 
     @Test
-    fun testLabel() {
+    fun `build() with label sets TYPE_CUSTOM and LABEL`() {
         val c = Contact().apply {
             nickName = LabeledProperty(Nickname().apply {
                 values.add("Nick 1")
@@ -35,29 +39,30 @@ class NicknameBuilderTest {
             }, "Label 1")
         }
         NicknameBuilder(Uri.EMPTY, null, c, false).build().also { result ->
-            assertEquals(1, result.size)
-            assertEquals("Nick 1", result[0].values[CommonDataKinds.Nickname.NAME])
-            assertEquals(CommonDataKinds.Nickname.TYPE_CUSTOM, result[0].values[CommonDataKinds.Nickname.TYPE])
-            assertEquals("Label 1", result[0].values[CommonDataKinds.Nickname.LABEL])
+            assertSoftly(result.shouldBeSingle().values) {
+                get(CommonDataKinds.Nickname.NAME) shouldBe "Nick 1"
+                get(CommonDataKinds.Nickname.TYPE) shouldBe CommonDataKinds.Nickname.TYPE_CUSTOM
+                get(CommonDataKinds.Nickname.LABEL) shouldBe "Label 1"
+            }
         }
     }
 
 
     @Test
-    fun testMimeType() {
+    fun `build() sets MIMETYPE`() {
         val c = Contact().apply {
             nickName = LabeledProperty(Nickname().apply {
                 values.add("Name 1")
             })
         }
         NicknameBuilder(Uri.EMPTY, null, c, false).build().also { result ->
-            assertEquals(CommonDataKinds.Nickname.CONTENT_ITEM_TYPE, result[0].values[CommonDataKinds.Nickname.MIMETYPE])
+            result[0].values[CommonDataKinds.Nickname.MIMETYPE] shouldBe CommonDataKinds.Nickname.CONTENT_ITEM_TYPE
         }
     }
 
 
     @Test
-    fun testType_Initials() {
+    fun `build() with INITIALS type sets TYPE_INITIALS`() {
         val c = Contact().apply {
             nickName = LabeledProperty(Nickname().apply {
                 values.add("N1")
@@ -65,14 +70,15 @@ class NicknameBuilderTest {
             })
         }
         NicknameBuilder(Uri.EMPTY, null, c, false).build().also { result ->
-            assertEquals(1, result.size)
-            assertEquals("N1", result[0].values[CommonDataKinds.Nickname.NAME])
-            assertEquals(CommonDataKinds.Nickname.TYPE_INITIALS, result[0].values[CommonDataKinds.Nickname.TYPE])
+            assertSoftly(result.shouldBeSingle().values) {
+                get(CommonDataKinds.Nickname.NAME) shouldBe "N1"
+                get(CommonDataKinds.Nickname.TYPE) shouldBe CommonDataKinds.Nickname.TYPE_INITIALS
+            }
         }
     }
 
     @Test
-    fun testType_MaidenName() {
+    fun `build() with MAIDEN_NAME type sets TYPE_MAIDEN_NAME`() {
         val c = Contact().apply {
             nickName = LabeledProperty(Nickname().apply {
                 values.add("Mai Den")
@@ -80,14 +86,15 @@ class NicknameBuilderTest {
             })
         }
         NicknameBuilder(Uri.EMPTY, null, c, false).build().also { result ->
-            assertEquals(1, result.size)
-            assertEquals("Mai Den", result[0].values[CommonDataKinds.Nickname.NAME])
-            assertEquals(CommonDataKinds.Nickname.TYPE_MAIDEN_NAME, result[0].values[CommonDataKinds.Nickname.TYPE])
+            assertSoftly(result.shouldBeSingle().values) {
+                get(CommonDataKinds.Nickname.NAME) shouldBe "Mai Den"
+                get(CommonDataKinds.Nickname.TYPE) shouldBe CommonDataKinds.Nickname.TYPE_MAIDEN_NAME
+            }
         }
     }
 
     @Test
-    fun testType_ShortName() {
+    fun `build() with SHORT_NAME type sets TYPE_SHORT_NAME`() {
         val c = Contact().apply {
             nickName = LabeledProperty(Nickname().apply {
                 values.add("Short Name")
@@ -95,15 +102,16 @@ class NicknameBuilderTest {
             })
         }
         NicknameBuilder(Uri.EMPTY, null, c, false).build().also { result ->
-            assertEquals(1, result.size)
-            assertEquals("Short Name", result[0].values[CommonDataKinds.Nickname.NAME])
-            assertEquals(CommonDataKinds.Nickname.TYPE_SHORT_NAME, result[0].values[CommonDataKinds.Nickname.TYPE])
+            assertSoftly(result.shouldBeSingle().values) {
+                get(CommonDataKinds.Nickname.NAME) shouldBe "Short Name"
+                get(CommonDataKinds.Nickname.TYPE) shouldBe CommonDataKinds.Nickname.TYPE_SHORT_NAME
+            }
         }
     }
 
 
     @Test
-    fun testValue_TwoValues() {
+    fun `build() with two values returns two rows`() {
         val c = Contact().apply {
             nickName = LabeledProperty(Nickname().apply {
                 values.add("Nick 1")
@@ -111,9 +119,9 @@ class NicknameBuilderTest {
             })
         }
         NicknameBuilder(Uri.EMPTY, null, c, false).build().also { result ->
-            assertEquals(2, result.size)
-            assertEquals("Nick 1", result[0].values[CommonDataKinds.Nickname.NAME])
-            assertEquals("Nick 2", result[1].values[CommonDataKinds.Nickname.NAME])
+            result shouldHaveSize 2
+            result[0].values[CommonDataKinds.Nickname.NAME] shouldBe "Nick 1"
+            result[1].values[CommonDataKinds.Nickname.NAME] shouldBe "Nick 2"
         }
     }
 

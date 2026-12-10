@@ -11,15 +11,17 @@ import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.mapping.tasks.VToDoUtil
 import at.bitfire.synctools.storage.tasks.DmfsTaskList
 import at.bitfire.synctools.test.shouldMatch
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldBeSingle
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
 import net.fortuna.ical4j.model.parameter.RelType
 import net.fortuna.ical4j.model.property.RelatedTo
 import org.dmfs.tasks.contract.TaskContract.Property.Relation
 import org.dmfs.tasks.contract.TaskContract.Tasks
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -40,9 +42,11 @@ class RelationsBuilderTest {
             from = VToDoUtil.build(),
             to = result
         )
-        assertTrue(result.entityValues.containsKey(Tasks.PARENT_ID))
-        assertNull(result.entityValues.get(Tasks.PARENT_ID))
-        assertTrue(result.subValues.isEmpty())
+        assertSoftly(result.entityValues) {
+            containsKey(Tasks.PARENT_ID) shouldBe true
+            get(Tasks.PARENT_ID).shouldBeNull()
+        }
+        result.subValues.shouldBeEmpty()
     }
 
     @Test
@@ -52,13 +56,14 @@ class RelationsBuilderTest {
             from = VToDoUtil.build(RelatedTo("parent-uid")),
             to = result
         )
-        assertEquals(1, result.subValues.size)
-        result.subValues.first().values shouldMatch contentValuesOf(
-            Relation.MIMETYPE to Relation.CONTENT_ITEM_TYPE,
-            Relation.RELATED_UID to "parent-uid",
-            Relation.RELATED_TYPE to Relation.RELTYPE_PARENT
-        )
-        assertEquals(propertiesUri, result.subValues.first().uri)
+        assertSoftly(result.subValues.shouldBeSingle()) {
+            values shouldMatch contentValuesOf(
+                Relation.MIMETYPE to Relation.CONTENT_ITEM_TYPE,
+                Relation.RELATED_UID to "parent-uid",
+                Relation.RELATED_TYPE to Relation.RELTYPE_PARENT
+            )
+            uri shouldBe propertiesUri
+        }
     }
 
     @Test
@@ -69,8 +74,7 @@ class RelationsBuilderTest {
             from = VToDoUtil.build(related),
             to = result
         )
-        assertEquals(1, result.subValues.size)
-        result.subValues.first().values shouldMatch contentValuesOf(
+        result.subValues.shouldBeSingle().values shouldMatch contentValuesOf(
             Relation.MIMETYPE to Relation.CONTENT_ITEM_TYPE,
             Relation.RELATED_UID to "child-uid",
             Relation.RELATED_TYPE to Relation.RELTYPE_CHILD
@@ -85,8 +89,7 @@ class RelationsBuilderTest {
             from = VToDoUtil.build(related),
             to = result
         )
-        assertEquals(1, result.subValues.size)
-        result.subValues.first().values shouldMatch contentValuesOf(
+        result.subValues.shouldBeSingle().values shouldMatch contentValuesOf(
             Relation.MIMETYPE to Relation.CONTENT_ITEM_TYPE,
             Relation.RELATED_UID to "sibling-uid",
             Relation.RELATED_TYPE to Relation.RELTYPE_SIBLING

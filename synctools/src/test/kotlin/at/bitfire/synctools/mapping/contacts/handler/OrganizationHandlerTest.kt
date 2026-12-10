@@ -7,8 +7,10 @@ package at.bitfire.synctools.mapping.contacts.handler
 import android.content.ContentValues
 import android.provider.ContactsContract.CommonDataKinds.Organization
 import at.bitfire.synctools.mapping.contacts.Contact
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import io.kotest.matchers.collections.shouldBeSingle
+import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -17,65 +19,62 @@ import org.robolectric.RobolectricTestRunner
 class OrganizationHandlerTest {
 
     @Test
-    fun testJobDescription() {
+    fun `handle() with JOB_DESCRIPTION sets job description`() {
         val contact = Contact()
         OrganizationHandler.handle(ContentValues().apply {
             put(Organization.JOB_DESCRIPTION, "Job Description")
         }, contact)
-        assertEquals("Job Description", contact.jobDescription)
+        contact.jobDescription shouldBe "Job Description"
     }
 
 
     @Test
-    fun testJobTitle() {
+    fun `handle() with TITLE sets job title`() {
         val contact = Contact()
         OrganizationHandler.handle(ContentValues().apply {
             put(Organization.TITLE, "Job Title")
         }, contact)
-        assertEquals("Job Title", contact.jobTitle)
+        contact.jobTitle shouldBe "Job Title"
     }
 
 
     @Test
-    fun testOrganization_Empty() {
+    fun `handle() with empty COMPANY and DEPARTMENT sets no organization`() {
         val contact = Contact()
         OrganizationHandler.handle(ContentValues().apply {
             putNull(Organization.COMPANY)
             putNull(Organization.DEPARTMENT)
         }, contact)
-        assertNull(contact.organization)
+        contact.organization.shouldBeNull()
     }
 
     @Test
-    fun testOrganization_Company() {
+    fun `handle() with COMPANY sets organization`() {
         val contact = Contact()
         OrganizationHandler.handle(ContentValues().apply {
             put(Organization.COMPANY, "Company")
         }, contact)
-        assertEquals(1, contact.organization!!.values.size)
-        assertEquals("Company", contact.organization!!.values.first())
+        contact.organization!!.values.shouldBeSingle() shouldBe "Company"
     }
 
     @Test
-    fun testOrganization_CompanyDepartment() {
+    fun `handle() with COMPANY and DEPARTMENT sets organization with both values`() {
         val contact = Contact()
         OrganizationHandler.handle(ContentValues().apply {
             put(Organization.COMPANY, "Company")
             put(Organization.DEPARTMENT, "Department")
         }, contact)
-        assertEquals(2, contact.organization!!.values.size)
-        assertEquals("Company", contact.organization!!.values[0])
-        assertEquals("Department", contact.organization!!.values[1])
+        contact.organization!!.values.shouldContainExactly("Company", "Department")
     }
 
     @Test
-    fun testOrganization_Department() {
+    fun `handle() with DEPARTMENT sets organization`() {
         val contact = Contact()
         OrganizationHandler.handle(ContentValues().apply {
             put(Organization.DEPARTMENT, "Department")
         }, contact)
-        assertEquals(1, contact.organization!!.values.size)
-        assertEquals("Department", contact.organization!!.values[0])
+        contact.organization!!.values.shouldBeSingle() shouldBe "Department"
+
     }
 
 }

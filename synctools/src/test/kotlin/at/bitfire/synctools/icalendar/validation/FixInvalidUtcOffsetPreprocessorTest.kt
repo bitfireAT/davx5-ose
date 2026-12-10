@@ -4,9 +4,7 @@
 
 package at.bitfire.synctools.icalendar.validation
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
+import io.kotest.matchers.shouldBe
 import org.junit.Test
 
 class FixInvalidUtcOffsetPreprocessorTest {
@@ -14,47 +12,41 @@ class FixInvalidUtcOffsetPreprocessorTest {
     private val processor = FixInvalidUtcOffsetPreprocessor()
 
     @Test
-    fun test_repairLine_NoOccurrence() {
-        assertEquals(
-            "Some String",
-            processor.repairLine("Some String"))
+    fun `repairLine() without occurrence returns line unchanged`() {
+        processor.repairLine("Some String") shouldBe "Some String"
     }
 
     @Test
-    fun test_repairLine_TzOffsetFrom_Invalid() {
-        assertEquals("TZOFFSETFROM:+005730",
-            processor.repairLine("TZOFFSETFROM:+5730"))
+    fun `repairLine() fixes invalid TZOFFSETFROM`() {
+        processor.repairLine("TZOFFSETFROM:+5730") shouldBe "TZOFFSETFROM:+005730"
     }
 
     @Test
-    fun test_repairLine_TzOffsetFrom_Valid() {
-        assertEquals("TZOFFSETFROM:+005730",
-            processor.repairLine("TZOFFSETFROM:+005730"))
+    fun `repairLine() keeps valid TZOFFSETFROM`() {
+        processor.repairLine("TZOFFSETFROM:+005730") shouldBe "TZOFFSETFROM:+005730"
     }
 
     @Test
-    fun test_repairLine_TzOffsetTo_Invalid() {
-        assertEquals("TZOFFSETTO:+005730",
-            processor.repairLine("TZOFFSETTO:+5730"))
+    fun `repairLine() fixes invalid TZOFFSETTO`() {
+        processor.repairLine("TZOFFSETTO:+5730") shouldBe "TZOFFSETTO:+005730"
     }
 
     @Test
-    fun test_repairLine_TzOffsetTo_Valid() {
-        assertEquals("TZOFFSETTO:+005730",
-            processor.repairLine("TZOFFSETTO:+005730"))
+    fun `repairLine() keeps valid TZOFFSETTO`() {
+        processor.repairLine("TZOFFSETTO:+005730") shouldBe "TZOFFSETTO:+005730"
     }
 
 
     @Test
-    fun test_RegexpForProblem_TzOffsetTo_Invalid() {
+    fun `regexpForProblem matches invalid TZOFFSETTO`() {
         val regex = processor.regexpForProblem
-        assertTrue(regex.matches("TZOFFSETTO:+5730"))
+        regex.matches("TZOFFSETTO:+5730") shouldBe true
     }
 
     @Test
-    fun test_RegexpForProblem_TzOffsetTo_Valid() {
+    fun `regexpForProblem does not match valid TZOFFSETTO`() {
         val regex = processor.regexpForProblem
-        assertFalse(regex.matches("TZOFFSETTO:+005730"))
+        regex.matches("TZOFFSETTO:+005730") shouldBe false
     }
 
 }

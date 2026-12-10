@@ -7,6 +7,12 @@ package at.bitfire.synctools.icalendar
 import at.bitfire.dateTimeValue
 import at.bitfire.synctools.icalendar.validation.ICalPreprocessor
 import at.bitfire.synctools.util.getTimeZoneOrThrow
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.optional.shouldBePresent
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import net.fortuna.ical4j.data.CalendarBuilder
 import net.fortuna.ical4j.data.CalendarOutputter
 import net.fortuna.ical4j.model.Calendar
@@ -27,10 +33,6 @@ import net.fortuna.ical4j.model.property.DtStart
 import net.fortuna.ical4j.model.property.ProdId
 import net.fortuna.ical4j.transform.compliance.DatePropertyRule
 import net.fortuna.ical4j.util.CompatibilityHints
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import java.io.StringReader
@@ -63,7 +65,7 @@ class Ical4jTest {
             )
         ).getComponent<VEvent>(Component.VEVENT).get()
         val attendee = event.getRequiredProperty<Attendee>(Property.ATTENDEE)
-        assertEquals("attendee1@example.virtual", attendee.getRequiredParameter<Email>(Parameter.EMAIL).value)
+        attendee.getRequiredParameter<Email>(Parameter.EMAIL).value shouldBe "attendee1@example.virtual"
     }
 
     @Test
@@ -77,7 +79,7 @@ class Ical4jTest {
             "20250815"
         )
 
-        assertEquals("20250815T000000Z", completed.value)
+        completed.value shouldBe "20250815T000000Z"
     }
 
     @Test
@@ -114,8 +116,10 @@ class Ical4jTest {
         val dtStart = vEvent.requireDtStart<ZonedDateTime>()
         // the moment and the wall-clock time, not how the parser chose to name the zone
         val expected = ZonedDateTime.of(2025, 8, 28, 13, 0, 0, 0, ZoneId.of("America/Asuncion"))
-        assertEquals(expected.toInstant(), dtStart.date.toInstant())
-        assertEquals(expected.toLocalDateTime(), dtStart.date.toLocalDateTime())
+        assertSoftly(dtStart.date) {
+            toInstant() shouldBe expected.toInstant()
+            toLocalDateTime() shouldBe expected.toLocalDateTime()
+        }
     }
 
     @Test
@@ -126,29 +130,29 @@ class Ical4jTest {
 
         val writer = StringWriter()
         CalendarOutputter().output(calendar, writer)
-        assertEquals("BEGIN:VCALENDAR\r\n" +
+        writer.toString() shouldBe "BEGIN:VCALENDAR\r\n" +
                 "PRODID:01234567890123456789012345678901234567890123456789012345678901234567\r\n" +
-                "END:VCALENDAR\r\n", writer.toString())
+                "END:VCALENDAR\r\n"
     }
 
     @Test
     fun `TemporalAmountAdapter durationToString drops minutes`() {
         // https://github.com/ical4j/ical4j/issues/420
-        assertEquals("P1DT1H4M", TemporalAmountAdapter.parse("P1DT1H4M").toString())
+        TemporalAmountAdapter.parse("P1DT1H4M").toString() shouldBe "P1DT1H4M"
     }
 
     @Test
     fun `TemporalAmountAdapter months`() {
         // https://github.com/ical4j/ical4j/issues/419
         // A month usually doesn't have 4 weeks = 4*7 days = 28 days (except February in non-leap years).
-        assertNotEquals("P4W", TemporalAmountAdapter(Period.ofMonths(1)).toString())
+        TemporalAmountAdapter(Period.ofMonths(1)).toString() shouldNotBe "P4W"
     }
 
     @Test
     fun `TemporalAmountAdapter year`() {
         // https://github.com/ical4j/ical4j/issues/419
         // A year has 365 or 366 days, but never 52 weeks = 52*7 days = 364 days.
-        assertNotEquals("P52W", TemporalAmountAdapter(Period.ofYears(1)).toString())
+        TemporalAmountAdapter(Period.ofYears(1)).toString() shouldNotBe "P52W"
     }
 
     @Test
@@ -156,8 +160,8 @@ class Ical4jTest {
         // https://github.com/ical4j/ical4j/issues/880
         val zdt = ZonedDateTime.of(2026, 5, 28, 18, 4, 22, 0, ZoneOffset.UTC)
         val instant = zdt.toInstant()
-        assertEquals(0, TemporalComparator().compare(zdt, instant))
-        assertEquals(0, TemporalComparator().compare(instant, zdt))
+        TemporalComparator().compare(zdt, instant) shouldBe 0
+        TemporalComparator().compare(instant, zdt) shouldBe 0
     }
 
     @Test
@@ -169,10 +173,7 @@ class Ical4jTest {
 
         val offset = darwin.getOffset(timestamp)
 
-        assertEquals(
-            Duration.ofHours(9) + Duration.ofMinutes(30),
-            Duration.ofMillis(offset.toLong())
-        )
+        Duration.ofMillis(offset.toLong()) shouldBe Duration.ofHours(9) + Duration.ofMinutes(30)
     }
 
     @Test
@@ -213,7 +214,7 @@ class Ical4jTest {
         val iCalFromGoogle = CalendarBuilder().build(StringReader(vtzFromGoogle))
         val event = iCalFromGoogle.getComponent<VEvent>(Component.VEVENT).get()
         val startDate = event.requireDtStart<ZonedDateTime>().date
-        assertEquals(dateTimeValue("20210108T151500"), startDate.toLocalDateTime())
+        startDate.toLocalDateTime() shouldBe dateTimeValue("20210108T151500")
     }
 
     @Test
@@ -225,10 +226,7 @@ class Ical4jTest {
 
         val offset = karachi.getOffset(timestamp)
 
-        assertEquals(
-            Duration.ofHours(5),
-            Duration.ofMillis(offset.toLong())
-        )
+        Duration.ofMillis(offset.toLong()) shouldBe Duration.ofHours(5)
     }
 
     @Test
@@ -266,13 +264,13 @@ class Ical4jTest {
         )
         val event = cal.getComponent<VEvent>(Component.VEVENT).get()
         val tzGMT5 = tzRegistry.getTimeZone("(GMT -05:00)")
-        assertNotNull(tzGMT5)
+        tzGMT5.shouldNotBeNull()
         val dtStart = event.requireDtStart<ZonedDateTime>()
         val dtEnd = event.getEndDate<ZonedDateTime>(false).get()
-        assertEquals(dateTimeValue("20250124T190000"), dtStart.date.toLocalDateTime())
-        assertEquals(dateTimeValue("20250124T203000"), dtEnd.date.toLocalDateTime())
-        assertEquals(dateTimeValue("20250125T000000Z"), dtStart.date.toInstant())
-        assertEquals(dateTimeValue("20250125T013000Z"), dtEnd.date.toInstant())
+        dtStart.date.toLocalDateTime() shouldBe dateTimeValue("20250124T190000")
+        dtEnd.date.toLocalDateTime() shouldBe dateTimeValue("20250124T203000")
+        dtStart.date.toInstant() shouldBe dateTimeValue("20250125T000000Z")
+        dtEnd.date.toInstant() shouldBe dateTimeValue("20250125T013000Z")
     }
 
     @Test
@@ -313,7 +311,7 @@ class Ical4jTest {
 
         val result = DatePropertyRule().apply(dtStart)
 
-        assertEquals(DtStart(dateTimeValue("20260324T140000Z")), result)
+        result shouldBe DtStart(dateTimeValue("20260324T140000Z"))
     }
 
     @Test
@@ -343,7 +341,7 @@ class Ical4jTest {
             )
         )
 
-        assertTrue(calendar.getComponent<VTimeZone>(Component.VTIMEZONE).isPresent)
+        calendar.getComponent<VTimeZone>(Component.VTIMEZONE).shouldBePresent()
     }
 
     @Test
@@ -369,7 +367,7 @@ class Ical4jTest {
 
         val calendar = ICalendarParser().parse(reader)
 
-        assertNotNull(calendar)
+        calendar.shouldNotBeNull()
     }
 
     @Test
@@ -395,11 +393,11 @@ class Ical4jTest {
         val dtStart = event.getRequiredProperty<DtStart<Temporal>>(Property.DTSTART)
 
         // TZID is ignored, value is returned as floating date-time string
-        assertEquals("20260605T120000", dtStart.value)
+        dtStart.value shouldBe "20260605T120000"
         // date is returned as LocalDateTime (floating, no zone info)
         val date = dtStart.date
-        assertTrue(date is LocalDateTime)
-        assertEquals(LocalDateTime.of(2026, 6, 5, 12, 0, 0), date)
+        date.shouldBeInstanceOf<LocalDateTime>()
+        date shouldBe LocalDateTime.of(2026, 6, 5, 12, 0, 0)
     }
 
 }

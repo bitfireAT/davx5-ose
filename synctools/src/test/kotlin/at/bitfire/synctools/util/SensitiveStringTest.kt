@@ -5,7 +5,8 @@
 package at.bitfire.synctools.util
 
 import at.bitfire.synctools.util.SensitiveString.Companion.toSensitiveString
-import org.junit.Assert
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import org.junit.Test
 
 class SensitiveStringTest {
@@ -18,19 +19,19 @@ class SensitiveStringTest {
     @Test
     fun `equals (other object)`() {
         val password = "some-password".toSensitiveString()
-        Assert.assertFalse(password == Any())
+        password shouldNotBe Any()
     }
 
     @Test
     fun `equals (other password)`() {
         val password = "some-password".toSensitiveString()
-        Assert.assertFalse(password == "other-password".toSensitiveString())
+        password shouldNotBe "other-password".toSensitiveString()
     }
 
     @Test
     fun `equals (same password)`() {
         val password = "some-password".toSensitiveString()
-        Assert.assertTrue(password == "some-password".toSensitiveString())
+        password shouldBe "some-password".toSensitiveString()
     }
 
     @Test
@@ -41,7 +42,7 @@ class SensitiveStringTest {
         )
 
         val logMessage = "Credentials: $credentials"
-        Assert.assertEquals("Credentials: UsernameAndPassword(username=some-user, password=*****)", logMessage)
+        logMessage shouldBe "Credentials: UsernameAndPassword(username=some-user, password=*****)"
     }
 
 }

@@ -8,13 +8,13 @@ import android.content.ContentValues
 import android.content.Entity
 import at.bitfire.synctools.icalendar.propertyListOf
 import at.techbee.jtx.JtxContract
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.ParameterList
 import net.fortuna.ical4j.model.component.VToDo
 import net.fortuna.ical4j.model.parameter.AltRep
 import net.fortuna.ical4j.model.property.Location
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -32,10 +32,12 @@ class LocationBuilderTest {
 
         builder.build(from = task, main = task, to = output)
 
-        assertTrue(output.entityValues.containsKey(JtxContract.JtxICalObject.LOCATION))
-        assertNull(output.entityValues.get(JtxContract.JtxICalObject.LOCATION))
-        assertTrue(output.entityValues.containsKey(JtxContract.JtxICalObject.LOCATION_ALTREP))
-        assertNull(output.entityValues.get(JtxContract.JtxICalObject.LOCATION_ALTREP))
+        assertSoftly(output.entityValues) {
+            containsKey(JtxContract.JtxICalObject.LOCATION) shouldBe true
+            get(JtxContract.JtxICalObject.LOCATION).shouldBeNull()
+            containsKey(JtxContract.JtxICalObject.LOCATION_ALTREP) shouldBe true
+            get(JtxContract.JtxICalObject.LOCATION_ALTREP).shouldBeNull()
+        }
     }
 
     @Test
@@ -46,9 +48,11 @@ class LocationBuilderTest {
 
         builder.build(from = task, main = main, to = output)
 
-        assertEquals("Office", output.entityValues.get(JtxContract.JtxICalObject.LOCATION))
-        assertTrue(output.entityValues.containsKey(JtxContract.JtxICalObject.LOCATION_ALTREP))
-        assertNull(output.entityValues.get(JtxContract.JtxICalObject.LOCATION_ALTREP))
+        assertSoftly(output.entityValues) {
+            get(JtxContract.JtxICalObject.LOCATION) shouldBe "Office"
+            containsKey(JtxContract.JtxICalObject.LOCATION_ALTREP) shouldBe true
+            get(JtxContract.JtxICalObject.LOCATION_ALTREP).shouldBeNull()
+        }
     }
 
     @Test
@@ -66,10 +70,9 @@ class LocationBuilderTest {
 
         builder.build(from = task, main = main, to = output)
 
-        assertEquals("Office", output.entityValues.get(JtxContract.JtxICalObject.LOCATION))
-        assertEquals(
-            "https://example.com/location",
-            output.entityValues.get(JtxContract.JtxICalObject.LOCATION_ALTREP)
-        )
+        assertSoftly(output.entityValues) {
+            get(JtxContract.JtxICalObject.LOCATION) shouldBe "Office"
+            get(JtxContract.JtxICalObject.LOCATION_ALTREP) shouldBe "https://example.com/location"
+        }
     }
 }

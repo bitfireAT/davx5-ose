@@ -13,6 +13,10 @@ import at.bitfire.synctools.mapping.tasks.VToDoUtil
 import at.bitfire.synctools.storage.tasks.DmfsTaskList
 import at.bitfire.synctools.storage.tasks.DmfsTasksContract.UNKNOWN_PROPERTY_DATA
 import at.bitfire.synctools.test.shouldMatch
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldBeSingle
+import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
 import net.fortuna.ical4j.model.ParameterList
@@ -20,8 +24,6 @@ import net.fortuna.ical4j.model.parameter.XParameter
 import net.fortuna.ical4j.model.property.ExRule
 import net.fortuna.ical4j.model.property.XProperty
 import org.dmfs.tasks.contract.TaskContract.Properties
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -44,7 +46,7 @@ class UnknownPropertiesBuilderTest {
             from = VToDoUtil.build(),
             to = result
         )
-        assertTrue(result.subValues.isEmpty())
+        result.subValues.shouldBeEmpty()
     }
 
     @Test
@@ -57,12 +59,13 @@ class UnknownPropertiesBuilderTest {
             from = VToDoUtil.build(prop),
             to = result
         )
-        assertEquals(1, result.subValues.size)
-        result.subValues.first().values shouldMatch contentValuesOf(
-            Properties.MIMETYPE to UnknownProperty.CONTENT_ITEM_TYPE,
-            UNKNOWN_PROPERTY_DATA to "[\"X-Some-Property\",\"Some Value\",{\"Param1\":\"Value1\",\"Param2\":\"Value2\"}]"
-        )
-        assertEquals(propertiesUri, result.subValues.first().uri)
+        assertSoftly(result.subValues.shouldBeSingle()) {
+            values shouldMatch contentValuesOf(
+                Properties.MIMETYPE to UnknownProperty.CONTENT_ITEM_TYPE,
+                UNKNOWN_PROPERTY_DATA to "[\"X-Some-Property\",\"Some Value\",{\"Param1\":\"Value1\",\"Param2\":\"Value2\"}]"
+            )
+            uri shouldBe propertiesUri
+        }
     }
 
     @Test
@@ -73,7 +76,7 @@ class UnknownPropertiesBuilderTest {
             from = VToDoUtil.build(XProperty("X-Huge-Property", longValue)),
             to = result
         )
-        assertTrue(result.subValues.isEmpty())
+        result.subValues.shouldBeEmpty()
     }
 
     @Test
@@ -83,8 +86,7 @@ class UnknownPropertiesBuilderTest {
             from = VToDoUtil.build(ExRule<Temporal>(ParameterList(), "FREQ=WEEKLY")),
             to = result
         )
-        assertEquals(1, result.subValues.size)
-        result.subValues.first().values shouldMatch contentValuesOf(
+        result.subValues.shouldBeSingle().values shouldMatch contentValuesOf(
             Properties.MIMETYPE to UnknownProperty.CONTENT_ITEM_TYPE,
             UNKNOWN_PROPERTY_DATA to "[\"EXRULE\",\"FREQ=WEEKLY\"]"
         )

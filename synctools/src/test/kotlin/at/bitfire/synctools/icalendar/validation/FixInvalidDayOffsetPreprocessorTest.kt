@@ -4,9 +4,7 @@
 
 package at.bitfire.synctools.icalendar.validation
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
+import io.kotest.matchers.shouldBe
 import org.junit.Test
 import java.time.Duration
 
@@ -33,19 +31,16 @@ class FixInvalidDayOffsetPreprocessorTest {
             }
 
         // Assert
-        assertEquals(expected, fixed)
+        fixed shouldBe expected
     }
 
     @Test
-    fun test_repairLine_NoOccurrence() {
-        assertEquals(
-            "Some String",
-            processor.repairLine("Some String"),
-        )
+    fun `repairLine() without occurrence returns line unchanged`() {
+        processor.repairLine("Some String") shouldBe "Some String"
     }
 
     @Test
-    fun test_repairLine_SucceedsAsValueOnCorrectProperties() {
+    fun `repairLine() fixes DURATION value on allowed properties`() {
         // By RFC 5545 the only properties allowed to hold DURATION as a VALUE are:
         // DURATION, REFRESH, RELATED, TRIGGER
         assertFixedEquals("DURATION;VALUE=DURATION:P1D", "DURATION;VALUE=DURATION:PT1D")
@@ -55,18 +50,18 @@ class FixInvalidDayOffsetPreprocessorTest {
     }
 
     @Test
-    fun test_repairLine_FailsAsValueOnWrongProperty() {
+    fun `repairLine() does not fix DURATION value on FREEBUSY`() {
         // The update from RFC 2445 to RFC 5545 disallows using DURATION as a VALUE in FREEBUSY
         assertFixedEquals("FREEBUSY;VALUE=DURATION:PT1D", "FREEBUSY;VALUE=DURATION:PT1D", parseDuration = false)
     }
 
     @Test
-    fun test_repairLine_FailsIfNotAtStartOfLine() {
+    fun `repairLine() does not fix property not at start of line`() {
         assertFixedEquals("xxDURATION;VALUE=DURATION:PT1D", "xxDURATION;VALUE=DURATION:PT1D", parseDuration = false)
     }
 
     @Test
-    fun test_repairLine_DayOffsetFrom_Invalid() {
+    fun `repairLine() fixes invalid day offset`() {
         assertFixedEquals("DURATION:-P1D", "DURATION:-PT1D")
         assertFixedEquals("TRIGGER:-P2D", "TRIGGER:-PT2D")
 
@@ -75,40 +70,40 @@ class FixInvalidDayOffsetPreprocessorTest {
     }
 
     @Test
-    fun test_repairLine_DayOffsetFrom_Valid() {
+    fun `repairLine() keeps valid day offset`() {
         assertFixedEquals("DURATION:-PT12H", "DURATION:-PT12H")
         assertFixedEquals("TRIGGER:-PT12H", "TRIGGER:-PT12H")
     }
 
     @Test
-    fun test_repairLine_DayOffsetFromMultiple_Invalid() {
+    fun `repairLine() fixes multiple invalid day offsets`() {
         assertFixedEquals("DURATION:-P1D\nTRIGGER:-P2D", "DURATION:-PT1D\nTRIGGER:-PT2D")
         assertFixedEquals("DURATION:-P1D\nTRIGGER:-P2D", "DURATION:-P1DT\nTRIGGER:-P2DT")
     }
 
     @Test
-    fun test_repairLine_DayOffsetFromMultiple_Valid() {
+    fun `repairLine() keeps multiple valid day offsets`() {
         assertFixedEquals("DURATION:-PT12H\nTRIGGER:-PT12H", "DURATION:-PT12H\nTRIGGER:-PT12H")
     }
 
     @Test
-    fun test_repairLine_DayOffsetFromMultiple_Mixed() {
+    fun `repairLine() fixes only invalid ones of mixed day offsets`() {
         assertFixedEquals("DURATION:-P1D\nDURATION:-PT12H\nTRIGGER:-P2D", "DURATION:-PT1D\nDURATION:-PT12H\nTRIGGER:-PT2D")
         assertFixedEquals("DURATION:-P1D\nDURATION:-PT12H\nTRIGGER:-P2D", "DURATION:-P1DT\nDURATION:-PT12H\nTRIGGER:-P2DT")
     }
 
     @Test
-    fun test_RegexpForProblem_DayOffsetTo_Invalid() {
+    fun `regexpForProblem matches invalid day offset`() {
         val regex = processor.regexpForProblem
-        assertTrue(regex.matches("DURATION:PT2D"))
-        assertTrue(regex.matches("TRIGGER:PT1D"))
+        regex.matches("DURATION:PT2D") shouldBe true
+        regex.matches("TRIGGER:PT1D") shouldBe true
     }
 
     @Test
-    fun test_RegexpForProblem_DayOffsetTo_Valid() {
+    fun `regexpForProblem does not match valid day offset`() {
         val regex = processor.regexpForProblem
-        assertFalse(regex.matches("DURATION:-PT12H"))
-        assertFalse(regex.matches("TRIGGER:-PT15M"))
+        regex.matches("DURATION:-PT12H") shouldBe false
+        regex.matches("TRIGGER:-PT15M") shouldBe false
     }
 
 }

@@ -7,12 +7,12 @@ package at.bitfire.synctools.mapping.tasks.handler
 import android.content.ContentValues
 import android.content.Entity
 import androidx.core.content.contentValuesOf
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.Property
 import net.fortuna.ical4j.model.component.VToDo
 import net.fortuna.ical4j.model.property.Url
 import org.dmfs.tasks.contract.TaskContract.Tasks
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -32,7 +32,7 @@ class UrlHandlerTest {
 
         handler.process(from = input, main = input, to = task)
 
-        assertNull(task.getProperty<Url>(Property.URL).getOrNull())
+        task.getProperty<Url>(Property.URL).getOrNull().shouldBeNull()
     }
 
     @Test
@@ -43,7 +43,7 @@ class UrlHandlerTest {
         handler.process(from = input, main = input, to = task)
 
         val actual = task.getProperty<Url>(Property.URL).getOrNull()?.uri
-        assertEquals(URI("https://example.com"), actual)
+        actual shouldBe URI("https://example.com")
     }
 
 }

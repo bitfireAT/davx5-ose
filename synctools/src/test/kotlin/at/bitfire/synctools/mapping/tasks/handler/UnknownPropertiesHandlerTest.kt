@@ -10,10 +10,13 @@ import android.net.Uri
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.mapping.UnknownProperty
 import at.bitfire.synctools.storage.tasks.DmfsTasksContract.UNKNOWN_PROPERTY_DATA
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.Parameter
 import net.fortuna.ical4j.model.component.VToDo
 import org.dmfs.tasks.contract.TaskContract.Properties
-import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -32,7 +35,7 @@ class UnknownPropertiesHandlerTest {
 
         handler.process(from = input, main = input, to = task)
 
-        assertEquals(initialPropertyCount, task.propertyList.all.size)
+        task.propertyList.all shouldHaveSize initialPropertyCount
     }
 
     @Test
@@ -48,9 +51,9 @@ class UnknownPropertiesHandlerTest {
 
         handler.process(from = input, main = input, to = task)
 
-        assertEquals(initialPropertyCount + 1, task.propertyList.all.size)
-        val prop = task.propertyList.all.find { it.name == "X-CUSTOM-PROP" }!!
-        assertEquals("test-property", prop.value)
+        task.propertyList.all shouldHaveSize initialPropertyCount + 1
+        val prop = task.propertyList.all.find { it.name == "X-CUSTOM-PROP" }.shouldNotBeNull()
+        prop.value shouldBe "test-property"
     }
 
     @Test
@@ -66,10 +69,11 @@ class UnknownPropertiesHandlerTest {
 
         handler.process(from = input, main = input, to = task)
 
-        assertEquals(initialPropertyCount + 1, task.propertyList.all.size)
-        val prop = task.propertyList.all.find { it.name == "X-CUSTOM-PROP" }!!
-        assertEquals("prop-value", prop.value)
-        assertEquals("custom-value", prop.getRequiredParameter<Parameter>("X-CUSTOM").value)
+        task.propertyList.all shouldHaveSize initialPropertyCount + 1
+        assertSoftly(task.propertyList.all.find { it.name == "X-CUSTOM-PROP" }.shouldNotBeNull()) {
+            value shouldBe "prop-value"
+            getRequiredParameter<Parameter>("X-CUSTOM").value shouldBe "custom-value"
+        }
     }
 
     @Test
@@ -89,7 +93,7 @@ class UnknownPropertiesHandlerTest {
 
         handler.process(from = input, main = input, to = task)
 
-        assertEquals(initialPropertyCount + 2, task.propertyList.all.size)
+        task.propertyList.all shouldHaveSize initialPropertyCount + 2
     }
 
     @Test
@@ -106,7 +110,7 @@ class UnknownPropertiesHandlerTest {
 
         handler.process(from = input, main = input, to = task)
 
-        assertEquals(initialPropertyCount, task.propertyList.all.size)
+        task.propertyList.all shouldHaveSize initialPropertyCount
     }
 
     @Test
@@ -122,7 +126,7 @@ class UnknownPropertiesHandlerTest {
 
         handler.process(from = input, main = input, to = task)
 
-        assertEquals(initialPropertyCount, task.propertyList.all.size)
+        task.propertyList.all shouldHaveSize initialPropertyCount
     }
 
 }

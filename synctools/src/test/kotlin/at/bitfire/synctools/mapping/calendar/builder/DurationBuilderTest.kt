@@ -11,6 +11,9 @@ import at.bitfire.dateTimeValue
 import at.bitfire.dateValue
 import at.bitfire.synctools.icalendar.propertyListOf
 import at.bitfire.synctools.util.getTimeZoneOrThrow
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.TimeZone
 import net.fortuna.ical4j.model.TimeZoneRegistryFactory
 import net.fortuna.ical4j.model.component.VEvent
@@ -18,9 +21,6 @@ import net.fortuna.ical4j.model.property.DtEnd
 import net.fortuna.ical4j.model.property.DtStart
 import net.fortuna.ical4j.model.property.Duration
 import net.fortuna.ical4j.model.property.RRule
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -45,8 +45,10 @@ class DurationBuilderTest {
             DtEnd(dateValue("20251011")),
             RRule<Temporal>("FREQ=DAILY;COUNT=5")
         )), VEvent(), result)
-        assertTrue(result.entityValues.containsKey(Events.DURATION))
-        assertNull(result.entityValues.get(Events.DURATION))
+        assertSoftly(result.entityValues) {
+            containsKey(Events.DURATION) shouldBe true
+            get(Events.DURATION).shouldBeNull()
+        }
     }
 
     @Test
@@ -57,8 +59,10 @@ class DurationBuilderTest {
             Duration(Period.ofDays(2))
         ))
         builder.build(event, event, result)
-        assertTrue(result.entityValues.containsKey(Events.DURATION))
-        assertNull(result.entityValues.get(Events.DURATION))
+        assertSoftly(result.entityValues) {
+            containsKey(Events.DURATION) shouldBe true
+            get(Events.DURATION).shouldBeNull()
+        }
     }
 
 
@@ -71,7 +75,7 @@ class DurationBuilderTest {
             RRule<Temporal>("FREQ=DAILY;COUNT=5")
         ))
         builder.build(event, event, result)
-        assertEquals("P3D", result.entityValues.get(Events.DURATION))
+        result.entityValues.get(Events.DURATION) shouldBe "P3D"
     }
 
     @Test
@@ -83,7 +87,7 @@ class DurationBuilderTest {
             RRule<Temporal>("FREQ=DAILY;COUNT=5")
         ))
         builder.build(event, event, result)
-        assertEquals("P3D", result.entityValues.get(Events.DURATION))
+        result.entityValues.get(Events.DURATION) shouldBe "P3D"
     }
 
     @Test
@@ -95,7 +99,7 @@ class DurationBuilderTest {
             RRule<Temporal>("FREQ=DAILY;COUNT=5")
         ))
         builder.build(event, event, result)
-        assertEquals("P0D", result.entityValues.get(Events.DURATION))
+        result.entityValues.get(Events.DURATION) shouldBe "P0D"
     }
 
     @Test
@@ -107,7 +111,7 @@ class DurationBuilderTest {
             RRule<Temporal>("FREQ=DAILY;COUNT=5")
         ))
         builder.build(event, event, result)
-        assertEquals("PT1H30M", result.entityValues.get(Events.DURATION))
+        result.entityValues.get(Events.DURATION) shouldBe "PT1H30M"
     }
 
     @Test
@@ -119,7 +123,7 @@ class DurationBuilderTest {
             RRule<Temporal>("FREQ=DAILY;COUNT=5")
         ))
         builder.build(event, event, result)
-        assertEquals("PT1H30M", result.entityValues.get(Events.DURATION))
+        result.entityValues.get(Events.DURATION) shouldBe "PT1H30M"
     }
 
     @Test
@@ -131,7 +135,7 @@ class DurationBuilderTest {
             RRule<Temporal>("FREQ=DAILY;COUNT=5")
         ))
         builder.build(event, event, result)
-        assertEquals("P1W", result.entityValues.get(Events.DURATION))
+        result.entityValues.get(Events.DURATION) shouldBe "P1W"
     }
 
     @Test
@@ -144,7 +148,7 @@ class DurationBuilderTest {
         ))
         builder.build(event, event, result)
         // default duration for all-day events: one day
-        assertEquals("P1D", result.entityValues.get(Events.DURATION))
+        result.entityValues.get(Events.DURATION) shouldBe "P1D"
     }
 
     @Test
@@ -157,7 +161,7 @@ class DurationBuilderTest {
         ))
         builder.build(event, event, result)
         // default duration for all-day events: one day
-        assertEquals("P1D", result.entityValues.get(Events.DURATION))
+        result.entityValues.get(Events.DURATION) shouldBe "P1D"
     }
 
     @Test
@@ -169,7 +173,7 @@ class DurationBuilderTest {
             RRule<Temporal>("FREQ=DAILY;COUNT=5")
         ))
         builder.build(event, event, result)
-        assertEquals("P1DT1H1M1S", result.entityValues.get(Events.DURATION))
+        result.entityValues.get(Events.DURATION) shouldBe "P1DT1H1M1S"
     }
 
     @Test
@@ -182,7 +186,7 @@ class DurationBuilderTest {
         ))
         builder.build(event, event, result)
         // default duration for non-all-day events: zero seconds
-        assertEquals("PT0S", result.entityValues.get(Events.DURATION))
+        result.entityValues.get(Events.DURATION) shouldBe "PT0S"
     }
 
     @Test
@@ -195,7 +199,7 @@ class DurationBuilderTest {
         ))
         builder.build(event, event, result)
         // default duration for non-all-day events: zero seconds
-        assertEquals("PT0S", result.entityValues.get(Events.DURATION))
+        result.entityValues.get(Events.DURATION) shouldBe "PT0S"
     }
 
     @Test
@@ -206,7 +210,7 @@ class DurationBuilderTest {
             RRule<Temporal>("FREQ=DAILY;COUNT=5"))
         )
         builder.build(event, event, result)
-        assertEquals("P1D", result.entityValues.get(Events.DURATION))
+        result.entityValues.get(Events.DURATION) shouldBe "P1D"
     }
 
     @Test
@@ -217,7 +221,7 @@ class DurationBuilderTest {
             RRule<Temporal>("FREQ=DAILY;COUNT=5")
         ))
         builder.build(event, event, result)
-        assertEquals("PT0S", result.entityValues.get(Events.DURATION))
+        result.entityValues.get(Events.DURATION) shouldBe "PT0S"
     }
 
 
@@ -225,34 +229,26 @@ class DurationBuilderTest {
 
     @Test
     fun `alignWithDtStart (DTSTART all-day, DURATION all-day)`() {
-        assertEquals(
-            Period.ofDays(1),       // may not be 24 hours (for instance on DST switch)
-            builder.alignWithDtStart(Period.ofDays(1), LocalDate.now())
-        )
+        // may not be 24 hours (for instance on DST switch)
+        builder.alignWithDtStart(Period.ofDays(1), LocalDate.now()) shouldBe Period.ofDays(1)
     }
 
     @Test
     fun `alignWithDtStart (DTSTART non-all-day, DURATION all-day)`() {
-        assertEquals(
-            java.time.Duration.ofDays(1),   // exactly 24 hours
-            builder.alignWithDtStart(Period.ofDays(1), LocalDateTime.now())
-        )
+        // exactly 24 hours
+        builder.alignWithDtStart(Period.ofDays(1), LocalDateTime.now()) shouldBe java.time.Duration.ofDays(1)
     }
 
     @Test
     fun `alignWithDtStart (DTSTART all-day, DURATION non-all-day)`() {
-        assertEquals(
-            Period.ofDays(1),       // may not be 24 hours (for instance on DST switch)
-            builder.alignWithDtStart(java.time.Duration.ofHours(25), LocalDate.now())
-        )
+        // may not be 24 hours (for instance on DST switch)
+        builder.alignWithDtStart(java.time.Duration.ofHours(25), LocalDate.now()) shouldBe Period.ofDays(1)
     }
 
     @Test
     fun `alignWithDtStart (DTSTART non-all-day, DURATION non-all-day)`() {
-        assertEquals(
-            java.time.Duration.ofDays(1),   // exactly 24 hours
-            builder.alignWithDtStart(java.time.Duration.ofHours(24), LocalDateTime.now())
-        )
+        // exactly 24 hours
+        builder.alignWithDtStart(java.time.Duration.ofHours(24), LocalDateTime.now()) shouldBe java.time.Duration.ofDays(1)
     }
 
 
@@ -264,10 +260,7 @@ class DurationBuilderTest {
             dateValue("20240328"),
             dateValue("20240330")
         )
-        assertEquals(
-            Period.ofDays(2),
-            result
-        )
+        result shouldBe Period.ofDays(2)
     }
 
     @Test
@@ -276,7 +269,7 @@ class DurationBuilderTest {
             dateValue("20240328"),
             dateValue("20240327")
         )
-        assertNull(result)
+        result.shouldBeNull()
     }
 
     @Test
@@ -285,10 +278,7 @@ class DurationBuilderTest {
             dateValue("20240328"),
             dateTimeValue("20240330T123412", tzVienna)
         )
-        assertEquals(
-            Period.ofDays(2),
-            result
-        )
+        result shouldBe Period.ofDays(2)
     }
 
     @Test
@@ -297,7 +287,7 @@ class DurationBuilderTest {
             dateTimeValue("20240328T010203", tzVienna),
             dateTimeValue("20240328T000000", tzVienna)
         )
-        assertNull(result)
+        result.shouldBeNull()
     }
 
     @Test
@@ -306,10 +296,7 @@ class DurationBuilderTest {
             dateTimeValue("20240328T010203", tzVienna),
             dateValue("20240330")
         )
-        assertEquals(
-            Period.ofDays(2),
-            result
-        )
+        result shouldBe Period.ofDays(2)
     }
 
     @Test
@@ -318,10 +305,7 @@ class DurationBuilderTest {
             dateTimeValue("20240728T010203", tzVienna),
             dateTimeValue("20240728T010203Z")     // GMT+1 with DST → 2 hours difference
         )
-        assertEquals(
-            java.time.Duration.ofHours(2),
-            result
-        )
+        result shouldBe java.time.Duration.ofHours(2)
     }
 
 }

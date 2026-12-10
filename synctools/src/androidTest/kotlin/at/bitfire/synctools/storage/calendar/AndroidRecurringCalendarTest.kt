@@ -18,6 +18,11 @@ import at.bitfire.synctools.test.shouldMatch
 import at.bitfire.synctools.test.shouldMatchIgnoringExtraFields
 import at.bitfire.synctools.test.withEventId
 import at.bitfire.synctools.verifyCompat
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import io.mockk.junit4.MockKRule
 import io.mockk.spyk
 import kotlinx.coroutines.flow.toList
@@ -25,10 +30,6 @@ import kotlinx.coroutines.test.runTest
 import net.fortuna.ical4j.util.TimeZones
 import org.junit.After
 import org.junit.AfterClass
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.BeforeClass
 import org.junit.ClassRule
 import org.junit.Rule
@@ -111,12 +112,12 @@ class AndroidRecurringCalendarTest {
 
         val result = recurringCalendar.findEventAndExceptions("${Events.TITLE}=?", arrayOf("Exception"))
 
-        assertNull(result)
+        result.shouldBeNull()
     }
 
     @Test
     fun testFindEventAndExceptions_NotFound() = runTest {
-        assertNull(recurringCalendar.findEventAndExceptions("${Events._SYNC_ID}=?", arrayOf("not-existent")))
+        recurringCalendar.findEventAndExceptions("${Events._SYNC_ID}=?", arrayOf("not-existent")).shouldBeNull()
     }
 
     @Test
@@ -128,7 +129,7 @@ class AndroidRecurringCalendarTest {
             arrayOf(mainEventId.toString())
         )!!.getAsLong(Events._ID)!!
 
-        assertNull(recurringCalendar.getById(exceptionId))
+        recurringCalendar.getById(exceptionId).shouldBeNull()
     }
 
     @Test
@@ -136,7 +137,7 @@ class AndroidRecurringCalendarTest {
         // make sure there's no event with id=1
         recurringCalendar.deleteEventAndExceptions(1)
 
-        assertNull(recurringCalendar.getById(1))
+        recurringCalendar.getById(1).shouldBeNull()
     }
 
     @Test
@@ -148,7 +149,7 @@ class AndroidRecurringCalendarTest {
             arrayOf("testQueryEventAndExceptions1", "testQueryEventAndExceptions2")
         ).toList()
         val orderedResult = result.sortedBy { it.main.entityValues.getAsInteger(Events._ID) }
-        assertEquals(2, orderedResult.size)
+        orderedResult shouldHaveSize 2
         orderedResult[0] shouldMatchIgnoringExtraFields event1.withEventId(id1)
         orderedResult[1] shouldMatchIgnoringExtraFields event2.withEventId(id2)
     }
@@ -158,14 +159,14 @@ class AndroidRecurringCalendarTest {
         insertRecurring()
 
         val result = recurringCalendar.queryEventsAndExceptions("${Events.TITLE}=?", arrayOf("Exception")).toList()
-        assertTrue(result.isEmpty())
+        result.shouldBeEmpty()
     }
 
     @Test
     fun testQueryEventAndExceptions_NotFound() = runTest {
         val result =
             recurringCalendar.queryEventsAndExceptions("${Events._SYNC_ID}=?", arrayOf("not-existent")).toList()
-        assertTrue(result.isEmpty())
+        result.shouldBeEmpty()
     }
 
     @Test
@@ -218,7 +219,7 @@ class AndroidRecurringCalendarTest {
 
         // Update event
         val updatedEventId = recurringCalendar.updateEventAndExceptions(addedEventId, updatedEventAndExceptions)
-        assertEquals(updatedEventId, addedEventId)
+        updatedEventId shouldBe addedEventId
 
         // verify that cleanUp was called
         verifyCompat(exactly = 1) {
@@ -266,10 +267,10 @@ class AndroidRecurringCalendarTest {
 
         // Update event (should trigger rebuild)
         val updatedEventId = recurringCalendar.updateEventAndExceptions(mainEventId, updatedEventAndExceptions)
-        assertNotEquals(mainEventId, updatedEventId)
+        updatedEventId shouldNotBe mainEventId
 
         // Verify update = deletion + re-creation
-        assertNull(recurringCalendar.getById(mainEventId))
+        recurringCalendar.getById(mainEventId).shouldBeNull()
         val updatedEvent2 = recurringCalendar.getById(updatedEventId)!!
         if (!updatedEvent2.main.entityValues.containsKey(Events.STATUS))      // STATUS will not be returned if it's null
             updatedEvent2.main.entityValues.putNull(Events.STATUS)      // add for equality check
@@ -305,7 +306,7 @@ class AndroidRecurringCalendarTest {
 
         // Verify deletion
         val deletedEvent = recurringCalendar.getById(mainEventId)
-        assertNull(deletedEvent)
+        deletedEvent.shouldBeNull()
     }
 
     
@@ -326,7 +327,7 @@ class AndroidRecurringCalendarTest {
         ))
 
         // verify that exceptions were dropped (because the provider wouldn't be able to associate them without SYNC_ID)
-        assertTrue(cleaned.exceptions.isEmpty())
+        cleaned.exceptions.shouldBeEmpty()
     }
 
     @Test
@@ -365,7 +366,7 @@ class AndroidRecurringCalendarTest {
         ))
 
         // verify that exceptions were dropped (because the main event is not recurring)
-        assertTrue(cleaned.exceptions.isEmpty())
+        cleaned.exceptions.shouldBeEmpty()
     }
 
     @Test
@@ -376,7 +377,7 @@ class AndroidRecurringCalendarTest {
             Events.ORIGINAL_INSTANCE_TIME to "SomeValue",
             Events.ORIGINAL_ALL_DAY to "SomeValue"
         )))
-        assertEquals(0, result.entityValues.size())
+        result.entityValues.size() shouldBe 0
     }
 
     @Test

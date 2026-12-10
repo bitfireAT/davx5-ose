@@ -8,10 +8,10 @@ import android.content.ContentValues
 import android.content.Entity
 import androidx.core.content.contentValuesOf
 import at.techbee.jtx.JtxContract
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VToDo
 import net.fortuna.ical4j.model.property.Url
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -29,7 +29,7 @@ class UrlHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertNull(output.url)
+        output.url.shouldBeNull()
     }
 
     @Test
@@ -39,7 +39,7 @@ class UrlHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals(Url(URI("https://example.com")), output.url)
+        output.url shouldBe Url(URI("https://example.com"))
     }
 
     @Test
@@ -49,6 +49,6 @@ class UrlHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertNull(output.url)
+        output.url.shouldBeNull()
     }
 }

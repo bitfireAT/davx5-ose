@@ -11,15 +11,17 @@ import android.content.Entity
 import android.database.DatabaseUtils
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.storage.TaskProvider
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import org.dmfs.tasks.contract.TaskContract
 import org.dmfs.tasks.contract.TaskContract.Property
 import org.dmfs.tasks.contract.TaskContract.TaskLists
 import org.dmfs.tasks.contract.TaskContract.Tasks
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Test
 
 class DmfsTaskListTest(providerName: TaskProvider.ProviderName) :
@@ -40,28 +42,18 @@ class DmfsTaskListTest(providerName: TaskProvider.ProviderName) :
                 "${TaskContract.Properties.TASK_ID}=?", arrayOf(childId.toString()),
                 null
             )!!.use { cursor ->
-                assertEquals(1, cursor.count)
+                cursor.count shouldBe 1
                 cursor.moveToNext()
 
                 val row = ContentValues()
                 DatabaseUtils.cursorRowToContentValues(cursor, row)
 
-                assertEquals(
-                    Property.Relation.CONTENT_ITEM_TYPE,
-                    row.getAsString(TaskContract.Properties.MIMETYPE)
-                )
-                assertEquals(
-                    parentId,
-                    row.getAsLong(Property.Relation.RELATED_ID)
-                )
-                assertEquals(
-                    "parent",
-                    row.getAsString(Property.Relation.RELATED_UID)
-                )
-                assertEquals(
-                    Property.Relation.RELTYPE_PARENT,
-                    row.getAsInteger(Property.Relation.RELATED_TYPE)
-                )
+                assertSoftly(row) {
+                    getAsString(TaskContract.Properties.MIMETYPE) shouldBe Property.Relation.CONTENT_ITEM_TYPE
+                    getAsLong(Property.Relation.RELATED_ID) shouldBe parentId
+                    getAsString(Property.Relation.RELATED_UID) shouldBe "parent"
+                    getAsInteger(Property.Relation.RELATED_TYPE) shouldBe Property.Relation.RELTYPE_PARENT
+                }
             }
 
             // touch the relations to update parent_id values
@@ -69,8 +61,8 @@ class DmfsTaskListTest(providerName: TaskProvider.ProviderName) :
 
             // now parent_id should bet set
             val child = taskList.getTaskRow(childId, arrayOf(Tasks.PARENT_ID))
-            assertNotNull(child)
-            assertEquals(parentId, child?.getAsLong(Tasks.PARENT_ID))
+            child.shouldNotBeNull()
+            child.getAsLong(Tasks.PARENT_ID) shouldBe parentId
         } finally {
             taskList.delete()
         }
@@ -93,7 +85,7 @@ class DmfsTaskListTest(providerName: TaskProvider.ProviderName) :
             taskList.touchRelations()
 
             val dirty = taskList.getTaskRow(childId, arrayOf(Tasks._DIRTY))?.getAsInteger(Tasks._DIRTY)
-            assertEquals(0, dirty)
+            dirty shouldBe 0
         } finally {
             taskList.delete()
         }
@@ -117,8 +109,10 @@ class DmfsTaskListTest(providerName: TaskProvider.ProviderName) :
 
             // verify that task has been inserted
             val result = taskList.getTask(id)!!
-            assertEquals("Test Task", result.entityValues.getAsString(Tasks.TITLE))
-            assertEquals("Test Description", result.entityValues.getAsString(Tasks.DESCRIPTION))
+            assertSoftly(result.entityValues) {
+                getAsString(Tasks.TITLE) shouldBe "Test Task"
+                getAsString(Tasks.DESCRIPTION) shouldBe "Test Description"
+            }
         } finally {
             taskList.delete()
         }
@@ -144,7 +138,7 @@ class DmfsTaskListTest(providerName: TaskProvider.ProviderName) :
 
             // Verify task was inserted
             val result = taskList.getTask(id)
-            assertEquals("Batch Task", result?.entityValues?.getAsString(Tasks.TITLE))
+            result?.entityValues?.getAsString(Tasks.TITLE) shouldBe "Batch Task"
         } finally {
             taskList.delete()
         }
@@ -155,7 +149,7 @@ class DmfsTaskListTest(providerName: TaskProvider.ProviderName) :
         val taskList = createTaskList()
         try {
             val count = taskList.countTasks(null, null)
-            assertEquals(0, count)
+            count shouldBe 0
         } finally {
             taskList.delete()
         }
@@ -180,7 +174,7 @@ class DmfsTaskListTest(providerName: TaskProvider.ProviderName) :
 
             // Test counting with UID filter
             val filteredCount = taskList.countTasks("${Tasks._UID}=?", arrayOf("filter-uid-1"))
-            assertEquals(1, filteredCount)
+            filteredCount shouldBe 1
         } finally {
             taskList.delete()
         }
@@ -204,7 +198,7 @@ class DmfsTaskListTest(providerName: TaskProvider.ProviderName) :
             )))
 
             val count = taskList.countTasks(null, null)
-            assertEquals(2, count)
+            count shouldBe 2
         } finally {
             taskList.delete()
         }
@@ -227,7 +221,7 @@ class DmfsTaskListTest(providerName: TaskProvider.ProviderName) :
                 "${Tasks.TITLE}=?",
                 arrayOf("Find Test Task")
             )
-            assertEquals("Find Test Task", result?.getAsString(Tasks.TITLE))
+            result?.getAsString(Tasks.TITLE) shouldBe "Find Test Task"
         } finally {
             taskList.delete()
         }
@@ -250,12 +244,12 @@ class DmfsTaskListTest(providerName: TaskProvider.ProviderName) :
 
             // Find by sync ID
             val result = taskList.findTask("${Tasks._SYNC_ID}=?", arrayOf("find-test-sync-id"))
-            assertNotNull(result)
-            assertEquals("Find Test Task", result?.entityValues?.getAsString(Tasks.TITLE))
+            result.shouldNotBeNull()
+            result.entityValues?.getAsString(Tasks.TITLE) shouldBe "Find Test Task"
 
             // Find non-existent
             val notFound = taskList.findTask("${Tasks._SYNC_ID}=?", arrayOf("non-existent"))
-            assertNull(notFound)
+            notFound.shouldBeNull()
         } finally {
             taskList.delete()
         }
@@ -283,12 +277,12 @@ class DmfsTaskListTest(providerName: TaskProvider.ProviderName) :
             val id = taskList.addTask(entity)
 
             val result = taskList.getTask(id)
-            assertNotNull(result)
-            assertEquals("Get Test Task", result!!.entityValues?.getAsString(Tasks.TITLE))
+            result.shouldNotBeNull()
+            result.entityValues?.getAsString(Tasks.TITLE) shouldBe "Get Test Task"
 
             val subvalue = result.subValues.first()
-            assertEquals(TaskContract.Properties.getContentUri(taskList.providerName.authority), subvalue.uri)
-            assertEquals("Some Comment", subvalue.values?.getAsString(Property.Comment.COMMENT))
+            subvalue.uri shouldBe TaskContract.Properties.getContentUri(taskList.providerName.authority)
+            subvalue.values?.getAsString(Property.Comment.COMMENT) shouldBe "Some Comment"
         } finally {
             taskList.delete()
         }
@@ -310,13 +304,13 @@ class DmfsTaskListTest(providerName: TaskProvider.ProviderName) :
 
             // Get specific row with projection
             val result = taskList.getTaskRow(id, arrayOf(Tasks.TITLE))
-            assertNotNull(result)
-            assertEquals("GetRow Test Task", result?.getAsString(Tasks.TITLE))
+            result.shouldNotBeNull()
+            result.getAsString(Tasks.TITLE) shouldBe "GetRow Test Task"
 
             // Get non-existent
             taskList.deleteTask(999)
             val notFound = taskList.getTaskRow(999)
-            assertNull(notFound)
+            notFound.shouldBeNull()
         } finally {
             taskList.delete()
         }
@@ -348,9 +342,9 @@ class DmfsTaskListTest(providerName: TaskProvider.ProviderName) :
                 result += row
             }
 
-            assertEquals(2, result.size)
+            result shouldHaveSize 2
             val titles = result.map { it.getAsString(Tasks.TITLE) }.toSet()
-            assertEquals(setOf("Iterate Task 1", "Iterate Task 2"), titles)
+            titles shouldBe setOf("Iterate Task 1", "Iterate Task 2")
         } finally {
             taskList.delete()
         }
@@ -392,15 +386,16 @@ class DmfsTaskListTest(providerName: TaskProvider.ProviderName) :
 
             val result = taskList.queryTasks(null, null).toList()
 
-            assertEquals(2, result.size)
+            result shouldHaveSize 2
             val uids = result.mapNotNull { it.entityValues.getAsString(Tasks._UID) }.toSet()
-            assertEquals(setOf("iterate-task-1", "iterate-task-2"), uids)
+            uids shouldBe setOf("iterate-task-1", "iterate-task-2")
 
             // Verify that entities contain properties (description)
             val task1Entity = result.find { it.entityValues.getAsString(Tasks._UID) == "iterate-task-1" }
-            assertNotNull(task1Entity)
-            assertEquals("Description 1", task1Entity?.entityValues?.getAsString(Tasks.DESCRIPTION))
-            assertEquals("Task 1 Comment", task1Entity?.subValues?.first()?.values?.getAsString(Property.Comment.COMMENT))
+            assertSoftly(task1Entity.shouldNotBeNull()) {
+                entityValues?.getAsString(Tasks.DESCRIPTION) shouldBe "Description 1"
+                subValues?.first()?.values?.getAsString(Property.Comment.COMMENT) shouldBe "Task 1 Comment"
+            }
         } finally {
             taskList.delete()
         }
@@ -421,8 +416,8 @@ class DmfsTaskListTest(providerName: TaskProvider.ProviderName) :
             taskList.updateTaskRow(id, contentValuesOf(Tasks.TITLE to "Updated Title"))
 
             val result = taskList.getTask(id)
-            assertNotNull(result)
-            assertEquals("Updated Title", result?.entityValues?.getAsString(Tasks.TITLE))
+            result.shouldNotBeNull()
+            result.entityValues?.getAsString(Tasks.TITLE) shouldBe "Updated Title"
         } finally {
             taskList.delete()
         }
@@ -446,8 +441,8 @@ class DmfsTaskListTest(providerName: TaskProvider.ProviderName) :
             batch.commit()
 
             val result = taskList.getTask(id)
-            assertNotNull(result)
-            assertEquals("Updated Via Batch", result?.entityValues?.getAsString(Tasks.TITLE))
+            result.shouldNotBeNull()
+            result.entityValues?.getAsString(Tasks.TITLE) shouldBe "Updated Via Batch"
         } finally {
             taskList.delete()
         }
@@ -481,18 +476,15 @@ class DmfsTaskListTest(providerName: TaskProvider.ProviderName) :
             taskList.updateTask(id, updatedEntity)
 
             val result = taskList.getTask(id)
-            assertNotNull(result)
-            assertEquals("Updated Task Title", result?.entityValues?.getAsString(Tasks.TITLE))
+            result.shouldNotBeNull()
+            result.entityValues?.getAsString(Tasks.TITLE) shouldBe "Updated Task Title"
 
             // Check property was updated
-            val commentProperty = result?.subValues?.find {
+            val commentProperty = result.subValues.find {
                 it.values.getAsString(TaskContract.Properties.MIMETYPE) == Property.Category.CONTENT_ITEM_TYPE
             }
-            assertNotNull(commentProperty)
-            assertEquals(
-                "Work",
-                commentProperty?.values?.getAsString(Property.Category.CATEGORY_NAME)
-            )
+            commentProperty.shouldNotBeNull()
+            commentProperty.values?.getAsString(Property.Category.CATEGORY_NAME) shouldBe "Work"
         } finally {
             taskList.delete()
         }
@@ -528,14 +520,14 @@ class DmfsTaskListTest(providerName: TaskProvider.ProviderName) :
             batch.commit()
 
             val result = taskList.getTask(id)
-            assertNotNull(result)
-            assertEquals("Updated Title", result?.entityValues?.getAsString(Tasks.TITLE))
+            result.shouldNotBeNull()
+            result.entityValues?.getAsString(Tasks.TITLE) shouldBe "Updated Title"
 
-            val commentProperty = result?.subValues?.find {
+            val commentProperty = result.subValues.find {
                 it.values.getAsString(TaskContract.Properties.MIMETYPE) == Property.Comment.CONTENT_ITEM_TYPE
             }
-            assertNotNull(commentProperty)
-            assertEquals("Updated Comment", commentProperty?.values?.getAsString(Property.Comment.COMMENT))
+            commentProperty.shouldNotBeNull()
+            commentProperty.values?.getAsString(Property.Comment.COMMENT) shouldBe "Updated Comment"
         } finally {
             taskList.delete()
         }
@@ -573,7 +565,7 @@ class DmfsTaskListTest(providerName: TaskProvider.ProviderName) :
             taskList.updateTask(id, updatedEntity)
 
             val dirty = taskList.getTaskRow(id, arrayOf(Tasks._DIRTY))?.getAsInteger(Tasks._DIRTY)
-            assertEquals(0, dirty)
+            dirty shouldBe 0
         } finally {
             taskList.delete()
         }
@@ -611,14 +603,16 @@ class DmfsTaskListTest(providerName: TaskProvider.ProviderName) :
                 "${Tasks._SYNC_ID} LIKE ?",
                 arrayOf("update-test-%")
             )
-            assertEquals(2, updatedCount)
+            updatedCount shouldBe 2
 
             // Verify updates
             val tasks = taskList.queryTasks(null, null).toList()
-            assertEquals(2, tasks.size)
+            tasks shouldHaveSize 2
             for (task in tasks) {
-                assertEquals("Updated Title", task.entityValues.getAsString(Tasks.TITLE))
-                assertEquals(1L, task.entityValues.getAsLong(Tasks.COMPLETED))
+                assertSoftly(task.entityValues) {
+                    getAsString(Tasks.TITLE) shouldBe "Updated Title"
+                    getAsLong(Tasks.COMPLETED) shouldBe 1L
+                }
             }
         } finally {
             taskList.delete()
@@ -637,11 +631,11 @@ class DmfsTaskListTest(providerName: TaskProvider.ProviderName) :
             )
 
             val id = taskList.addTask(entity)
-            assertNotNull(taskList.getTask(id))
+            taskList.getTask(id).shouldNotBeNull()
 
             taskList.deleteTask(id)
 
-            assertNull(taskList.getTask(id))
+            taskList.getTask(id).shouldBeNull()
         } finally {
             taskList.delete()
         }
@@ -661,7 +655,7 @@ class DmfsTaskListTest(providerName: TaskProvider.ProviderName) :
             )
 
             // Verify exists
-            assertNotNull(taskList.getTask(id))
+            taskList.getTask(id).shouldNotBeNull()
 
             // Delete via batch
             val batch = TasksBatchOperation(taskList.client)
@@ -669,7 +663,7 @@ class DmfsTaskListTest(providerName: TaskProvider.ProviderName) :
             batch.commit()
 
             // Verify deleted
-            assertNull(taskList.getTask(id))
+            taskList.getTask(id).shouldBeNull()
         } finally {
             taskList.delete()
         }
@@ -700,19 +694,19 @@ class DmfsTaskListTest(providerName: TaskProvider.ProviderName) :
             )
 
             // Verify both exist
-            assertNotNull(taskList.getTask(id1))
-            assertNotNull(taskList.getTask(id2))
+            taskList.getTask(id1).shouldNotBeNull()
+            taskList.getTask(id2).shouldNotBeNull()
 
             // Delete all matching sync IDs
             val deletedCount = taskList.deleteTasks(
                 "${Tasks._SYNC_ID} LIKE ?",
                 arrayOf("delete-test-%")
             )
-            assertEquals(2, deletedCount)
+            deletedCount shouldBe 2
 
             // Verify both are gone
-            assertNull(taskList.getTask(id1))
-            assertNull(taskList.getTask(id2))
+            taskList.getTask(id1).shouldBeNull()
+            taskList.getTask(id2).shouldBeNull()
         } finally {
             taskList.delete()
         }

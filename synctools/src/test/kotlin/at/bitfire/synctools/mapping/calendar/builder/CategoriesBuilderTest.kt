@@ -11,11 +11,11 @@ import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.icalendar.plusAssign
 import at.bitfire.synctools.storage.calendar.EventsContract
 import at.bitfire.synctools.test.shouldMatch
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldBeSingle
 import net.fortuna.ical4j.model.TextList
 import net.fortuna.ical4j.model.component.VEvent
 import net.fortuna.ical4j.model.property.Categories
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -35,8 +35,7 @@ class CategoriesBuilderTest {
             main = VEvent(),
             to = result
         )
-        assertEquals(1, result.subValues.size)
-        result.subValues.first().values shouldMatch contentValuesOf(
+        result.subValues.shouldBeSingle().values shouldMatch contentValuesOf(
             ExtendedProperties.NAME to EventsContract.EXTNAME_CATEGORIES,
             ExtendedProperties.VALUE to "Cat 1\\Cat2"
         )
@@ -50,7 +49,7 @@ class CategoriesBuilderTest {
             main = VEvent(),
             to = result
         )
-        assertTrue(result.subValues.isEmpty())
+        result.subValues.shouldBeEmpty()
     }
 
 }

@@ -8,7 +8,7 @@ import at.bitfire.DefaultTimezoneRule
 import at.bitfire.dateTimeValue
 import at.bitfire.dateValue
 import at.techbee.jtx.JtxContract
-import org.junit.Assert.assertEquals
+import io.kotest.matchers.shouldBe
 import org.junit.Rule
 import org.junit.Test
 import java.time.Instant
@@ -29,7 +29,7 @@ class JtxTimeFieldTest {
 
         val result = jtxTimeField.toTemporal()
 
-        assertEquals(dateValue("20251015"), result)
+        result shouldBe dateValue("20251015")
     }
 
     @Test
@@ -41,7 +41,7 @@ class JtxTimeFieldTest {
 
         val result = jtxTimeField.toTemporal()
 
-        assertEquals(Instant.ofEpochMilli(TIMESTAMP), result)
+        result shouldBe Instant.ofEpochMilli(TIMESTAMP)
     }
 
     @Test
@@ -53,7 +53,7 @@ class JtxTimeFieldTest {
 
         val result = jtxTimeField.toTemporal()
 
-        assertEquals(Instant.ofEpochMilli(TIMESTAMP), result)
+        result shouldBe Instant.ofEpochMilli(TIMESTAMP)
     }
 
     @Test
@@ -65,7 +65,7 @@ class JtxTimeFieldTest {
 
         val result = jtxTimeField.toTemporal()
 
-        assertEquals(dateTimeValue("20251014T234659"), result)
+        result shouldBe dateTimeValue("20251014T234659")
     }
 
     @Test
@@ -77,7 +77,7 @@ class JtxTimeFieldTest {
 
         val result = jtxTimeField.toTemporal()
 
-        assertEquals(dateTimeValue("20251015T114659", ZoneId.of("Europe/Vienna")), result)
+        result shouldBe dateTimeValue("20251015T114659", ZoneId.of("Europe/Vienna"))
     }
 
     @Test
@@ -89,7 +89,7 @@ class JtxTimeFieldTest {
 
         val result = jtxTimeField.toTemporal()
 
-        assertEquals(Instant.ofEpochMilli(TIMESTAMP), result)
+        result shouldBe Instant.ofEpochMilli(TIMESTAMP)
     }
 
     companion object {

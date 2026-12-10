@@ -6,16 +6,18 @@ package at.bitfire.synctools.vcard
 
 import at.bitfire.synctools.vcard.property.XAbDate
 import ezvcard.VCardVersion
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
+import io.kotest.assertions.assertSoftly
+import io.kotest.assertions.withClue
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import org.junit.Test
 import java.io.StringReader
 
 class VCardParserTest {
 
     @Test
-    fun testParse_VCard3() {
+    fun `parse() with vCard 3`() {
         val vCardString = """BEGIN:VCARD
 VERSION:3.0
 UID:test-uid
@@ -26,16 +28,17 @@ END:VCARD"""
         val parser = VCardParser()
         val vCard = parser.parse(StringReader(vCardString))
 
-        assertNotNull(vCard)
-        assertEquals(VCardVersion.V3_0, vCard!!.version)
-        assertEquals("test-uid", vCard.uid.value)
-        assertEquals("Test Contact", vCard.formattedName.value)
-        assertEquals("Firstname", vCard.structuredName.given)
-        assertEquals("Lastname", vCard.structuredName.family)
+        assertSoftly(vCard.shouldNotBeNull()) {
+            version shouldBe VCardVersion.V3_0
+            uid.value shouldBe "test-uid"
+            formattedName.value shouldBe "Test Contact"
+            structuredName.given shouldBe "Firstname"
+            structuredName.family shouldBe "Lastname"
+        }
     }
 
     @Test
-    fun testParse_VCard4() {
+    fun `parse() with vCard 4`() {
         val vCardString = """BEGIN:VCARD
 VERSION:4.0
 UID:test-uid-4
@@ -46,16 +49,17 @@ END:VCARD"""
         val parser = VCardParser()
         val vCard = parser.parse(StringReader(vCardString))
 
-        assertNotNull(vCard)
-        assertEquals(VCardVersion.V4_0, vCard!!.version)
-        assertEquals("test-uid-4", vCard.uid.value)
-        assertEquals("Test Contact 4", vCard.formattedName.value)
-        assertEquals("Firstname", vCard.structuredName.given)
-        assertEquals("Lastname", vCard.structuredName.family)
+        assertSoftly(vCard.shouldNotBeNull()) {
+            version shouldBe VCardVersion.V4_0
+            uid.value shouldBe "test-uid-4"
+            formattedName.value shouldBe "Test Contact 4"
+            structuredName.given shouldBe "Firstname"
+            structuredName.family shouldBe "Lastname"
+        }
     }
 
     @Test
-    fun testParse_OnlyFirstOfMultipleVCards() {
+    fun `parse() with multiple vCards returns only first one`() {
         val vCardString = """BEGIN:VCARD
 VERSION:3.0
 UID:uid1
@@ -70,13 +74,14 @@ END:VCARD"""
         val parser = VCardParser()
         val vCard = parser.parse(StringReader(vCardString))
 
-        assertNotNull(vCard)
-        assertEquals("uid1", vCard!!.uid.value)
-        assertEquals("Contact 1", vCard.formattedName.value)
+        assertSoftly(vCard.shouldNotBeNull()) {
+            uid.value shouldBe "uid1"
+            formattedName.value shouldBe "Contact 1"
+        }
     }
 
     @Test
-    fun testParse_WithCustomProperties() {
+    fun `parse() with custom property returns typed property`() {
         val vCardString = """BEGIN:VCARD
 VERSION:3.0
 UID:test-uid
@@ -87,29 +92,29 @@ END:VCARD"""
         val parser = VCardParser()
         val vCard = parser.parse(StringReader(vCardString))
 
-        assertNotNull(vCard)
+        vCard.shouldNotBeNull()
         // X-ABDATE is a custom property that should be parsed as XAbDate
-        val xAbDate = vCard!!.getProperty(XAbDate::class.java)
-        assertNotNull("X-ABDATE should be parsed as XAbDate", xAbDate)
+        val xAbDate = vCard.getProperty(XAbDate::class.java)
+        withClue("X-ABDATE should be parsed as XAbDate") { xAbDate.shouldNotBeNull() }
     }
 
     @Test
-    fun testParse_EmptyInput() {
+    fun `parse() with empty input returns null`() {
         val parser = VCardParser()
         val vCard = parser.parse(StringReader(""))
-        assertNull(vCard)
+        vCard.shouldBeNull()
     }
 
     @Test
-    fun testParse_NonVCardGarbage_ReturnsNull() {
+    fun `parse() with non-vCard text returns null`() {
         // no BEGIN:VCARD/END:VCARD at all, so there's nothing to return - but it doesn't throw either
         val parser = VCardParser()
         val vCard = parser.parse(StringReader("this is not a vCard\njust some random text\n"))
-        assertNull(vCard)
+        vCard.shouldBeNull()
     }
 
     @Test
-    fun testParse_MalformedLine_IsSkipped() {
+    fun `parse() skips malformed line`() {
         // a line without a colon is malformed and gets skipped, rest of the vCard still parses
         val vCardString = """BEGIN:VCARD
 VERSION:3.0
@@ -121,13 +126,14 @@ END:VCARD"""
         val parser = VCardParser()
         val vCard = parser.parse(StringReader(vCardString))
 
-        assertNotNull(vCard)
-        assertEquals("test-uid", vCard!!.uid.value)
-        assertEquals("Test Contact", vCard.formattedName.value)
+        assertSoftly(vCard.shouldNotBeNull()) {
+            uid.value shouldBe "test-uid"
+            formattedName.value shouldBe "Test Contact"
+        }
     }
 
     @Test
-    fun testParse_UnparsableValue_DoesNotThrow() {
+    fun `parse() with unparsable value does not throw`() {
         // REV expects a timestamp; a garbage value doesn't cause an exception
         val vCardString = """BEGIN:VCARD
 VERSION:3.0
@@ -139,8 +145,7 @@ END:VCARD"""
         val parser = VCardParser()
         val vCard = parser.parse(StringReader(vCardString))
 
-        assertNotNull(vCard)
-        assertEquals("test-uid", vCard!!.uid.value)
+        vCard.shouldNotBeNull().uid.value shouldBe "test-uid"
     }
 
 }

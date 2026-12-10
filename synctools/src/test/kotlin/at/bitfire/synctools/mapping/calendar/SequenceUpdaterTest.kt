@@ -9,7 +9,8 @@ import android.content.Entity
 import android.provider.CalendarContract
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.storage.calendar.EventsContract
-import org.junit.Assert
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -20,7 +21,7 @@ class SequenceUpdaterTest {
     private val sequenceUpdater = SequenceUpdater()
 
     @Test
-    fun testIncreaseSequence_NewEvent() {
+    fun `increaseSequence() for new event returns 0 and keeps SEQUENCE null`() {
         // In case of newly created events, it doesn't matter whether they're group-scheduled or not.
         val main = Entity(
             ContentValues(
@@ -30,13 +31,13 @@ class SequenceUpdaterTest {
         val result = sequenceUpdater.increaseSequence(main)
 
         // SEQUENCE column remains null for mapping ...
-        Assert.assertNull(main.entityValues.getAsInteger(EventsContract.COLUMN_SEQUENCE))
+        main.entityValues.getAsInteger(EventsContract.COLUMN_SEQUENCE).shouldBeNull()
         // ... but SEQUENCE shall be set to 0 after upload
-        Assert.assertEquals(0, result)
+        result shouldBe 0
     }
 
     @Test
-    fun testIncreaseSequence_GroupScheduledEvent_AsOrganizer() {
+    fun `increaseSequence() for group-scheduled event as organizer increases SEQUENCE`() {
         val main = Entity(
             contentValuesOf(
                 EventsContract.COLUMN_SEQUENCE to 1,
@@ -50,12 +51,12 @@ class SequenceUpdaterTest {
             )
         }
         val result = sequenceUpdater.increaseSequence(main)
-        Assert.assertEquals(2, main.entityValues.getAsInteger(EventsContract.COLUMN_SEQUENCE))
-        Assert.assertEquals(2, result)
+        main.entityValues.getAsInteger(EventsContract.COLUMN_SEQUENCE) shouldBe 2
+        result shouldBe 2
     }
 
     @Test
-    fun testIncreaseSequence_GroupScheduledEvent_NotAsOrganizer() {
+    fun `increaseSequence() for group-scheduled event not as organizer keeps SEQUENCE`() {
         val main = Entity(
             contentValuesOf(
                 EventsContract.COLUMN_SEQUENCE to 1,
@@ -70,13 +71,13 @@ class SequenceUpdaterTest {
         }
         val result = sequenceUpdater.increaseSequence(main)
         // SEQUENCE column remains 1 for mapping, ...
-        Assert.assertEquals(1, main.entityValues.getAsInteger(EventsContract.COLUMN_SEQUENCE))
+        main.entityValues.getAsInteger(EventsContract.COLUMN_SEQUENCE) shouldBe 1
         // ... but don't increase after upload.
-        Assert.assertNull(result)
+        result.shouldBeNull()
     }
 
     @Test
-    fun testIncreaseSequence_NonGroupScheduledEvent_WithoutSequence() {
+    fun `increaseSequence() for non-group-scheduled event without SEQUENCE keeps SEQUENCE`() {
         val main = Entity(
             contentValuesOf(
                 EventsContract.COLUMN_SEQUENCE to 0
@@ -85,13 +86,13 @@ class SequenceUpdaterTest {
         val result = sequenceUpdater.increaseSequence(main)
 
         // SEQUENCE column remains 0 for mapping (will be mapped to no SEQUENCE property), ...
-        Assert.assertEquals(0, main.entityValues.getAsInteger(EventsContract.COLUMN_SEQUENCE))
+        main.entityValues.getAsInteger(EventsContract.COLUMN_SEQUENCE) shouldBe 0
         // ... but don't increase after upload.
-        Assert.assertNull(result)
+        result.shouldBeNull()
     }
 
     @Test
-    fun testIncreaseSequence_NonGroupScheduledEvent_WithSequence() {
+    fun `increaseSequence() for non-group-scheduled event with SEQUENCE increases SEQUENCE`() {
         val main = Entity(
             contentValuesOf(
                 EventsContract.COLUMN_SEQUENCE to 1
@@ -100,9 +101,9 @@ class SequenceUpdaterTest {
         val result = sequenceUpdater.increaseSequence(main)
 
         // SEQUENCE column is increased to 2 for mapping, ...
-        Assert.assertEquals(2, main.entityValues.getAsInteger(EventsContract.COLUMN_SEQUENCE))
+        main.entityValues.getAsInteger(EventsContract.COLUMN_SEQUENCE) shouldBe 2
         // ... and increased after upload.
-        Assert.assertEquals(2, result)
+        result shouldBe 2
     }
 
 }

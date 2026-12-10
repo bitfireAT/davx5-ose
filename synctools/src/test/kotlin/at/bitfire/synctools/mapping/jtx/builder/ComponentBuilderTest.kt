@@ -7,9 +7,9 @@ package at.bitfire.synctools.mapping.jtx.builder
 import android.content.ContentValues
 import android.content.Entity
 import at.techbee.jtx.JtxContract
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VJournal
 import net.fortuna.ical4j.model.component.VToDo
-import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -26,7 +26,7 @@ class ComponentBuilderTest {
 
         builder.build(from = toDo, main = toDo, to = output)
 
-        assertEquals("VTODO", output.entityValues.get(JtxContract.JtxICalObject.COMPONENT))
+        output.entityValues.get(JtxContract.JtxICalObject.COMPONENT) shouldBe "VTODO"
     }
 
     @Test
@@ -36,6 +36,6 @@ class ComponentBuilderTest {
 
         builder.build(from = journal, main = journal, to = output)
 
-        assertEquals("VJOURNAL", output.entityValues.get(JtxContract.JtxICalObject.COMPONENT))
+        output.entityValues.get(JtxContract.JtxICalObject.COMPONENT) shouldBe "VJOURNAL"
     }
 }

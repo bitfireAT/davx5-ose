@@ -8,6 +8,11 @@ import android.content.ContentValues
 import android.content.Entity
 import androidx.core.content.contentValuesOf
 import at.bitfire.dateTimeValue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldBeSingle
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.DateList
 import net.fortuna.ical4j.model.ParameterList
 import net.fortuna.ical4j.model.Property
@@ -17,9 +22,6 @@ import net.fortuna.ical4j.model.property.ExDate
 import net.fortuna.ical4j.model.property.RDate
 import net.fortuna.ical4j.model.property.RRule
 import org.dmfs.tasks.contract.TaskContract.Tasks
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -42,9 +44,9 @@ class RecurrenceFieldsHandlerTest {
 
         handler.process(from = input, main = input, to = task)
 
-        assertNull(task.rRule)
-        assertTrue(task.rDates.isEmpty())
-        assertTrue(task.exDates.isEmpty())
+        task.rRule.shouldBeNull()
+        task.rDates.shouldBeEmpty()
+        task.exDates.shouldBeEmpty()
     }
 
     @Test
@@ -54,7 +56,7 @@ class RecurrenceFieldsHandlerTest {
 
         handler.process(from = input, main = input, to = task)
 
-        assertEquals(RRule<Temporal>("FREQ=DAILY;COUNT=10"), task.rRule)
+        task.rRule shouldBe RRule<Temporal>("FREQ=DAILY;COUNT=10")
     }
 
     @Test
@@ -69,7 +71,7 @@ class RecurrenceFieldsHandlerTest {
 
         handler.process(from = input, main = input, to = task)
 
-        assertEquals(RRule<Temporal>("FREQ=WEEKLY;COUNT=5"), task.rRule)
+        task.rRule shouldBe RRule<Temporal>("FREQ=WEEKLY;COUNT=5")
     }
 
     @Test
@@ -84,7 +86,7 @@ class RecurrenceFieldsHandlerTest {
 
         handler.process(from = input, main = input, to = task)
 
-        assertNull(task.rRule)
+        task.rRule.shouldBeNull()
     }
 
     @Test
@@ -100,7 +102,7 @@ class RecurrenceFieldsHandlerTest {
         handler.process(from = input, main = input, to = task)
 
         // UNTIL date aligned to DTSTART's time in UTC
-        assertEquals("FREQ=DAILY;UNTIL=20251015T111413Z", task.rRule!!.value)
+        task.rRule!!.value shouldBe "FREQ=DAILY;UNTIL=20251015T111413Z"
     }
 
     @Test
@@ -116,7 +118,7 @@ class RecurrenceFieldsHandlerTest {
 
         handler.process(from = input, main = input, to = task)
 
-        assertEquals("FREQ=DAILY;UNTIL=20251015", task.rRule!!.value)
+        task.rRule!!.value shouldBe "FREQ=DAILY;UNTIL=20251015"
     }
 
     @Test
@@ -126,7 +128,7 @@ class RecurrenceFieldsHandlerTest {
 
         handler.process(from = input, main = input, to = task)
 
-        assertEquals(1, task.rDates.size)
+        task.rDates shouldHaveSize 1
     }
 
     @Test
@@ -141,8 +143,7 @@ class RecurrenceFieldsHandlerTest {
 
         handler.process(from = input, main = input, to = task)
 
-        assertEquals(1, task.exDates.size)
-        assertEquals("20251010", task.exDates[0].value)
+        task.exDates.shouldBeSingle().value shouldBe "20251010"
     }
 
     @Test
@@ -152,7 +153,7 @@ class RecurrenceFieldsHandlerTest {
 
         handler.process(from = input, main = input, to = task)
 
-        assertNull(task.rRule)
+        task.rRule.shouldBeNull()
     }
 
     @Test
@@ -162,7 +163,7 @@ class RecurrenceFieldsHandlerTest {
 
         handler.process(from = input, main = input, to = task)
 
-        assertTrue(task.rDates.isEmpty())
+        task.rDates.shouldBeEmpty()
     }
 
     @Test
@@ -172,7 +173,7 @@ class RecurrenceFieldsHandlerTest {
 
         handler.process(from = input, main = input, to = task)
 
-        assertTrue(task.exDates.isEmpty())
+        task.exDates.shouldBeEmpty()
     }
 
     @Test
@@ -187,13 +188,9 @@ class RecurrenceFieldsHandlerTest {
 
         handler.process(from = input, main = input, to = task)
 
-        assertEquals(1, task.rDates.size)
-        assertEquals(
-            RDate(
-                ParameterList(listOf(TzId("Europe/Vienna"))),
-                DateList(dateTimeValue("20251010T010203", tzVienna))
-            ),
-            task.rDates.first()
+        task.rDates.shouldBeSingle() shouldBe RDate(
+            ParameterList(listOf(TzId("Europe/Vienna"))),
+            DateList(dateTimeValue("20251010T010203", tzVienna))
         )
     }
 
@@ -209,13 +206,9 @@ class RecurrenceFieldsHandlerTest {
 
         handler.process(from = input, main = input, to = task)
 
-        assertEquals(1, task.exDates.size)
-        assertEquals(
-            ExDate(
-                ParameterList(listOf(TzId("Europe/Vienna"))),
-                DateList(dateTimeValue("20251010T010203", tzVienna))
-            ),
-            task.exDates.first()
+        task.exDates.shouldBeSingle() shouldBe ExDate(
+            ParameterList(listOf(TzId("Europe/Vienna"))),
+            DateList(dateTimeValue("20251010T010203", tzVienna))
         )
     }
 
@@ -231,8 +224,7 @@ class RecurrenceFieldsHandlerTest {
 
         handler.process(from = input, main = input, to = task)
 
-        assertEquals(1, task.rDates.size)
-        assertEquals(RDate(DateList(dateTimeValue("20251010T010203Z"))), task.rDates.first())
+        task.rDates.shouldBeSingle() shouldBe RDate(DateList(dateTimeValue("20251010T010203Z")))
     }
 
 
@@ -240,22 +232,22 @@ class RecurrenceFieldsHandlerTest {
 
     @Test
     fun `withTzPrefix adds prefix for floating datetime`() {
-        assertEquals("Europe/Vienna;20251010T010203", handler.withTzPrefix("20251010T010203", "Europe/Vienna"))
+        handler.withTzPrefix("20251010T010203", "Europe/Vienna") shouldBe "Europe/Vienna;20251010T010203"
     }
 
     @Test
     fun `withTzPrefix does not add prefix when tzId is null`() {
-        assertEquals("20251010T010203Z", handler.withTzPrefix("20251010T010203Z", null))
+        handler.withTzPrefix("20251010T010203Z", null) shouldBe "20251010T010203Z"
     }
 
     @Test
     fun `withTzPrefix does not add prefix when tzId is UTC`() {
-        assertEquals("20251010T010203Z", handler.withTzPrefix("20251010T010203Z", "UTC"))
+        handler.withTzPrefix("20251010T010203Z", "UTC") shouldBe "20251010T010203Z"
     }
 
     @Test
     fun `withTzPrefix does not add prefix when prefix already present`() {
-        assertEquals("Europe/Vienna;20251010T010203", handler.withTzPrefix("Europe/Vienna;20251010T010203", "Europe/Vienna"))
+        handler.withTzPrefix("Europe/Vienna;20251010T010203", "Europe/Vienna") shouldBe "Europe/Vienna;20251010T010203"
     }
 
 }

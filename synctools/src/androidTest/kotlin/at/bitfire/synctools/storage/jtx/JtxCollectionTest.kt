@@ -19,14 +19,16 @@ import at.bitfire.synctools.test.shouldMatchIgnoringExtraFields
 import at.techbee.jtx.JtxContract
 import at.techbee.jtx.JtxContract.JtxICalObject.Component
 import at.techbee.jtx.JtxContract.asSyncAdapter
+import io.kotest.assertions.assertSoftly
 import io.kotest.assertions.throwables.shouldThrowWithMessage
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.AfterClass
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.BeforeClass
 import org.junit.ClassRule
 import org.junit.Test
@@ -131,9 +133,9 @@ class JtxCollectionTest {
         val jtxObject = collection.getJtxObject(id)!!
         val attachmentSubValue = jtxObject.subValues.first { it.uri.equals(JtxContract.JtxAttachment.CONTENT_URI) }
         val uri = attachmentSubValue.values.getAsString(JtxContract.JtxAttachment.URI).toUri()
-        assertEquals("content", uri.scheme)
+        uri.scheme shouldBe "content"
         val attachmentData = fetchAttachmentData(attachmentSubValue)
-        assertEquals("Hello, world!", attachmentData)
+        attachmentData shouldBe "Hello, world!"
     }
 
     @Test
@@ -143,10 +145,9 @@ class JtxCollectionTest {
 
         val idOne = collection.addJtxObjects(listOf(jtxEntityOne, jtxEntityTwo))
 
-        assertEquals(2, collection.countJtxObjects(where = null, whereArgs = null))
+        collection.countJtxObjects(where = null, whereArgs = null) shouldBe 2
         val jtxObjectOne = collection.getJtxObject(idOne)
-        assertNotNull(jtxObjectOne)
-        assertEquals("Object 1", jtxObjectOne!!.entityValues.getAsString(JtxContract.JtxICalObject.SUMMARY))
+        jtxObjectOne.shouldNotBeNull().entityValues.getAsString(JtxContract.JtxICalObject.SUMMARY) shouldBe "Object 1"
     }
 
     @Test
@@ -189,18 +190,18 @@ class JtxCollectionTest {
         val jtxObjectOne = collection.getJtxObject(id)!!
         val attachmentOne = jtxObjectOne.subValues.first { it.uri.equals(JtxContract.JtxAttachment.CONTENT_URI) }
         val uriOne = attachmentOne.values.getAsString(JtxContract.JtxAttachment.URI).toUri()
-        assertEquals("content", uriOne.scheme)
+        uriOne.scheme shouldBe "content"
         val attachmentDataOne = fetchAttachmentData(attachmentOne)
-        assertEquals("ONE", attachmentDataOne)
+        attachmentDataOne shouldBe "ONE"
         val jtxObjectTwo = collection.findJtxObject(
             where = "${JtxContract.JtxICalObject.SUMMARY} = ?",
             whereArgs = arrayOf("Two")
         )!!
         val attachmentTwo = jtxObjectTwo.subValues.first { it.uri.equals(JtxContract.JtxAttachment.CONTENT_URI) }
         val uriTwo = attachmentTwo.values.getAsString(JtxContract.JtxAttachment.URI).toUri()
-        assertEquals("content", uriTwo.scheme)
+        uriTwo.scheme shouldBe "content"
         val attachmentDataTwo = fetchAttachmentData(attachmentTwo)
-        assertEquals("TWO", attachmentDataTwo)
+        attachmentDataTwo shouldBe "TWO"
     }
 
     @Test
@@ -212,7 +213,7 @@ class JtxCollectionTest {
 
     @Test
     fun testCountJtxObjects_empty() {
-        assertEquals(0, collection.countJtxObjects(null, null))
+        collection.countJtxObjects(null, null) shouldBe 0
     }
 
     @Test
@@ -220,7 +221,7 @@ class JtxCollectionTest {
         collection.addJtxObject(sampleJtxEntity("Object 1"))
         collection.addJtxObject(sampleJtxEntity("Object 2"))
 
-        assertEquals(2, collection.countJtxObjects(null, null))
+        collection.countJtxObjects(null, null) shouldBe 2
     }
 
     @Test
@@ -228,36 +229,28 @@ class JtxCollectionTest {
         collection.addJtxObject(sampleJtxEntity("Object A"))
         collection.addJtxObject(sampleJtxEntity("Object B"))
 
-        assertEquals(
-            1,
-            collection.countJtxObjects(
-                "${JtxContract.JtxICalObject.SUMMARY}=?",
-                arrayOf("Object A")
-            )
-        )
+        collection.countJtxObjects(
+            "${JtxContract.JtxICalObject.SUMMARY}=?",
+            arrayOf("Object A")
+        ) shouldBe 1
     }
 
     @Test
     fun testCountJtxObjects_filterNoMatch() {
         collection.addJtxObject(sampleJtxEntity("Object A"))
 
-        assertEquals(
-            0,
-            collection.countJtxObjects(
-                "${JtxContract.JtxICalObject.SUMMARY}=?",
-                arrayOf("Does Not Exist")
-            )
-        )
+        collection.countJtxObjects(
+            "${JtxContract.JtxICalObject.SUMMARY}=?",
+            arrayOf("Does Not Exist")
+        ) shouldBe 0
     }
 
     @Test
     fun testFindJtxObject_notFound() {
-        assertNull(
-            collection.findJtxObject(
-                "${JtxContract.JtxICalObject.SUMMARY}=?",
-                arrayOf("Does Not Exist")
-            )
-        )
+        collection.findJtxObject(
+            "${JtxContract.JtxICalObject.SUMMARY}=?",
+            arrayOf("Does Not Exist")
+        ).shouldBeNull()
     }
 
     @Test
@@ -270,8 +263,7 @@ class JtxCollectionTest {
             arrayOf("Test Object")
         )
 
-        assertNotNull(result)
-        result!! shouldMatchIgnoringExtraFields jtxEntity.entity
+        result.shouldNotBeNull() shouldMatchIgnoringExtraFields jtxEntity.entity
     }
 
     @Test
@@ -284,20 +276,19 @@ class JtxCollectionTest {
             arrayOf("Row Object")
         )
 
-        assertNotNull(result)
-        assertEquals(id, result!!.getAsLong(JtxContract.JtxICalObject.ID))
-        assertEquals("Row Object", result.getAsString(JtxContract.JtxICalObject.SUMMARY))
+        assertSoftly(result.shouldNotBeNull()) {
+            getAsLong(JtxContract.JtxICalObject.ID) shouldBe id
+            getAsString(JtxContract.JtxICalObject.SUMMARY) shouldBe "Row Object"
+        }
     }
 
     @Test
     fun testFindJtxObjectRow_NotExisting() {
-        assertNull(
-            collection.findJtxObjectRow(
-                null,
-                "${JtxContract.JtxICalObject.SUMMARY}=?",
-                arrayOf("Does Not Exist")
-            )
-        )
+        collection.findJtxObjectRow(
+            null,
+            "${JtxContract.JtxICalObject.SUMMARY}=?",
+            arrayOf("Does Not Exist")
+        ).shouldBeNull()
     }
 
     @Test
@@ -306,14 +297,15 @@ class JtxCollectionTest {
 
         val result = collection.getJtxObjectRow(id, arrayOf(JtxContract.JtxICalObject.ID, JtxContract.JtxICalObject.SUMMARY))
 
-        assertNotNull(result)
-        assertEquals(id, result!!.getAsLong(JtxContract.JtxICalObject.ID))
-        assertEquals("Row Object by ID", result.getAsString(JtxContract.JtxICalObject.SUMMARY))
+        assertSoftly(result.shouldNotBeNull()) {
+            getAsLong(JtxContract.JtxICalObject.ID) shouldBe id
+            getAsString(JtxContract.JtxICalObject.SUMMARY) shouldBe "Row Object by ID"
+        }
     }
 
     @Test
     fun testGetJtxObjectRow_NotExisting() {
-        assertNull(collection.getJtxObjectRow(Long.MAX_VALUE))
+        collection.getJtxObjectRow(Long.MAX_VALUE).shouldBeNull()
     }
 
     @Test
@@ -329,14 +321,8 @@ class JtxCollectionTest {
             result += row
         }
 
-        assertEquals(
-            setOf(id1, id2),
-            result.map { it.getAsLong(JtxContract.JtxICalObject.ID) }.toSet()
-        )
-        assertEquals(
-            setOf("Object 1", "Object 2"),
-            result.map { it.getAsString(JtxContract.JtxICalObject.SUMMARY) }.toSet()
-        )
+        result.map { it.getAsLong(JtxContract.JtxICalObject.ID) }.toSet() shouldBe setOf(id1, id2)
+        result.map { it.getAsString(JtxContract.JtxICalObject.SUMMARY) }.toSet() shouldBe setOf("Object 1", "Object 2")
     }
 
     @Test
@@ -346,16 +332,10 @@ class JtxCollectionTest {
 
         val result = collection.queryJtxObjects(null, null).toList()
 
-        assertEquals(
-            setOf(id1, id2),
-            result.map { it.entityValues.getAsLong(JtxContract.JtxICalObject.ID) }.toSet()
-        )
-        assertEquals(
-            setOf("Object 1", "Object 2"),
-            result.map { it.entityValues.getAsString(JtxContract.JtxICalObject.SUMMARY) }.toSet()
-        )
+        result.map { it.entityValues.getAsLong(JtxContract.JtxICalObject.ID) }.toSet() shouldBe setOf(id1, id2)
+        result.map { it.entityValues.getAsString(JtxContract.JtxICalObject.SUMMARY) }.toSet() shouldBe setOf("Object 1", "Object 2")
         // each entity should have its sub-rows loaded
-        result.forEach { assertEquals(1, it.subValues.size) }
+        result.forEach { it.subValues shouldHaveSize 1 }
     }
 
     @Test
@@ -364,7 +344,7 @@ class JtxCollectionTest {
 
         collection.updateJtxObjectRow(id, contentValuesOf(JtxContract.JtxICalObject.SUMMARY to "Updated Title"))
 
-        assertEquals("Updated Title", collection.getJtxObject(id)!!.entityValues.getAsString(JtxContract.JtxICalObject.SUMMARY))
+        collection.getJtxObject(id)!!.entityValues.getAsString(JtxContract.JtxICalObject.SUMMARY) shouldBe "Updated Title"
     }
 
     @Test
@@ -375,7 +355,7 @@ class JtxCollectionTest {
         collection.updateJtxObjectRow(id, contentValuesOf(JtxContract.JtxICalObject.SUMMARY to "Batch Updated Title"), batch)
         batch.commit()
 
-        assertEquals("Batch Updated Title", collection.getJtxObject(id)!!.entityValues.getAsString(JtxContract.JtxICalObject.SUMMARY))
+        collection.getJtxObject(id)!!.entityValues.getAsString(JtxContract.JtxICalObject.SUMMARY) shouldBe "Batch Updated Title"
     }
 
     @Test
@@ -407,29 +387,29 @@ class JtxCollectionTest {
             arrayOf("Original Title")
         )
 
-        assertEquals("Bulk Updated", collection.getJtxObject(id)!!.entityValues.getAsString(JtxContract.JtxICalObject.SUMMARY))
+        collection.getJtxObject(id)!!.entityValues.getAsString(JtxContract.JtxICalObject.SUMMARY) shouldBe "Bulk Updated"
     }
 
     @Test
     fun testDeleteJtxObject() {
         val id = collection.addJtxObject(sampleJtxEntity())
-        assertNotNull(collection.getJtxObject(id))
+        collection.getJtxObject(id).shouldNotBeNull()
 
         collection.deleteJtxObject(id)
 
-        assertNull(collection.getJtxObject(id))
+        collection.getJtxObject(id).shouldBeNull()
     }
 
     @Test
     fun testDeleteJtxObject_viaBatch() {
         val id = collection.addJtxObject(sampleJtxEntity())
-        assertNotNull(collection.getJtxObject(id))
+        collection.getJtxObject(id).shouldNotBeNull()
 
         val batch = JtxBatchOperation(client)
         collection.deleteJtxObject(id, batch)
         batch.commit()
 
-        assertNull(collection.getJtxObject(id))
+        collection.getJtxObject(id).shouldBeNull()
     }
 
     @Test
@@ -438,12 +418,12 @@ class JtxCollectionTest {
         val id = collection.addJtxObject(entity)
         // verify sub-row was created
         val before = collection.getJtxObject(id)!!
-        assertEquals(1, before.subValues.size)
+        before.subValues shouldHaveSize 1
 
         collection.deleteJtxObject(id)
 
         // object is gone
-        assertNull(collection.getJtxObject(id))
+        collection.getJtxObject(id).shouldBeNull()
         // verify category sub-row was cascade-deleted by the provider
         val remainingCategories = client.query(
                 JtxContract.JtxCategory.CONTENT_URI.asSyncAdapter(testAccount),
@@ -452,7 +432,7 @@ class JtxCollectionTest {
                 arrayOf(id.toString()),
                 null
             )?.use { it.count } ?: 0
-        assertEquals(0, remainingCategories)
+        remainingCategories shouldBe 0
     }
 
     @Test
@@ -472,8 +452,8 @@ class JtxCollectionTest {
             // object in our collection
             collection.addJtxObject(sampleJtxEntity())
 
-            assertEquals(1, collection.countJtxObjects(null, null))
-            assertEquals(1, otherCollection.countJtxObjects(null, null))
+            collection.countJtxObjects(null, null) shouldBe 1
+            otherCollection.countJtxObjects(null, null) shouldBe 1
         } finally {
             otherCollection.delete()
         }

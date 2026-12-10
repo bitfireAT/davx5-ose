@@ -4,8 +4,8 @@
 
 package at.bitfire.synctools.util
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import org.junit.Test
 
 class ThrowableUtilsTest {
@@ -16,7 +16,7 @@ class ThrowableUtilsTest {
 
         val result = exception.causedBy<IllegalStateException>()
 
-        assertEquals(exception, result)
+        result shouldBe exception
     }
 
     @Test
@@ -26,7 +26,7 @@ class ThrowableUtilsTest {
 
         val result = exception.causedBy<IllegalStateException>()
 
-        assertEquals(cause, result)
+        result shouldBe cause
     }
 
     @Test
@@ -36,7 +36,7 @@ class ThrowableUtilsTest {
 
         val result = exception.causedBy<IllegalStateException>()
 
-        assertEquals(cause, result)
+        result shouldBe cause
     }
 
     @Test
@@ -45,7 +45,7 @@ class ThrowableUtilsTest {
 
         val result = exception.causedBy<IllegalStateException>()
 
-        assertNull(result)
+        result.shouldBeNull()
     }
 
 }

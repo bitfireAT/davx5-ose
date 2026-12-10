@@ -11,11 +11,14 @@ import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.mapping.tasks.VToDoUtil
 import at.bitfire.synctools.storage.tasks.DmfsTaskList
 import at.bitfire.synctools.test.shouldMatch
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldBeSingle
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
 import net.fortuna.ical4j.model.property.Comment
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -38,7 +41,7 @@ class CommentsBuilderTest {
             from = VToDoUtil.build(),
             to = result
         )
-        assertTrue(result.subValues.isEmpty())
+        result.subValues.shouldBeEmpty()
     }
 
     @Test
@@ -48,12 +51,13 @@ class CommentsBuilderTest {
             from = VToDoUtil.build(Comment("This is a comment")),
             to = result
         )
-        assertEquals(1, result.subValues.size)
-        result.subValues.first().values shouldMatch contentValuesOf(
-            DmfsComment.MIMETYPE to DmfsComment.CONTENT_ITEM_TYPE,
-            DmfsComment.COMMENT to "This is a comment"
-        )
-        assertEquals(propertiesUri, result.subValues.first().uri)
+        assertSoftly(result.subValues.shouldBeSingle()) {
+            values shouldMatch contentValuesOf(
+                DmfsComment.MIMETYPE to DmfsComment.CONTENT_ITEM_TYPE,
+                DmfsComment.COMMENT to "This is a comment"
+            )
+            uri shouldBe propertiesUri
+        }
     }
 
     @Test
@@ -63,7 +67,7 @@ class CommentsBuilderTest {
             from = VToDoUtil.build(Comment("First comment"), Comment("Second comment")),
             to = result
         )
-        assertEquals(2, result.subValues.size)
+        result.subValues shouldHaveSize 2
         result.subValues[0].values shouldMatch contentValuesOf(
             DmfsComment.MIMETYPE to DmfsComment.CONTENT_ITEM_TYPE,
             DmfsComment.COMMENT to "First comment"

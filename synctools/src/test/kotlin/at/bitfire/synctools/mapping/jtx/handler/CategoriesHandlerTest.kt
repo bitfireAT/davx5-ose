@@ -8,11 +8,13 @@ import android.content.ContentValues
 import android.content.Entity
 import androidx.core.content.contentValuesOf
 import at.techbee.jtx.JtxContract
+import io.kotest.matchers.collections.shouldBeSingle
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.Property
 import net.fortuna.ical4j.model.component.VToDo
 import net.fortuna.ical4j.model.property.Categories
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -30,7 +32,7 @@ class CategoriesHandlerTest {
 
         handler.process(from = from, main = from, to = output)
 
-        assertNull(output.getProperty<Categories>(Property.CATEGORIES).getOrNull())
+        output.getProperty<Categories>(Property.CATEGORIES).getOrNull().shouldBeNull()
     }
 
     @Test
@@ -43,8 +45,7 @@ class CategoriesHandlerTest {
         handler.process(from = from, main = from, to = output)
 
         val categories = output.getProperty<Categories>(Property.CATEGORIES).getOrNull()
-        assertEquals(1, categories?.categories?.texts?.size)
-        assertEquals("work", categories?.categories?.texts?.first())
+        categories.shouldNotBeNull().categories.texts.shouldBeSingle() shouldBe "work"
     }
 
     @Test
@@ -59,8 +60,7 @@ class CategoriesHandlerTest {
         handler.process(from = from, main = from, to = output)
 
         val categories = output.getProperty<Categories>(Property.CATEGORIES).getOrNull()
-        assertEquals(3, categories?.categories?.texts?.size)
-        assertEquals(setOf("work", "personal", "urgent"), categories?.categories?.texts?.toSet())
+        categories.shouldNotBeNull().categories.texts shouldBe setOf("work", "personal", "urgent")
     }
 
     @Test
@@ -74,8 +74,7 @@ class CategoriesHandlerTest {
         handler.process(from = from, main = from, to = output)
 
         val categories = output.getProperty<Categories>(Property.CATEGORIES).getOrNull()
-        assertEquals(1, categories?.categories?.texts?.size)
-        assertEquals("work", categories?.categories?.texts?.first())
+        categories.shouldNotBeNull().categories.texts.shouldBeSingle() shouldBe "work"
     }
 
     @Test
@@ -87,6 +86,6 @@ class CategoriesHandlerTest {
 
         handler.process(from = from, main = from, to = output)
 
-        assertNull(output.getProperty<Categories>(Property.CATEGORIES).getOrNull())
+        output.getProperty<Categories>(Property.CATEGORIES).getOrNull().shouldBeNull()
     }
 }

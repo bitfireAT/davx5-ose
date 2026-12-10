@@ -9,6 +9,10 @@ import at.bitfire.dateTimeValue
 import at.bitfire.synctools.exception.ResourceMappingException
 import at.bitfire.synctools.icalendar.AssociatedTasks
 import at.bitfire.synctools.storage.tasks.DmfsTaskList
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.mockk.every
 import io.mockk.mockk
 import net.fortuna.ical4j.model.property.DtStart
@@ -16,8 +20,6 @@ import net.fortuna.ical4j.model.property.RRule
 import net.fortuna.ical4j.model.property.RecurrenceId
 import net.fortuna.ical4j.model.property.Uid
 import org.dmfs.tasks.contract.TaskContract.Tasks
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -54,9 +56,11 @@ class DmfsTaskBuilderTest {
             )
         )
 
-        assertNotNull(result.main.entityValues.getAsString(Tasks.RDATE))
-        assertEquals(null, result.exceptions.first().entityValues.getAsString(Tasks.RRULE))
-        assertEquals(null, result.exceptions.first().entityValues.getAsString(Tasks.RDATE))
+        result.main.entityValues.getAsString(Tasks.RDATE).shouldNotBeNull()
+        assertSoftly(result.exceptions.first().entityValues) {
+            getAsString(Tasks.RRULE).shouldBeNull()
+            getAsString(Tasks.RDATE).shouldBeNull()
+        }
     }
 
     // Drop this test once recurring task exception support is implemented (#2357)
@@ -77,6 +81,6 @@ class DmfsTaskBuilderTest {
             AssociatedTasks(main = main, exceptions = listOf(exception))
         )
 
-        assertEquals(0, result.exceptions.size)
+        result.exceptions.shouldBeEmpty()
     }
 }

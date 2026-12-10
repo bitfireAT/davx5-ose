@@ -9,12 +9,12 @@ import android.content.Entity
 import at.bitfire.synctools.icalendar.Css3Color
 import at.bitfire.synctools.icalendar.propertyListOf
 import at.techbee.jtx.JtxContract
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.ParameterList
 import net.fortuna.ical4j.model.component.VToDo
 import net.fortuna.ical4j.model.property.Color
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -32,8 +32,10 @@ class ColorBuilderTest {
 
         builder.build(from = task, main = main, to = output)
 
-        assertTrue(output.entityValues.containsKey(JtxContract.JtxICalObject.COLOR))
-        assertNull(output.entityValues.get(JtxContract.JtxICalObject.COLOR))
+        assertSoftly(output.entityValues) {
+            containsKey(JtxContract.JtxICalObject.COLOR) shouldBe true
+            get(JtxContract.JtxICalObject.COLOR).shouldBeNull()
+        }
     }
 
     @Test
@@ -44,7 +46,7 @@ class ColorBuilderTest {
 
         builder.build(from = task, main = main, to = output)
 
-        assertEquals(Css3Color.nearestMatch(0xFF112233.toInt()).argb, output.entityValues.get(JtxContract.JtxICalObject.COLOR))
+        output.entityValues.get(JtxContract.JtxICalObject.COLOR) shouldBe Css3Color.nearestMatch(0xFF112233.toInt()).argb
     }
 
     @Test
@@ -55,6 +57,6 @@ class ColorBuilderTest {
 
         builder.build(from = task, main = main, to = output)
 
-        assertEquals(0xFF112233.toInt(), output.entityValues.get(JtxContract.JtxICalObject.COLOR))
+        output.entityValues.get(JtxContract.JtxICalObject.COLOR) shouldBe 0xFF112233.toInt()
     }
 }

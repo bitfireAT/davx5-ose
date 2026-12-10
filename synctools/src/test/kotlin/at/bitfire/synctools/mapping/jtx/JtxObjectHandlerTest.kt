@@ -9,13 +9,13 @@ import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.storage.TaskProvider
 import at.bitfire.synctools.storage.jtx.JtxObjectAndExceptions
 import at.techbee.jtx.JtxContract
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeTypeOf
 import net.fortuna.ical4j.model.component.VJournal
 import net.fortuna.ical4j.model.component.VToDo
 import net.fortuna.ical4j.model.property.ProdId
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -43,10 +43,7 @@ class JtxObjectHandlerTest {
 
         val result = handler.mapToCalendarComponents(jtxObjectAndExceptions)
 
-        assertEquals(
-            ProdId("${javaClass.simpleName} (${TaskProvider.ProviderName.JtxBoard.packageName})"),
-            result.associatedComponents.prodId
-        )
+        result.associatedComponents.prodId shouldBe ProdId("${javaClass.simpleName} (${TaskProvider.ProviderName.JtxBoard.packageName})")
     }
 
     @Test
@@ -63,7 +60,7 @@ class JtxObjectHandlerTest {
 
         val result = handler.mapToCalendarComponents(jtxObjectAndExceptions)
 
-        assertEquals(VToDo::class.java, result.associatedComponents.main?.javaClass)
+        result.associatedComponents.main.shouldBeTypeOf<VToDo>()
     }
 
     @Test
@@ -80,7 +77,7 @@ class JtxObjectHandlerTest {
 
         val result = handler.mapToCalendarComponents(jtxObjectAndExceptions)
 
-        assertEquals(VJournal::class.java, result.associatedComponents.main?.javaClass)
+        result.associatedComponents.main.shouldBeTypeOf<VJournal>()
     }
 
     @Test
@@ -97,8 +94,10 @@ class JtxObjectHandlerTest {
 
         val result = handler.mapToCalendarComponents(jtxObjectAndExceptions)
 
-        assertFalse(result.generatedUid)
-        assertEquals("uid", result.uid)
+        assertSoftly(result) {
+            generatedUid shouldBe false
+            uid shouldBe "uid"
+        }
     }
 
     @Test
@@ -124,9 +123,11 @@ class JtxObjectHandlerTest {
 
         val result = handler.mapToCalendarComponents(jtxObjectAndExceptions)
 
-        assertTrue(result.generatedUid)
-        assertNotNull(result.uid)
-        assertEquals(result.uid, result.associatedComponents.main?.uid?.getOrNull()?.value)
-        assertEquals(result.uid, result.associatedComponents.exceptions.first().uid?.getOrNull()?.value)
+        assertSoftly(result) {
+            generatedUid shouldBe true
+            uid.shouldNotBeNull()
+            associatedComponents.main?.uid?.getOrNull()?.value shouldBe result.uid
+            associatedComponents.exceptions.first().uid?.getOrNull()?.value shouldBe result.uid
+        }
     }
 }

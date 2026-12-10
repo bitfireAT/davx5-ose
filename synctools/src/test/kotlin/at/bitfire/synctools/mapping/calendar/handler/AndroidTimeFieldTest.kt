@@ -9,9 +9,9 @@ import at.bitfire.dateTimeValue
 import at.bitfire.dateValue
 import at.bitfire.synctools.util.AndroidTimeUtils
 import at.bitfire.synctools.util.getTimeZoneOrThrow
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.TimeZoneRegistryFactory
 import net.fortuna.ical4j.util.TimeZones
-import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import java.time.Instant
@@ -33,7 +33,7 @@ class AndroidTimeFieldTest {
 
         val result = androidTimeField.toTemporal()
 
-        assertEquals(dateValue("20251015"), result)
+        result shouldBe dateValue("20251015")
     }
 
     @Test
@@ -47,7 +47,7 @@ class AndroidTimeFieldTest {
 
         val result = androidTimeField.toTemporal()
 
-        assertEquals(dateValue("20251015"), result)
+        result shouldBe dateValue("20251015")
     }
 
     @Test
@@ -61,10 +61,7 @@ class AndroidTimeFieldTest {
         val result = androidTimeField.toTemporal()
 
         val tzVienna = tzRegistry.getTimeZoneOrThrow("Europe/Vienna")
-        assertEquals(
-            dateTimeValue("20251015T114659", tzVienna),
-            result
-        )
+        result shouldBe dateTimeValue("20251015T114659", tzVienna)
     }
 
     @Test
@@ -77,7 +74,7 @@ class AndroidTimeFieldTest {
 
         val result = androidTimeField.toTemporal()
 
-        assertEquals(Instant.ofEpochMilli(1760521619000), result)
+        result shouldBe Instant.ofEpochMilli(1760521619000)
     }
 
     @Test
@@ -90,7 +87,7 @@ class AndroidTimeFieldTest {
 
         val result = androidTimeField.toTemporal()
 
-        assertEquals(Instant.ofEpochMilli(1760521619000), result)
+        result shouldBe Instant.ofEpochMilli(1760521619000)
     }
 
     @Test
@@ -103,7 +100,7 @@ class AndroidTimeFieldTest {
 
         val result = androidTimeField.toTemporal()
 
-        assertEquals(dateTimeValue("20251014T234659", tzRule.defaultZoneId), result)
+        result shouldBe dateTimeValue("20251014T234659", tzRule.defaultZoneId)
     }
 
     @Test
@@ -116,7 +113,7 @@ class AndroidTimeFieldTest {
 
         val result = androidTimeField.toTemporal()
 
-        assertEquals(dateTimeValue("20251014T234659", tzRule.defaultZoneId), result)
+        result shouldBe dateTimeValue("20251014T234659", tzRule.defaultZoneId)
     }
 
 }

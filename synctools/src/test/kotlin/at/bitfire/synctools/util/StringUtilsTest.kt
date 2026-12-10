@@ -4,30 +4,30 @@
 
 package at.bitfire.synctools.util
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import org.junit.Test
 
 class StringUtilsTest {
 
     @Test
-    fun trimToNull_Empty() {
-        assertNull("".trimToNull())
+    fun `trimToNull() with empty string returns null`() {
+        "".trimToNull().shouldBeNull()
     }
 
     @Test
-    fun trimToNull_NoWhitespace() {
-        assertEquals("test", "test".trimToNull())
+    fun `trimToNull() without whitespace returns string`() {
+        "test".trimToNull() shouldBe "test"
     }
 
     @Test
-    fun trimToNull_Null() {
-        assertNull(null.trimToNull())
+    fun `trimToNull() with null returns null`() {
+        null.trimToNull().shouldBeNull()
     }
 
     @Test
-    fun trimToNull_PaddedWithWhitespace() {
-        assertEquals("test", "\r\n  test  ".trimToNull())
+    fun `trimToNull() with surrounding whitespace returns trimmed string`() {
+        "\r\n  test  ".trimToNull() shouldBe "test"
     }
 
 }

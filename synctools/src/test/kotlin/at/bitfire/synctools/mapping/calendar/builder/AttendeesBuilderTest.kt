@@ -11,6 +11,9 @@ import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.icalendar.plusAssign
 import at.bitfire.synctools.storage.calendar.AndroidCalendar
 import at.bitfire.synctools.test.shouldMatchIgnoringExtraFields
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
 import net.fortuna.ical4j.model.component.VEvent
@@ -21,8 +24,6 @@ import net.fortuna.ical4j.model.parameter.PartStat
 import net.fortuna.ical4j.model.parameter.Role
 import net.fortuna.ical4j.model.property.Attendee
 import net.fortuna.ical4j.model.property.Organizer
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -493,31 +494,31 @@ class AttendeesBuilderTest {
 
 
     @Test
-    fun testOrganizerEmail_None() {
-        assertNull(builder.organizerEmail(VEvent()))
+    fun `organizerEmail() without ORGANIZER returns null`() {
+        builder.organizerEmail(VEvent()).shouldBeNull()
     }
 
     @Test
-    fun testOrganizerEmail_EmailParameter() {
-        assertEquals("organizer@example.com", builder.organizerEmail(VEvent().apply {
+    fun `organizerEmail() with EMAIL parameter returns EMAIL`() {
+        builder.organizerEmail(VEvent().apply {
             this += Organizer("SomeFancyOrganizer").apply {
                 add<Attendee>(Email("organizer@example.com"))
             }
-        }))
+        }) shouldBe "organizer@example.com"
     }
 
     @Test
-    fun testOrganizerEmail_MailtoValue() {
-        assertEquals("organizer@example.com", builder.organizerEmail(VEvent().apply {
+    fun `organizerEmail() with mailto value returns email address`() {
+        builder.organizerEmail(VEvent().apply {
             this += Organizer("mailto:organizer@example.com")
-        }))
+        }) shouldBe "organizer@example.com"
     }
 
 
     // helpers
 
     private fun assertAttendee(result: Entity, vararg values: Pair<String, Any?>) {
-        assertEquals(1, result.subValues.size)
+        result.subValues shouldHaveSize 1
         result.subValues.first { it.uri == Attendees.CONTENT_URI }.values shouldMatchIgnoringExtraFields contentValuesOf(*values)
     }
 

@@ -8,14 +8,15 @@ import android.content.ContentValues
 import android.content.Entity
 import android.provider.CalendarContract.Reminders
 import androidx.core.content.contentValuesOf
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.Property
 import net.fortuna.ical4j.model.component.VAlarm
 import net.fortuna.ical4j.model.component.VEvent
 import net.fortuna.ical4j.model.property.Action
 import net.fortuna.ical4j.model.property.Trigger
 import net.fortuna.ical4j.model.property.immutable.ImmutableAction
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -41,10 +42,11 @@ class RemindersHandlerTest {
         ))
         val result = VEvent()
         handler.process(entity, entity, result)
-        val alarm = result.alarms.first()
-        assertEquals(ImmutableAction.EMAIL, alarm.actionProperty)
-        assertNotNull(alarm.summary)
-        assertNotNull(alarm.description)
+        assertSoftly(result.alarms.first()) {
+            actionProperty shouldBe ImmutableAction.EMAIL
+            summary.shouldNotBeNull()
+            description.shouldNotBeNull()
+        }
     }
 
     @Test
@@ -60,9 +62,10 @@ class RemindersHandlerTest {
         ))
         val result = VEvent()
         handler2.process(entity, entity, result)
-        val alarm = result.alarms.first()
-        assertEquals(ImmutableAction.DISPLAY, alarm.actionProperty)
-        assertNotNull(alarm.description)
+        assertSoftly(result.alarms.first()) {
+            actionProperty shouldBe ImmutableAction.DISPLAY
+            description.shouldNotBeNull()
+        }
     }
 
     @Test
@@ -75,9 +78,10 @@ class RemindersHandlerTest {
             ))
             val result = VEvent()
             handler.process(entity, entity, result)
-            val alarm = result.alarms.first()
-            assertEquals(ImmutableAction.DISPLAY, alarm.actionProperty)
-            assertNotNull(alarm.description)
+            assertSoftly(result.alarms.first()) {
+                actionProperty shouldBe ImmutableAction.DISPLAY
+                description.shouldNotBeNull()
+            }
         }
     }
 
@@ -92,7 +96,7 @@ class RemindersHandlerTest {
         val result = VEvent()
         handler.process(entity, entity, result)
         val alarm = result.alarms.first()
-        assertEquals(Duration.ofMinutes(-10), alarm.triggerProperty.duration)
+        alarm.triggerProperty.duration shouldBe Duration.ofMinutes(-10)
     }
 
     @Test
@@ -105,7 +109,7 @@ class RemindersHandlerTest {
         val result = VEvent()
         handler.process(entity, entity, result)
         val alarm = result.alarms.first()
-        assertEquals(Duration.ofMinutes(10), alarm.triggerProperty.duration)
+        alarm.triggerProperty.duration shouldBe Duration.ofMinutes(10)
     }
 
 }

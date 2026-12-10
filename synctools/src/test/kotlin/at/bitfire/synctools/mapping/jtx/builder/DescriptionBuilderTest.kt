@@ -8,11 +8,11 @@ import android.content.ContentValues
 import android.content.Entity
 import at.bitfire.synctools.icalendar.propertyListOf
 import at.techbee.jtx.JtxContract
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VToDo
 import net.fortuna.ical4j.model.property.Description
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -33,8 +33,10 @@ class DescriptionBuilderTest {
             to = output
         )
 
-        assertTrue(output.entityValues.containsKey(JtxContract.JtxICalObject.DESCRIPTION))
-        assertNull(output.entityValues.get(JtxContract.JtxICalObject.DESCRIPTION))
+        assertSoftly(output.entityValues) {
+            containsKey(JtxContract.JtxICalObject.DESCRIPTION) shouldBe true
+            get(JtxContract.JtxICalObject.DESCRIPTION).shouldBeNull()
+        }
     }
 
     @Test
@@ -48,6 +50,6 @@ class DescriptionBuilderTest {
             main = main,
             to = output
         )
-        assertEquals("text", output.entityValues.get(JtxContract.JtxICalObject.DESCRIPTION))
+        output.entityValues.get(JtxContract.JtxICalObject.DESCRIPTION) shouldBe "text"
     }
 }

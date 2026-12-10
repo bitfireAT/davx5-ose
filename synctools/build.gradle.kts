@@ -4,7 +4,13 @@
 
 plugins {
     alias(libs.plugins.android.library)
+    alias(libs.plugins.kotlin.power.assert)
     id("davx5.common-buildconfig")
+}
+
+powerAssert {
+    functions = listOf("io.kotest.matchers.shouldBe")
+    includedSourceSets = listOf("debugAndroidTest", "debugUnitTest")
 }
 
 android {
@@ -111,6 +117,7 @@ dependencies {
     androidTestImplementation(libs.androidx.test.rules)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.kotest.assertions.core)
+    androidTestImplementation(libs.kotlin.power.assert.runtime)
     androidTestImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(libs.mockk.android)
 
@@ -126,6 +133,7 @@ dependencies {
     // unit tests
     testImplementation(libs.junit)
     testImplementation(libs.kotest.assertions.core)
+    testImplementation(libs.kotlin.power.assert.runtime)
     testImplementation(libs.kotlin.test)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.mockk)

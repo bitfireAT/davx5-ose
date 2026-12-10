@@ -9,12 +9,13 @@ import android.content.Entity
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.mapping.jtx.JtxProperty
 import at.techbee.jtx.JtxContract
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.Property
 import net.fortuna.ical4j.model.component.VToDo
 import net.fortuna.ical4j.model.property.Geo
 import net.fortuna.ical4j.model.property.XProperty
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -32,7 +33,7 @@ class GeoHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertNull(output.getProperty<Geo>(Property.GEO).getOrNull())
+        output.getProperty<Geo>(Property.GEO).getOrNull().shouldBeNull()
     }
 
     @Test
@@ -47,7 +48,7 @@ class GeoHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals(Geo(48.2.toBigDecimal(), 16.3.toBigDecimal()), output.getRequiredProperty<Geo>(Property.GEO))
+        output.getRequiredProperty<Geo>(Property.GEO) shouldBe Geo(48.2.toBigDecimal(), 16.3.toBigDecimal())
     }
 
     @Test
@@ -57,7 +58,7 @@ class GeoHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertNull(output.getProperty<Geo>(Property.GEO).getOrNull())
+        output.getProperty<Geo>(Property.GEO).getOrNull().shouldBeNull()
     }
 
     @Test
@@ -67,7 +68,7 @@ class GeoHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertNull(output.getProperty<Geo>(Property.GEO).getOrNull())
+        output.getProperty<Geo>(Property.GEO).getOrNull().shouldBeNull()
     }
 
     @Test
@@ -77,10 +78,7 @@ class GeoHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals(
-            "500",
-            output.getProperty<XProperty>(JtxProperty.X_GEOFENCE_RADIUS).getOrNull()?.value
-        )
+        output.getProperty<XProperty>(JtxProperty.X_GEOFENCE_RADIUS).getOrNull()?.value shouldBe "500"
     }
 
     @Test
@@ -96,10 +94,9 @@ class GeoHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals(Geo(48.2.toBigDecimal(), 16.3.toBigDecimal()), output.getRequiredProperty<Geo>(Property.GEO))
-        assertEquals(
-            "500",
-            output.getProperty<XProperty>(JtxProperty.X_GEOFENCE_RADIUS).getOrNull()?.value
-        )
+        assertSoftly(output) {
+            getRequiredProperty<Geo>(Property.GEO) shouldBe Geo(48.2.toBigDecimal(), 16.3.toBigDecimal())
+            getProperty<XProperty>(JtxProperty.X_GEOFENCE_RADIUS).getOrNull()?.value shouldBe "500"
+        }
     }
 }

@@ -4,14 +4,16 @@
 
 package at.bitfire.synctools.icalendar
 
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.assertions.withClue
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldStartWith
+import io.kotest.matchers.types.shouldBeInstanceOf
 import net.fortuna.ical4j.data.CalendarBuilder
 import net.fortuna.ical4j.model.TimeZoneRegistryFactory
 import net.fortuna.ical4j.model.component.VEvent
 import net.fortuna.ical4j.model.property.DtStart
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
 import org.junit.Test
 import java.io.StringReader
 import java.time.ZoneId
@@ -22,7 +24,7 @@ class SystemAwareTimeZoneRegistryTest {
 
     @Test
     fun `VTIMEZONE without STANDARD and DAYLIGHT sub-components`() {
-        assertTrue(TimeZoneRegistryFactory.getInstance() is SystemAwareTimeZoneRegistry.Factory)
+        TimeZoneRegistryFactory.getInstance().shouldBeInstanceOf<SystemAwareTimeZoneRegistry.Factory>()
 
         val reader = StringReader(
             """
@@ -43,7 +45,7 @@ class SystemAwareTimeZoneRegistryTest {
 
         val calendar = CalendarBuilder().build(reader)
 
-        assertNotNull(calendar)
+        calendar.shouldNotBeNull()
     }
 
     @Test
@@ -80,8 +82,7 @@ class SystemAwareTimeZoneRegistryTest {
         val dtStart = event.getProperty<DtStart<*>>(DtStart.DTSTART).get()
         val date = dtStart.date
 
-        assertTrue(date is ZonedDateTime)
-        assertEquals("Europe/Berlin", (date as ZonedDateTime).zone.id)
+        date.shouldBeInstanceOf<ZonedDateTime>().zone.id shouldBe "Europe/Berlin"
     }
 
     @Test
@@ -113,25 +114,18 @@ class SystemAwareTimeZoneRegistryTest {
         val dtStart = event.getProperty<DtStart<*>>(DtStart.DTSTART).get()
         val date = (dtStart.date as ZonedDateTime)
 
-        assertTrue(
-            "ZonedDateTime should have a ical4j-parsed custom ZoneId",
-            date.zone.id.startsWith("ical4j-local-")
-        )
+        withClue("ZonedDateTime should have a ical4j-parsed custom ZoneId") { date.zone.id shouldStartWith "ical4j-local-" }
     }
 
     // informal JVM behavior test
 
     @Test
     fun `ZoneId_of is case-sensitive()`() {
-        assertNotNull(ZoneId.of("Europe/Vienna"))
+        ZoneId.of("Europe/Vienna").shouldNotBeNull()
 
-        try {
+        shouldThrow<ZoneRulesException> {
             ZoneId.of("Europe/VIENNA")
-            fail()
-        } catch (_: ZoneRulesException) {
-            // unknown time-zone ID
         }
-
     }
 
 }

@@ -11,17 +11,18 @@ import at.bitfire.synctools.icalendar.ICalendarParser
 import at.bitfire.synctools.icalendar.propertyListOf
 import at.bitfire.synctools.test.shouldMatch
 import at.techbee.jtx.JtxContract
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.Component
 import net.fortuna.ical4j.model.ParameterList
 import net.fortuna.ical4j.model.component.VToDo
 import net.fortuna.ical4j.model.parameter.XParameter
 import net.fortuna.ical4j.model.property.XProperty
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.io.StringReader
-import kotlin.test.assertEquals
 
 @RunWith(RobolectricTestRunner::class)
 class UnknownPropertiesBuilderTest {
@@ -82,8 +83,8 @@ class UnknownPropertiesBuilderTest {
 
         builder.build(from = task, main = main, to = output)
 
-        assertTrue(output.entityValues.isEmpty)
-        assertTrue(output.subValues.isEmpty())
+        output.entityValues.isEmpty shouldBe true
+        output.subValues.shouldBeEmpty()
     }
 
     @Test
@@ -99,8 +100,8 @@ class UnknownPropertiesBuilderTest {
 
         builder.build(from = task, main = main, to = output)
 
-        assertTrue(output.entityValues.isEmpty)
-        assertEquals(2, output.subValues.size)
+        output.entityValues.isEmpty shouldBe true
+        output.subValues shouldHaveSize 2
         val unknownPropertyOne = output.subValues.first {
             "X-UNKNOWN-1" in it.values.getAsString(JtxContract.JtxUnknown.UNKNOWN_VALUE)
         }

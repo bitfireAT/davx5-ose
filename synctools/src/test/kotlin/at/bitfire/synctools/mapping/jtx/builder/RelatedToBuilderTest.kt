@@ -11,15 +11,18 @@ import at.bitfire.parameterListOf
 import at.bitfire.synctools.icalendar.propertyListOf
 import at.bitfire.synctools.test.shouldMatch
 import at.techbee.jtx.JtxContract
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldBeSingle
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VToDo
 import net.fortuna.ical4j.model.parameter.RelType
 import net.fortuna.ical4j.model.parameter.XParameter
 import net.fortuna.ical4j.model.property.RelatedTo
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import kotlin.test.assertEquals
 
 @RunWith(RobolectricTestRunner::class)
 class RelatedToBuilderTest {
@@ -33,8 +36,8 @@ class RelatedToBuilderTest {
 
         builder.build(from = task, main = task, to = output)
 
-        assertTrue(output.entityValues.isEmpty)
-        assertTrue(output.subValues.isEmpty())
+        output.entityValues.isEmpty shouldBe true
+        output.subValues.shouldBeEmpty()
     }
 
     @Test
@@ -49,15 +52,15 @@ class RelatedToBuilderTest {
 
         builder.build(from = task, main = main, to = output)
 
-        assertTrue(output.entityValues.isEmpty)
-        assertEquals(1, output.subValues.size)
-        val subValue = output.subValues.first()
-        assertEquals(JtxContract.JtxRelatedto.CONTENT_URI, subValue.uri)
-        subValue.values shouldMatch contentValuesOf(
-            JtxContract.JtxRelatedto.TEXT to "uid-1",
-            JtxContract.JtxRelatedto.RELTYPE to "SIBLING",
-            JtxContract.JtxRelatedto.OTHER to """{"key":"value"}"""
-        )
+        output.entityValues.isEmpty shouldBe true
+        assertSoftly(output.subValues.shouldBeSingle()) {
+            uri shouldBe JtxContract.JtxRelatedto.CONTENT_URI
+            values shouldMatch contentValuesOf(
+                JtxContract.JtxRelatedto.TEXT to "uid-1",
+                JtxContract.JtxRelatedto.RELTYPE to "SIBLING",
+                JtxContract.JtxRelatedto.OTHER to """{"key":"value"}"""
+            )
+        }
     }
 
     @Test
@@ -73,22 +76,24 @@ class RelatedToBuilderTest {
 
         builder.build(from = task, main = main, to = output)
 
-        assertTrue(output.entityValues.isEmpty)
-        assertEquals(2, output.subValues.size)
-        val subValueOne = output.subValues.first { it.values.getAsString(JtxContract.JtxRelatedto.TEXT) == "uid-1" }
-        assertEquals(JtxContract.JtxRelatedto.CONTENT_URI, subValueOne.uri)
-        subValueOne.values shouldMatch contentValuesOf(
-            JtxContract.JtxRelatedto.TEXT to "uid-1",
-            JtxContract.JtxRelatedto.RELTYPE to "SIBLING",
-            JtxContract.JtxRelatedto.OTHER to null
-        )
-        val subValueTwo = output.subValues.first { it.values.getAsString(JtxContract.JtxRelatedto.TEXT) == "uid-2" }
-        assertEquals(JtxContract.JtxRelatedto.CONTENT_URI, subValueTwo.uri)
-        subValueTwo.values shouldMatch contentValuesOf(
-            JtxContract.JtxRelatedto.TEXT to "uid-2",
-            JtxContract.JtxRelatedto.RELTYPE to "CHILD",
-            JtxContract.JtxRelatedto.OTHER to null
-        )
+        output.entityValues.isEmpty shouldBe true
+        output.subValues shouldHaveSize 2
+        assertSoftly(output.subValues.first { it.values.getAsString(JtxContract.JtxRelatedto.TEXT) == "uid-1" }) {
+            uri shouldBe JtxContract.JtxRelatedto.CONTENT_URI
+            values shouldMatch contentValuesOf(
+                JtxContract.JtxRelatedto.TEXT to "uid-1",
+                JtxContract.JtxRelatedto.RELTYPE to "SIBLING",
+                JtxContract.JtxRelatedto.OTHER to null
+            )
+        }
+        assertSoftly(output.subValues.first { it.values.getAsString(JtxContract.JtxRelatedto.TEXT) == "uid-2" }) {
+            uri shouldBe JtxContract.JtxRelatedto.CONTENT_URI
+            values shouldMatch contentValuesOf(
+                JtxContract.JtxRelatedto.TEXT to "uid-2",
+                JtxContract.JtxRelatedto.RELTYPE to "CHILD",
+                JtxContract.JtxRelatedto.OTHER to null
+            )
+        }
     }
 
     @Test

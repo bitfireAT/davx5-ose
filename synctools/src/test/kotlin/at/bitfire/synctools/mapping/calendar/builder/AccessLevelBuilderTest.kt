@@ -12,10 +12,11 @@ import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.icalendar.propertyListOf
 import at.bitfire.synctools.mapping.UnknownProperty
 import at.bitfire.synctools.test.shouldMatch
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldBeSingle
 import net.fortuna.ical4j.model.component.VEvent
 import net.fortuna.ical4j.model.property.Clazz
 import net.fortuna.ical4j.model.property.immutable.ImmutableClazz
-import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -36,7 +37,7 @@ class AccessLevelBuilderTest {
         result.entityValues shouldMatch contentValuesOf(
             Events.ACCESS_LEVEL to Events.ACCESS_DEFAULT
         )
-        assertEquals(0, result.subValues.size)
+        result.subValues.shouldBeEmpty()
     }
 
     @Test
@@ -50,7 +51,7 @@ class AccessLevelBuilderTest {
         result.entityValues shouldMatch contentValuesOf(
             Events.ACCESS_LEVEL to Events.ACCESS_PUBLIC
         )
-        assertEquals(0, result.subValues.size)
+        result.subValues.shouldBeEmpty()
     }
 
     @Test
@@ -64,7 +65,7 @@ class AccessLevelBuilderTest {
         result.entityValues shouldMatch contentValuesOf(
             Events.ACCESS_LEVEL to Events.ACCESS_PRIVATE
         )
-        assertEquals(0, result.subValues.size)
+        result.subValues.shouldBeEmpty()
     }
 
     @Test
@@ -80,8 +81,7 @@ class AccessLevelBuilderTest {
             Events.ACCESS_LEVEL to Events.ACCESS_CONFIDENTIAL
         )
 
-        assertEquals(1, result.subValues.size)
-        result.subValues.first().values shouldMatch contentValuesOf(
+        result.subValues.shouldBeSingle().values shouldMatch contentValuesOf(
             ExtendedProperties.NAME to UnknownProperty.CONTENT_ITEM_TYPE,
             ExtendedProperties.VALUE to "[\"CLASS\",\"CONFIDENTIAL\"]"
         )
@@ -100,8 +100,7 @@ class AccessLevelBuilderTest {
             Events.ACCESS_LEVEL to Events.ACCESS_PRIVATE
         )
 
-        assertEquals(1, result.subValues.size)
-        result.subValues.first().values shouldMatch contentValuesOf(
+        result.subValues.shouldBeSingle().values shouldMatch contentValuesOf(
             ExtendedProperties.NAME to UnknownProperty.CONTENT_ITEM_TYPE,
             ExtendedProperties.VALUE to "[\"CLASS\",\"TOP-SECRET\"]"
         )

@@ -17,6 +17,11 @@ import at.bitfire.synctools.icalendar.plusAssign
 import at.bitfire.synctools.mapping.jtx.builder.TimeFieldsBuilder
 import at.bitfire.synctools.util.getTimeZoneOrThrow
 import at.techbee.jtx.JtxContract
+import io.kotest.assertions.assertSoftly
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.Property
 import net.fortuna.ical4j.model.TimeZoneRegistryFactory
 import net.fortuna.ical4j.model.component.CalendarComponent
@@ -26,16 +31,12 @@ import net.fortuna.ical4j.model.property.DtEnd
 import net.fortuna.ical4j.model.property.DtStart
 import net.fortuna.ical4j.model.property.Due
 import net.fortuna.ical4j.model.property.Duration
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.time.Instant
 import java.time.temporal.Temporal
 import kotlin.jvm.optionals.getOrNull
-import kotlin.test.assertFailsWith
 
 @RunWith(RobolectricTestRunner::class)
 class TimeFieldsHandlerTest {
@@ -59,10 +60,12 @@ class TimeFieldsHandlerTest {
     fun `No time fields`() {
         val result = buildAndProcess(VToDo())
 
-        assertNull(result.dtStart<Temporal>())
-        assertNull(result.dtEnd<Temporal>())
-        assertNull(result.due<Temporal>())
-        assertNull(result.getProperty<Duration>(Property.DURATION).getOrNull())
+        assertSoftly(result) {
+            dtStart<Temporal>().shouldBeNull()
+            dtEnd<Temporal>().shouldBeNull()
+            due<Temporal>().shouldBeNull()
+            getProperty<Duration>(Property.DURATION).getOrNull().shouldBeNull()
+        }
     }
 
     @Test
@@ -73,8 +76,10 @@ class TimeFieldsHandlerTest {
 
         val result = buildAndProcess(original)
 
-        assertEquals(original.dtStart<Temporal>(), result.dtStart<Temporal>())
-        assertNull(result.due<Temporal>())
+        assertSoftly(result) {
+            dtStart<Temporal>() shouldBe original.dtStart<Temporal>()
+            due<Temporal>().shouldBeNull()
+        }
     }
 
     @Test
@@ -85,7 +90,7 @@ class TimeFieldsHandlerTest {
 
         val result = buildAndProcess(original)
 
-        assertEquals(original.dtStart<Temporal>(), result.dtStart<Temporal>())
+        result.dtStart<Temporal>() shouldBe original.dtStart<Temporal>()
     }
 
     @Test
@@ -96,7 +101,7 @@ class TimeFieldsHandlerTest {
 
         val result = buildAndProcess(original)
 
-        assertEquals(original.dtStart<Temporal>(), result.dtStart<Temporal>())
+        result.dtStart<Temporal>() shouldBe original.dtStart<Temporal>()
     }
 
     @Test
@@ -107,7 +112,7 @@ class TimeFieldsHandlerTest {
 
         val result = buildAndProcess(original)
 
-        assertEquals(original.dtStart<Temporal>(), result.dtStart<Temporal>())
+        result.dtStart<Temporal>() shouldBe original.dtStart<Temporal>()
     }
 
     @Test
@@ -119,8 +124,10 @@ class TimeFieldsHandlerTest {
 
         val result = buildAndProcess(original)
 
-        assertEquals(original.dtStart<Temporal>(), result.dtStart<Temporal>())
-        assertEquals(original.due<Temporal>(), result.due<Temporal>())
+        assertSoftly(result) {
+            dtStart<Temporal>() shouldBe original.dtStart<Temporal>()
+            due<Temporal>() shouldBe original.due<Temporal>()
+        }
     }
 
     @Test
@@ -136,7 +143,7 @@ class TimeFieldsHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals(DtStart(Instant.ofEpochMilli(epochMillis)), output.dtStart<Temporal>())
+        output.dtStart<Temporal>() shouldBe DtStart(Instant.ofEpochMilli(epochMillis))
     }
 
     @Test
@@ -153,7 +160,7 @@ class TimeFieldsHandlerTest {
         handler.process(from = input, main = input, to = output)
 
         // Invalid timezone must be ignored and interpreted as UTC
-        assertEquals(DtStart(Instant.ofEpochMilli(epochMillis)), output.dtStart<Temporal>())
+        output.dtStart<Temporal>() shouldBe DtStart(Instant.ofEpochMilli(epochMillis))
     }
 
     @Test
@@ -165,11 +172,10 @@ class TimeFieldsHandlerTest {
 
         val result = buildAndProcess(original)
 
-        assertEquals(original.dtStart<Temporal>(), result.dtStart<Temporal>())
-        assertEquals(
-            original.getProperty<Duration>(Property.DURATION).getOrNull()?.value,
-            result.getProperty<Duration>(Property.DURATION).getOrNull()?.value
-        )
+        assertSoftly(result) {
+            dtStart<Temporal>() shouldBe original.dtStart<Temporal>()
+            getProperty<Duration>(Property.DURATION).getOrNull()?.value shouldBe original.getProperty<Duration>(Property.DURATION).getOrNull()?.value
+        }
     }
 
     @Test
@@ -179,7 +185,7 @@ class TimeFieldsHandlerTest {
                 JtxContract.JtxICalObject.DURATION to "P1D"
             )
         )
-        assertFailsWith<InvalidLocalResourceException> {
+        shouldThrow<InvalidLocalResourceException> {
             handler.process(from = input, main = input, to = VToDo())
         }
     }
@@ -193,8 +199,10 @@ class TimeFieldsHandlerTest {
         }
         val result = buildAndProcess(original)
 
-        assertNotNull(result.due<Temporal>())
-        assertNull(result.duration)
+        assertSoftly(result) {
+            due<Temporal>().shouldNotBeNull()
+            duration.shouldBeNull()
+        }
     }
 
     @Test
@@ -206,9 +214,11 @@ class TimeFieldsHandlerTest {
         }
         val result = buildAndProcess(original, result = VJournal())
 
-        assertNotNull(result.dtStart<Temporal>())
-        assertNull(result.dtEnd<Temporal>())
-        assertNull(result.due<Temporal>())
+        assertSoftly(result) {
+            dtStart<Temporal>().shouldNotBeNull()
+            dtEnd<Temporal>().shouldBeNull()
+            due<Temporal>().shouldBeNull()
+        }
     }
 
     @Test
@@ -219,7 +229,9 @@ class TimeFieldsHandlerTest {
         }
         val result = buildAndProcess(original, result = VJournal())
 
-        assertNotNull(result.dtStart<Temporal>())
-        assertNull(result.duration)
+        assertSoftly(result) {
+            dtStart<Temporal>().shouldNotBeNull()
+            duration.shouldBeNull()
+        }
     }
 }

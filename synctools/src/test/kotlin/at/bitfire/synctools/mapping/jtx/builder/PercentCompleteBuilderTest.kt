@@ -8,11 +8,11 @@ import android.content.ContentValues
 import android.content.Entity
 import at.bitfire.synctools.icalendar.plusAssign
 import at.techbee.jtx.JtxContract
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VToDo
 import net.fortuna.ical4j.model.property.PercentComplete
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -29,8 +29,10 @@ class PercentCompleteBuilderTest {
 
         builder.build(from = task, main = task, to = output)
 
-        assertTrue(output.entityValues.containsKey(JtxContract.JtxICalObject.PERCENT))
-        assertNull(output.entityValues.get(JtxContract.JtxICalObject.PERCENT))
+        assertSoftly(output.entityValues) {
+            containsKey(JtxContract.JtxICalObject.PERCENT) shouldBe true
+            get(JtxContract.JtxICalObject.PERCENT).shouldBeNull()
+        }
     }
 
     @Test
@@ -42,7 +44,7 @@ class PercentCompleteBuilderTest {
 
         builder.build(from = task, main = task, to = output)
 
-        assertEquals(50, output.entityValues.get(JtxContract.JtxICalObject.PERCENT))
+        output.entityValues.get(JtxContract.JtxICalObject.PERCENT) shouldBe 50
     }
 
     @Test
@@ -54,6 +56,6 @@ class PercentCompleteBuilderTest {
 
         builder.build(from = task, main = task, to = output)
 
-        assertEquals(100, output.entityValues.get(JtxContract.JtxICalObject.PERCENT))
+        output.entityValues.get(JtxContract.JtxICalObject.PERCENT) shouldBe 100
     }
 }

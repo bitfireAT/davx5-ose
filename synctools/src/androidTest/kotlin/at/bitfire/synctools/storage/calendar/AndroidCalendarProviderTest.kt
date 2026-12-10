@@ -15,10 +15,10 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import at.bitfire.synctools.icalendar.Css3Color
 import at.bitfire.synctools.storage.LocalStorageClient
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import org.junit.After
 import org.junit.AfterClass
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.BeforeClass
 import org.junit.ClassRule
 import org.junit.Test
@@ -77,21 +77,21 @@ class AndroidCalendarProviderTest {
         )
 
         // delete calendar
-        assertEquals(1, calendar.delete())
+        calendar.delete() shouldBe 1
     }
 
 
     @Test
     fun testProvideCss3Colors() {
         provider.provideCss3ColorIndices()
-        assertEquals(Css3Color.entries.size, countColors())
+        countColors() shouldBe Css3Color.entries.size
     }
 
     @Test
     fun testInsertColors_AlreadyThere() {
         provider.provideCss3ColorIndices()
         provider.provideCss3ColorIndices()
-        assertEquals(Css3Color.entries.size, countColors())
+        countColors() shouldBe Css3Color.entries.size
     }
 
     @Test
@@ -111,7 +111,7 @@ class AndroidCalendarProviderTest {
             )))
 
             provider.removeColorIndices()
-            assertEquals(0, countColors())
+            countColors() shouldBe 0
         } finally {
             cal.delete()
         }
@@ -120,16 +120,16 @@ class AndroidCalendarProviderTest {
     @Test
     fun testReadWriteCalendarSyncState() {
         provider.writeCalendarSyncState(calendar.id, null)
-        assertNull(provider.readCalendarSyncState(calendar.id))
+        provider.readCalendarSyncState(calendar.id).shouldBeNull()
 
         val syncState = """{"type":"CTAG","value":"ctag-123"}"""
         provider.writeCalendarSyncState(calendar.id, syncState)
-        assertEquals(syncState, provider.readCalendarSyncState(calendar.id))
+        provider.readCalendarSyncState(calendar.id) shouldBe syncState
 
         // the sync state is stored in the sync state column (not the URL column)
         client.query(provider.calendarUri(calendar.id), arrayOf(AndroidCalendarProvider.COLUMN_CALENDAR_SYNC_STATE), null, null, null)!!.use { cursor ->
             cursor.moveToNext()
-            assertEquals(syncState, cursor.getString(0))
+            cursor.getString(0) shouldBe syncState
         }
 
         provider.writeCalendarSyncState(calendar.id, null)
@@ -142,7 +142,7 @@ class AndroidCalendarProviderTest {
         provider.updateCalendar(calendar.id, contentValuesOf(AndroidCalendarProvider.COLUMN_CALENDAR_URL to url))
         client.query(provider.calendarUri(calendar.id), arrayOf(AndroidCalendarProvider.COLUMN_CALENDAR_URL), null, null, null)!!.use { cursor ->
             cursor.moveToNext()
-            assertEquals(url, cursor.getString(0))
+            cursor.getString(0) shouldBe url
         }
 
         provider.updateCalendar(calendar.id, contentValuesOf(AndroidCalendarProvider.COLUMN_CALENDAR_URL to null))

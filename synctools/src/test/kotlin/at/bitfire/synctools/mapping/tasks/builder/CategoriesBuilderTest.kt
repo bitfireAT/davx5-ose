@@ -11,13 +11,16 @@ import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.mapping.tasks.VToDoUtil
 import at.bitfire.synctools.storage.tasks.DmfsTaskList
 import at.bitfire.synctools.test.shouldMatch
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldBeSingle
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
 import net.fortuna.ical4j.model.TextList
 import net.fortuna.ical4j.model.property.Categories
 import org.dmfs.tasks.contract.TaskContract.Property.Category
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -39,7 +42,7 @@ class CategoriesBuilderTest {
             from = VToDoUtil.build(),
             to = result
         )
-        assertTrue(result.subValues.isEmpty())
+        result.subValues.shouldBeEmpty()
     }
 
     @Test
@@ -49,12 +52,13 @@ class CategoriesBuilderTest {
             from = VToDoUtil.build(Categories(TextList("Work"))),
             to = result
         )
-        assertEquals(1, result.subValues.size)
-        result.subValues.first().values shouldMatch contentValuesOf(
-            Category.MIMETYPE to Category.CONTENT_ITEM_TYPE,
-            Category.CATEGORY_NAME to "Work"
-        )
-        assertEquals(propertiesUri, result.subValues.first().uri)
+        assertSoftly(result.subValues.shouldBeSingle()) {
+            values shouldMatch contentValuesOf(
+                Category.MIMETYPE to Category.CONTENT_ITEM_TYPE,
+                Category.CATEGORY_NAME to "Work"
+            )
+            uri shouldBe propertiesUri
+        }
     }
 
     @Test
@@ -64,7 +68,7 @@ class CategoriesBuilderTest {
             from = VToDoUtil.build(Categories(TextList("Work", "Personal"))),
             to = result
         )
-        assertEquals(2, result.subValues.size)
+        result.subValues shouldHaveSize 2
     }
 
     @Test
@@ -74,7 +78,7 @@ class CategoriesBuilderTest {
             from = VToDoUtil.build(Categories(TextList("Work")), Categories(TextList("Personal"))),
             to = result
         )
-        assertEquals(2, result.subValues.size)
+        result.subValues shouldHaveSize 2
     }
 
 }

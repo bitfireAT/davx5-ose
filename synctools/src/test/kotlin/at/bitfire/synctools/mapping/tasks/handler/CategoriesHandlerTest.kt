@@ -8,13 +8,15 @@ import android.content.ContentValues
 import android.content.Entity
 import android.net.Uri
 import androidx.core.content.contentValuesOf
+import io.kotest.matchers.collections.shouldBeSingle
+import io.kotest.matchers.collections.shouldContainAll
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.Property
 import net.fortuna.ical4j.model.component.VToDo
 import net.fortuna.ical4j.model.property.Categories
 import org.dmfs.tasks.contract.TaskContract.Property.Category
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -33,7 +35,7 @@ class CategoriesHandlerTest {
         handler.process(from = input, main = input, to = vToDo)
 
         val categories = vToDo.getProperty<Categories>(Property.CATEGORIES).getOrNull()
-        assertNull(categories)
+        categories.shouldBeNull()
     }
 
     @Test
@@ -53,9 +55,8 @@ class CategoriesHandlerTest {
         for (catProp in catProps) {
             allCategories.addAll(catProp.categories.texts)
         }
-        assertEquals(1, catProps.size)
-        assertEquals(1, allCategories.size)
-        assertEquals("Work", allCategories.first())
+        catProps shouldHaveSize 1
+        allCategories.shouldBeSingle() shouldBe "Work"
     }
 
     @Test
@@ -81,9 +82,9 @@ class CategoriesHandlerTest {
         }
         // With current implementation, each category is added as a separate Categories property
         // So we should have 2 properties, each with 1 category
-        assertEquals(2, catProps.size)
-        assertEquals(2, allCategories.size)
-        assertTrue(allCategories.containsAll(listOf("Work", "Personal")))
+        catProps shouldHaveSize 2
+        allCategories shouldHaveSize 2
+        allCategories.shouldContainAll("Work", "Personal")
     }
 
     @Test
@@ -98,7 +99,7 @@ class CategoriesHandlerTest {
         handler.process(from = input, main = input, to = vToDo)
 
         val categories = vToDo.getProperty<Categories>(Property.CATEGORIES).getOrNull()
-        assertNull(categories)
+        categories.shouldBeNull()
     }
 
 }

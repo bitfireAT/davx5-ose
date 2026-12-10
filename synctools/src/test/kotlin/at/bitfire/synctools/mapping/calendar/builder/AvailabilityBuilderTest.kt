@@ -8,10 +8,10 @@ import android.content.ContentValues
 import android.content.Entity
 import android.provider.CalendarContract.Events
 import at.bitfire.synctools.icalendar.propertyListOf
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VEvent
 import net.fortuna.ical4j.model.property.immutable.ImmutableTransp
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -29,8 +29,10 @@ class AvailabilityBuilderTest {
             main = VEvent(),
             to = result
         )
-        assertTrue(result.entityValues.containsKey(Events.AVAILABILITY))
-        assertEquals(Events.AVAILABILITY_BUSY, result.entityValues.get(Events.AVAILABILITY))
+        assertSoftly(result.entityValues) {
+            containsKey(Events.AVAILABILITY) shouldBe true
+            get(Events.AVAILABILITY) shouldBe Events.AVAILABILITY_BUSY
+        }
     }
 
     @Test
@@ -41,7 +43,7 @@ class AvailabilityBuilderTest {
             main = VEvent(),
             to = result
         )
-        assertEquals(Events.AVAILABILITY_BUSY, result.entityValues.get(Events.AVAILABILITY))
+        result.entityValues.get(Events.AVAILABILITY) shouldBe Events.AVAILABILITY_BUSY
     }
 
     @Test
@@ -52,7 +54,7 @@ class AvailabilityBuilderTest {
             main = VEvent(),
             to = result
         )
-        assertEquals(Events.AVAILABILITY_FREE, result.entityValues.get(Events.AVAILABILITY))
+        result.entityValues.get(Events.AVAILABILITY) shouldBe Events.AVAILABILITY_FREE
     }
 
 }

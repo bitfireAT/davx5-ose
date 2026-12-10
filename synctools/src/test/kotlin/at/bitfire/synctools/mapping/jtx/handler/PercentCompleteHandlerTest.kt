@@ -8,12 +8,12 @@ import android.content.ContentValues
 import android.content.Entity
 import androidx.core.content.contentValuesOf
 import at.techbee.jtx.JtxContract
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.Property
 import net.fortuna.ical4j.model.component.VJournal
 import net.fortuna.ical4j.model.component.VToDo
 import net.fortuna.ical4j.model.property.PercentComplete
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -31,7 +31,7 @@ class PercentCompleteHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertNull(output.getProperty<PercentComplete>(Property.PERCENT_COMPLETE).getOrNull())
+        output.getProperty<PercentComplete>(Property.PERCENT_COMPLETE).getOrNull().shouldBeNull()
     }
 
     @Test
@@ -41,7 +41,7 @@ class PercentCompleteHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertNull(output.getProperty<PercentComplete>(Property.PERCENT_COMPLETE).getOrNull())
+        output.getProperty<PercentComplete>(Property.PERCENT_COMPLETE).getOrNull().shouldBeNull()
     }
 
     @Test
@@ -51,7 +51,7 @@ class PercentCompleteHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertNull(output.getProperty<PercentComplete>(Property.PERCENT_COMPLETE).getOrNull())
+        output.getProperty<PercentComplete>(Property.PERCENT_COMPLETE).getOrNull().shouldBeNull()
     }
 
     @Test
@@ -61,10 +61,7 @@ class PercentCompleteHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals(
-            PercentComplete(42),
-            output.getProperty<PercentComplete>(Property.PERCENT_COMPLETE).getOrNull()
-        )
+        output.getProperty<PercentComplete>(Property.PERCENT_COMPLETE).getOrNull() shouldBe PercentComplete(42)
     }
 
     @Test
@@ -74,7 +71,7 @@ class PercentCompleteHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertNull(output.getProperty<PercentComplete>(Property.PERCENT_COMPLETE).getOrNull())
+        output.getProperty<PercentComplete>(Property.PERCENT_COMPLETE).getOrNull().shouldBeNull()
     }
 
     @Test
@@ -84,6 +81,6 @@ class PercentCompleteHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertNull(output.getProperty<PercentComplete>(Property.PERCENT_COMPLETE).getOrNull())
+        output.getProperty<PercentComplete>(Property.PERCENT_COMPLETE).getOrNull().shouldBeNull()
     }
 }

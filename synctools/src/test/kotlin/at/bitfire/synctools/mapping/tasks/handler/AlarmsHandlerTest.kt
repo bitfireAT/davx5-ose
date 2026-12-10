@@ -9,6 +9,11 @@ import android.content.Entity
 import android.net.Uri
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.icalendar.plusAssign
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.collections.shouldBeSingle
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.optional.shouldBePresent
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.Property
 import net.fortuna.ical4j.model.component.VAlarm
 import net.fortuna.ical4j.model.component.VToDo
@@ -18,8 +23,6 @@ import net.fortuna.ical4j.model.property.Summary
 import net.fortuna.ical4j.model.property.Trigger
 import net.fortuna.ical4j.model.property.immutable.ImmutableAction
 import org.dmfs.tasks.contract.TaskContract.Property.Alarm
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -45,10 +48,10 @@ class AlarmsHandlerTest {
         }
         handler.process(from = input, main = input, to = vToDo)
 
-        assertEquals(1, vToDo.alarms.size)
-        val alarm = vToDo.alarms.first()
-        assertEquals(ImmutableAction.DISPLAY, alarm.actionProperty)
-        assertEquals(Duration.ofMinutes(-15), alarm.triggerProperty.duration)
+        assertSoftly(vToDo.alarms.shouldBeSingle()) {
+            actionProperty shouldBe ImmutableAction.DISPLAY
+            triggerProperty.duration shouldBe Duration.ofMinutes(-15)
+        }
     }
 
     @Test
@@ -64,14 +67,14 @@ class AlarmsHandlerTest {
         }
         handler.process(from = input, main = input, to = vToDo)
 
-        assertEquals(1, vToDo.alarms.size)
-        val alarm = vToDo.alarms.first()
-        assertEquals(ImmutableAction.AUDIO, alarm.actionProperty)
-        assertEquals(Duration.ofMinutes(-10), alarm.triggerProperty.duration)
-        // Related.END parameter should be set for due-relative alarms
-        assertTrue(alarm.triggerProperty.getParameter<net.fortuna.ical4j.model.parameter.Related>(
-            net.fortuna.ical4j.model.Parameter.RELATED
-        ).isPresent)
+        assertSoftly(vToDo.alarms.shouldBeSingle()) {
+            actionProperty shouldBe ImmutableAction.AUDIO
+            triggerProperty.duration shouldBe Duration.ofMinutes(-10)
+            // Related.END parameter should be set for due-relative alarms
+            triggerProperty.getParameter<net.fortuna.ical4j.model.parameter.Related>(
+                net.fortuna.ical4j.model.Parameter.RELATED
+            ).shouldBePresent()
+        }
     }
 
     @Test
@@ -87,8 +90,7 @@ class AlarmsHandlerTest {
         }
         handler.process(from = input, main = input, to = vToDo)
 
-        assertEquals(1, vToDo.alarms.size)
-        assertEquals(ImmutableAction.EMAIL, vToDo.alarms.first().actionProperty)
+        vToDo.alarms.shouldBeSingle().actionProperty shouldBe ImmutableAction.EMAIL
     }
 
     @Test
@@ -104,7 +106,7 @@ class AlarmsHandlerTest {
         }
         handler.process(from = input, main = input, to = vToDo)
 
-        assertEquals(Description("Don't forget!"), vToDo.alarms.first().description)
+        vToDo.alarms.first().description shouldBe Description("Don't forget!")
     }
 
     @Test
@@ -120,7 +122,7 @@ class AlarmsHandlerTest {
         }
         handler.process(from = input, main = input, to = vToDo)
 
-        assertEquals(Description("Task Title"), vToDo.alarms.first().description)
+        vToDo.alarms.first().description shouldBe Description("Task Title")
     }
 
     @Test
@@ -140,7 +142,7 @@ class AlarmsHandlerTest {
         }
         handler.process(from = input, main = input, to = vToDo)
 
-        assertEquals(2, vToDo.alarms.size)
+        vToDo.alarms shouldHaveSize 2
     }
 
 }

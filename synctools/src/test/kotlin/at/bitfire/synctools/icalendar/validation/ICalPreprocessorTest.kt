@@ -6,6 +6,8 @@ package at.bitfire.synctools.icalendar.validation
 
 import at.bitfire.synctools.icalendar.requireDtStart
 import com.google.common.io.CharStreams
+import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.shouldBe
 import io.mockk.junit4.MockKRule
 import io.mockk.mockkObject
 import io.mockk.spyk
@@ -15,8 +17,6 @@ import net.fortuna.ical4j.model.Component
 import net.fortuna.ical4j.model.Parameter
 import net.fortuna.ical4j.model.component.VEvent
 import net.fortuna.ical4j.model.parameter.TzId
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import java.io.InputStreamReader
@@ -34,9 +34,9 @@ class ICalPreprocessorTest {
     val processor = ICalPreprocessor()
 
     @Test
-    fun testApplyPreprocessors_appliesStreamProcessors() {
+    fun `applyPreprocessors() applies stream preprocessors`() {
         val preprocessors = processor.streamPreprocessors
-        assertTrue(preprocessors.isNotEmpty())
+        preprocessors.shouldNotBeEmpty()
         processor.streamPreprocessors.forEach {
             mockkObject(it)
         }
@@ -52,32 +52,26 @@ class ICalPreprocessorTest {
     }
 
     @Test
-    fun testPreprocessCalendar_MsTimeZones() {
+    fun `preprocessCalendar() maps Microsoft time zones`() {
         javaClass.getResourceAsStream("/events/outlook1.ics").use { stream ->
             val reader = InputStreamReader(stream, Charsets.UTF_8)
             val calendar = CalendarBuilder().build(reader)
             val vEvent = calendar.getComponent<VEvent>(Component.VEVENT).get()
 
-            assertEquals(
-                "W. Europe Standard Time",
-                vEvent.requireDtStart<Temporal>().getRequiredParameter<TzId>(Parameter.TZID).value
-            )
+            vEvent.requireDtStart<Temporal>().getRequiredParameter<TzId>(Parameter.TZID).value shouldBe "W. Europe Standard Time"
             processor.preprocessCalendar(calendar)
-            assertEquals(
-                "Europe/Vienna",
-                vEvent.requireDtStart<Temporal>().getRequiredParameter<TzId>(Parameter.TZID).value
-            )
+            vEvent.requireDtStart<Temporal>().getRequiredParameter<TzId>(Parameter.TZID).value shouldBe "Europe/Vienna"
         }
     }
 
     @Test
-    fun testPreprocessStream_joinsLinesCorrectly() {
+    fun `preprocessStream() joins lines with CRLF`() {
         val result = processor.preprocessStream(StringReader("BEGIN:VCALENDAR\nBEGIN:VEVENT")).readText()
-        assertEquals("BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\n", result)
+        result shouldBe "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\n"
     }
 
     @Test
-    fun testPreprocessStream_runsApplyPreprocessors() {
+    fun `preprocessStream() calls applyPreprocessors()`() {
         val processor = spyk<ICalPreprocessor>()
 
         // readText MUST be called. Otherwise the sequence is never evaluated
@@ -89,7 +83,7 @@ class ICalPreprocessorTest {
     }
 
     @Test
-    fun testPreprocessStream_LargeFiles() {
+    fun `preprocessStream() with large file`() {
         val preprocessor = ICalPreprocessor()
         val reader = VCalendarReaderGenerator(eventCount = 10_000)
         preprocessor.preprocessStream(reader).use { preprocessed ->

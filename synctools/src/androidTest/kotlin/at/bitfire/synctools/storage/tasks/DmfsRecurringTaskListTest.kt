@@ -14,6 +14,14 @@ import at.bitfire.synctools.test.account.TestAccount
 import at.bitfire.synctools.test.shouldMatchIgnoringExtraFields
 import at.bitfire.synctools.test.withIntField
 import at.bitfire.synctools.verifyCompat
+import io.kotest.assertions.assertSoftly
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldNotBeSameInstanceAs
 import io.mockk.junit4.MockKRule
 import io.mockk.spyk
 import kotlinx.coroutines.flow.toList
@@ -23,11 +31,6 @@ import org.dmfs.tasks.contract.TaskContract
 import org.dmfs.tasks.contract.TaskContract.Tasks
 import org.junit.After
 import org.junit.AfterClass
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNotSame
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.BeforeClass
 import org.junit.Rule
@@ -112,12 +115,12 @@ class DmfsRecurringTaskListTest(providerName: TaskProvider.ProviderName) :
 
         val result = recurringTaskList.findTaskAndExceptions("${Tasks.TITLE}=?", arrayOf("Exception"))
 
-        assertNull(result)
+        result.shouldBeNull()
     }
 
     @Test
     fun testFindTaskAndExceptions_NotFound() = runTest {
-        assertNull(recurringTaskList.findTaskAndExceptions("${Tasks._SYNC_ID}=?", arrayOf("not-existent")))
+        recurringTaskList.findTaskAndExceptions("${Tasks._SYNC_ID}=?", arrayOf("not-existent")).shouldBeNull()
     }
 
     @Test
@@ -130,7 +133,7 @@ class DmfsRecurringTaskListTest(providerName: TaskProvider.ProviderName) :
             arrayOf(mainTaskId.toString())
         )!!.getAsLong(Tasks._ID)!!
 
-        assertNull(recurringTaskList.getById(exceptionId))
+        recurringTaskList.getById(exceptionId).shouldBeNull()
     }
 
     @Test
@@ -138,7 +141,7 @@ class DmfsRecurringTaskListTest(providerName: TaskProvider.ProviderName) :
         // make sure there's no task with id=1
         recurringTaskList.deleteTaskAndExceptions(1)
 
-        assertNull(recurringTaskList.getById(1))
+        recurringTaskList.getById(1).shouldBeNull()
     }
 
     @Test
@@ -150,7 +153,7 @@ class DmfsRecurringTaskListTest(providerName: TaskProvider.ProviderName) :
             arrayOf("testIterateTaskAndExceptions1", "testIterateTaskAndExceptions2")
         ).toList()
         val orderedResult = result.sortedBy { it.main.entityValues.getAsInteger(Tasks._ID) }
-        assertEquals(2, orderedResult.size)
+        orderedResult shouldHaveSize 2
         orderedResult[0] shouldMatchIgnoringExtraFields task1
         orderedResult[1] shouldMatchIgnoringExtraFields task2
     }
@@ -160,13 +163,13 @@ class DmfsRecurringTaskListTest(providerName: TaskProvider.ProviderName) :
         insertRecurring()
 
         val result = recurringTaskList.queryTasksAndExceptions("${Tasks.TITLE}=?", arrayOf("Exception")).toList()
-        assertTrue(result.isEmpty())
+        result.shouldBeEmpty()
     }
 
     @Test
     fun testIterateTaskAndExceptions_NotFound() = runTest {
         val result = recurringTaskList.queryTasksAndExceptions("${Tasks._SYNC_ID}=?", arrayOf("not-existent")).toList()
-        assertTrue(result.isEmpty())
+        result.shouldBeEmpty()
     }
 
     @Test
@@ -275,7 +278,7 @@ class DmfsRecurringTaskListTest(providerName: TaskProvider.ProviderName) :
 
         // Verify deletion
         val deletedTask = recurringTaskList.getById(mainTaskId)
-        assertNull(deletedTask)
+        deletedTask.shouldBeNull()
     }
 
 
@@ -307,7 +310,7 @@ class DmfsRecurringTaskListTest(providerName: TaskProvider.ProviderName) :
         }
 
         // verify result is not the same as original
-        assertNotSame(cleaned, original)
+        cleaned shouldNotBeSameInstanceAs original
     }
 
     @Test
@@ -332,7 +335,7 @@ class DmfsRecurringTaskListTest(providerName: TaskProvider.ProviderName) :
         )
 
         // verify that exceptions were dropped (because the main task is not recurring)
-        assertTrue(cleaned.exceptions.isEmpty())
+        cleaned.exceptions.shouldBeEmpty()
     }
 
     @Test
@@ -348,7 +351,7 @@ class DmfsRecurringTaskListTest(providerName: TaskProvider.ProviderName) :
             )
         )
         // all these fields should have been removed (they're for exceptions, not for a main task)
-        assertEquals(0, result.entityValues.size())
+        result.entityValues.size() shouldBe 0
     }
 
     @Test
@@ -369,17 +372,21 @@ class DmfsRecurringTaskListTest(providerName: TaskProvider.ProviderName) :
         )
 
         // ORIGINAL_INSTANCE_ID should be reset to actual ID
-        assertEquals(123L, result.entityValues.getAsLong(Tasks.ORIGINAL_INSTANCE_ID))
+        result.entityValues.getAsLong(Tasks.ORIGINAL_INSTANCE_ID) shouldBe 123L
 
         // references to original task should have been kept
-        assertEquals(456L, result.entityValues.getAsLong(Tasks.ORIGINAL_INSTANCE_TIME).toLong())
-        assertEquals(0, result.entityValues.getAsInteger(Tasks.ORIGINAL_INSTANCE_ALLDAY).toInt())
+        assertSoftly(result.entityValues) {
+            getAsLong(Tasks.ORIGINAL_INSTANCE_TIME).toLong() shouldBe 456L
+            getAsInteger(Tasks.ORIGINAL_INSTANCE_ALLDAY).toInt() shouldBe 0
+        }
 
         // recurrence fields and ORIGINAL_INSTANCE_SYNC_ID should have been dropped
-        assertNull(result.entityValues.getAsString(Tasks.ORIGINAL_INSTANCE_SYNC_ID))
-        assertNull(result.entityValues.getAsString(Tasks.RRULE))
-        assertNull(result.entityValues.getAsString(Tasks.RDATE))
-        assertNull(result.entityValues.getAsString(Tasks.EXDATE))
+        assertSoftly(result.entityValues) {
+            getAsString(Tasks.ORIGINAL_INSTANCE_SYNC_ID).shouldBeNull()
+            getAsString(Tasks.RRULE).shouldBeNull()
+            getAsString(Tasks.RDATE).shouldBeNull()
+            getAsString(Tasks.EXDATE).shouldBeNull()
+        }
     }
 
 
@@ -406,19 +413,21 @@ class DmfsRecurringTaskListTest(providerName: TaskProvider.ProviderName) :
 
         // Verify: exception should still be here, but with _DELETED flag
         val exception = taskList.getTaskRow(exceptionId)
-        assertNotNull(exception)
+        exception.shouldNotBeNull()
 
         // Process deleted exceptions
         recurringTaskList.processDeletedExceptions()
 
         // Verify: exception should be deleted
         val deletedException = taskList.getTaskRow(exceptionId)
-        assertNull("Exception should be deleted", deletedException)
+        withClue("Exception should be deleted") { deletedException.shouldBeNull() }
 
         // Verify: main task SYNC_VERSION should be increased by 1 (from 0 to 1)
         val mainTaskRow = taskList.getTaskRow(mainTaskId, arrayOf(Tasks.SYNC_VERSION, Tasks._DIRTY))
-        assertEquals("1", mainTaskRow?.getAsString(Tasks.SYNC_VERSION))
-        assertEquals(1L, mainTaskRow?.getAsLong(Tasks._DIRTY))
+        assertSoftly(mainTaskRow.shouldNotBeNull()) {
+            getAsString(Tasks.SYNC_VERSION) shouldBe "1"
+            getAsLong(Tasks._DIRTY) shouldBe 1L
+        }
     }
 
     @Test
@@ -438,12 +447,14 @@ class DmfsRecurringTaskListTest(providerName: TaskProvider.ProviderName) :
 
         // Verify: exception SYNC_VERSION should be increased by 1 (from 5 to 6)
         val exceptionRow = taskList.getTaskRow(exceptionId, arrayOf(Tasks.SYNC_VERSION, Tasks._DIRTY))
-        assertEquals(6L, exceptionRow?.getAsLong(Tasks.SYNC_VERSION))
-        assertEquals(0L, exceptionRow?.getAsLong(Tasks._DIRTY))
+        assertSoftly(exceptionRow.shouldNotBeNull()) {
+            getAsLong(Tasks.SYNC_VERSION) shouldBe 6L
+            getAsLong(Tasks._DIRTY) shouldBe 0L
+        }
 
         // Verify: main task should be marked as dirty
         val mainTaskRow = taskList.getTaskRow(mainTaskId, arrayOf(Tasks._DIRTY))
-        assertEquals(1L, mainTaskRow?.getAsLong(Tasks._DIRTY))
+        mainTaskRow?.getAsLong(Tasks._DIRTY) shouldBe 1L
     }
 
 

@@ -16,9 +16,9 @@ import at.bitfire.synctools.storage.contacts.AddressContract
 import at.bitfire.synctools.storage.contacts.AndroidContact
 import at.bitfire.synctools.storage.contacts.TestAddressBook
 import at.bitfire.synctools.vcard.GroupMethod
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.shouldBe
 import org.junit.AfterClass
-import org.junit.Assert.assertArrayEquals
-import org.junit.Assert.assertTrue
 import org.junit.BeforeClass
 import org.junit.ClassRule
 import org.junit.Test
@@ -37,8 +37,8 @@ class GroupMembershipHandlerTest {
                 put(GroupMembership.GROUP_ROW_ID, groupId)
                 put(AddressContract.CachedGroupMembership.RAW_CONTACT_ID, -1)
             }, contact)
-            assertArrayEquals(arrayOf(groupId), androidContact.groupMemberships.toArray())
-            assertArrayEquals(arrayOf("TEST GROUP"), contact.categories.toArray())
+            androidContact.groupMemberships.toArray() shouldBe arrayOf(groupId)
+            contact.categories.toArray() shouldBe arrayOf("TEST GROUP")
         } finally {
             TestAddressBook.remove(addressBook)
         }
@@ -54,8 +54,8 @@ class GroupMembershipHandlerTest {
                 put(GroupMembership.GROUP_ROW_ID, 12345L)  // group doesn't have to really exist for GROUP_VCARDS
                 put(AddressContract.CachedGroupMembership.RAW_CONTACT_ID, -1)
             }, contact)
-            assertArrayEquals(arrayOf(12345L), androidContact.groupMemberships.toArray())
-            assertTrue(contact.categories.isEmpty())
+            androidContact.groupMemberships.toArray() shouldBe arrayOf(12345L)
+            contact.categories.shouldBeEmpty()
         } finally {
             TestAddressBook.remove(addressBook)
         }

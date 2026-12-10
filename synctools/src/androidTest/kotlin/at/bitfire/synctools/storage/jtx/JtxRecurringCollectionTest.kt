@@ -18,17 +18,20 @@ import at.bitfire.synctools.test.withJtxId
 import at.bitfire.synctools.verifyCompat
 import at.techbee.jtx.JtxContract
 import at.techbee.jtx.JtxContract.JtxICalObject.Component
+import io.kotest.assertions.assertSoftly
+import io.kotest.assertions.throwables.shouldThrowWithMessage
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import io.mockk.junit4.MockKRule
 import io.mockk.spyk
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.AfterClass
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
 import org.junit.BeforeClass
 import org.junit.ClassRule
 import org.junit.Rule
@@ -114,18 +117,16 @@ class JtxRecurringCollectionTest {
 
     @Test
     fun testFindJtxObjectAndExceptions_NotFound() = runTest {
-        assertNull(
-            recurringCollection.findJtxObjectAndExceptions(
-                "${JtxContract.JtxICalObject.UID}=?",
-                arrayOf("does-not-exist")
-            )
-        )
+        recurringCollection.findJtxObjectAndExceptions(
+            "${JtxContract.JtxICalObject.UID}=?",
+            arrayOf("does-not-exist")
+        ).shouldBeNull()
     }
 
     @Test
     fun testGetById_NotFound() = runTest {
         recurringCollection.deleteJtxObjectAndExceptions(Long.MAX_VALUE)
-        assertNull(recurringCollection.getById(Long.MAX_VALUE))
+        recurringCollection.getById(Long.MAX_VALUE).shouldBeNull()
     }
 
     @Test
@@ -139,11 +140,11 @@ class JtxRecurringCollectionTest {
             arrayOf(uid)
         )!!.entityValues.getAsLong(JtxContract.JtxICalObject.ID)
 
-        assertNull("getById must return null when called with an exception ID", recurringCollection.getById(exceptionId))
+        withClue("getById must return null when called with an exception ID") { recurringCollection.getById(exceptionId).shouldBeNull() }
 
         // the main object must still be accessible
         val main = recurringCollection.getById(mainId)
-        assertEquals(1, main!!.exceptions.size)
+        main!!.exceptions shouldHaveSize 1
     }
 
     @Test
@@ -159,7 +160,7 @@ class JtxRecurringCollectionTest {
         ).toList()
 
         val orderedResult = result.sortedBy { it.main.entityValues.getAsLong(JtxContract.JtxICalObject.ID) }
-        assertEquals(2, orderedResult.size)
+        orderedResult shouldHaveSize 2
         orderedResult[0] shouldMatchIgnoringExtraFields obj1.withJtxId(id1)
         orderedResult[1] shouldMatchIgnoringExtraFields obj2.withJtxId(id2)
     }
@@ -170,7 +171,7 @@ class JtxRecurringCollectionTest {
             "${JtxContract.JtxICalObject.UID}=?",
             arrayOf("does-not-exist")
         ).toList()
-        assertTrue("result must be empty, when does not exist", result.isEmpty())
+        withClue("result must be empty, when does not exist") { result.shouldBeEmpty() }
     }
 
     @Test
@@ -225,7 +226,7 @@ class JtxRecurringCollectionTest {
         val updatedObj = JtxEntityAndExceptions(main = updatedMain, exceptions = listOf(updatedException))
 
         val updatedId = recurringCollection.updateJtxObjectAndExceptions(addedId, updatedObj)
-        assertEquals(addedId, updatedId)
+        updatedId shouldBe addedId
 
         // verify that cleanUp was called (once for add, once for update)
         verifyCompat(exactly = 1) {
@@ -277,11 +278,10 @@ class JtxRecurringCollectionTest {
         )
 
         val result = recurringCollection.getById(addedId)
-        assertEquals(
-            "Updated Non-recurring Main",
-            result!!.main.entityValues.getAsString(JtxContract.JtxICalObject.SUMMARY)
-        )
-        assertTrue(result.exceptions.isEmpty())
+        assertSoftly(result.shouldNotBeNull()) {
+            main.entityValues.getAsString(JtxContract.JtxICalObject.SUMMARY) shouldBe "Updated Non-recurring Main"
+            exceptions.shouldBeEmpty()
+        }
     }
 
     @Test
@@ -294,7 +294,9 @@ class JtxRecurringCollectionTest {
             arrayOf(uid)
         )!!.entityValues.getAsLong(JtxContract.JtxICalObject.ID)
 
-        try {
+        shouldThrowWithMessage<LocalStorageException>(
+            "updateJtxObjectAndExceptions called with ID $exceptionId which does not exist or is an exception (RECURID IS NOT NULL)"
+        ) {
             recurringCollection.updateJtxObjectAndExceptions(
                 exceptionId, JtxEntityAndExceptions(
                     main = JtxEntity(
@@ -310,9 +312,6 @@ class JtxRecurringCollectionTest {
                     exceptions = emptyList()
                 )
             )
-            fail("updateJtxObjectAndExceptions must throw when called with an exception ID")
-        } catch (_: LocalStorageException) {
-            // expected
         }
     }
 
@@ -358,8 +357,8 @@ class JtxRecurringCollectionTest {
         recurringCollection.deleteJtxObjectAndExceptions(mainId, batch)
         batch.commit()
 
-        assertNull(recurringCollection.getById(mainId))
-        assertEquals(0, collection.countJtxObjects("${JtxContract.JtxICalObject.UID}=?", arrayOf(uid)))
+        recurringCollection.getById(mainId).shouldBeNull()
+        collection.countJtxObjects("${JtxContract.JtxICalObject.UID}=?", arrayOf(uid)) shouldBe 0
     }
 
     @Test
@@ -402,11 +401,11 @@ class JtxRecurringCollectionTest {
 
         recurringCollection.deleteJtxObjectAndExceptions(mainId)
 
-        assertNull(recurringCollection.getById(mainId))
+        recurringCollection.getById(mainId).shouldBeNull()
         // verify exceptions are also gone
-        assertEquals(0, collection.countJtxObjects(
+        collection.countJtxObjects(
             "${JtxContract.JtxICalObject.UID}=?", arrayOf(uid)
-        ))
+        ) shouldBe 0
     }
 
 
@@ -432,7 +431,7 @@ class JtxRecurringCollectionTest {
         )
 
         // exceptions must be dropped because UID is not set
-        assertTrue(cleaned.exceptions.isEmpty())
+        cleaned.exceptions.shouldBeEmpty()
     }
 
     @Test
@@ -464,7 +463,7 @@ class JtxRecurringCollectionTest {
         val cleaned = recurringCollection.cleanUp(original)
 
         // exceptions must be retained (recurring + UID present)
-        assertEquals(1, cleaned.exceptions.size)
+        cleaned.exceptions shouldHaveSize 1
     }
 
     @Test
@@ -487,7 +486,7 @@ class JtxRecurringCollectionTest {
         )
 
         // exceptions must be dropped because main is not recurring
-        assertTrue(cleaned.exceptions.isEmpty())
+        cleaned.exceptions.shouldBeEmpty()
     }
 
     @Test
@@ -499,8 +498,10 @@ class JtxRecurringCollectionTest {
         ))))
 
         // RECURID and RECURID_TIMEZONE must be removed; only SUMMARY remains
-        assertEquals(1, result.entity.entityValues.size())
-        assertEquals("Main", result.entity.entityValues.getAsString(JtxContract.JtxICalObject.SUMMARY))
+        assertSoftly(result.entity.entityValues) {
+            size() shouldBe 1
+            getAsString(JtxContract.JtxICalObject.SUMMARY) shouldBe "Main"
+        }
     }
 
     @Test
@@ -512,8 +513,10 @@ class JtxRecurringCollectionTest {
         ))), "target-uid")
 
         // all recurrence fields removed; UID set to the given value
-        assertEquals(1, result.entity.entityValues.size())
-        assertEquals("target-uid", result.entity.entityValues.getAsString(JtxContract.JtxICalObject.UID))
+        assertSoftly(result.entity.entityValues) {
+            size() shouldBe 1
+            getAsString(JtxContract.JtxICalObject.UID) shouldBe "target-uid"
+        }
     }
 
 
@@ -638,14 +641,15 @@ class JtxRecurringCollectionTest {
         insertRecurring(uid = uid)
 
         val result = recurringCollection.findExceptionRow(uid, "20250804T150504Z")
-        assertNotNull(result)
-        assertEquals(uid, result!!.getAsString(JtxContract.JtxICalObject.UID))
-        assertEquals("20250804T150504Z", result.getAsString(JtxContract.JtxICalObject.RECURID))
+        assertSoftly(result.shouldNotBeNull()) {
+            getAsString(JtxContract.JtxICalObject.UID) shouldBe uid
+            getAsString(JtxContract.JtxICalObject.RECURID) shouldBe "20250804T150504Z"
+        }
     }
 
     @Test
     fun testFindExceptionRow_NotFound() {
-        assertNull(recurringCollection.findExceptionRow("does-not-exist", "20250804T150504Z"))
+        recurringCollection.findExceptionRow("does-not-exist", "20250804T150504Z").shouldBeNull()
     }
 
 

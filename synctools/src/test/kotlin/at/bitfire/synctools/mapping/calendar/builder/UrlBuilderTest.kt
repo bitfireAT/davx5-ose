@@ -11,10 +11,10 @@ import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.icalendar.propertyListOf
 import at.bitfire.synctools.storage.calendar.EventsContract
 import at.bitfire.synctools.test.shouldMatch
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldBeSingle
 import net.fortuna.ical4j.model.component.VEvent
 import net.fortuna.ical4j.model.property.Url
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -33,8 +33,7 @@ class UrlBuilderTest {
             main = VEvent(),
             to = result
         )
-        assertEquals(1, result.subValues.size)
-        result.subValues.first().values shouldMatch contentValuesOf(
+        result.subValues.shouldBeSingle().values shouldMatch contentValuesOf(
             ExtendedProperties.NAME to EventsContract.EXTNAME_URL,
             ExtendedProperties.VALUE to "https://example.com"
         )
@@ -48,7 +47,7 @@ class UrlBuilderTest {
             main = VEvent(),
             to = result
         )
-        assertTrue(result.subValues.isEmpty())
+        result.subValues.shouldBeEmpty()
     }
 
 }

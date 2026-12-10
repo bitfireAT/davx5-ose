@@ -18,19 +18,15 @@ import at.bitfire.synctools.storage.LocalStorageClient
 import at.bitfire.synctools.storage.contacts.AndroidAddressBook
 import at.bitfire.synctools.storage.contacts.AndroidContact
 import at.bitfire.synctools.storage.contacts.TestAddressBook
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import io.mockk.mockk
 import org.junit.AfterClass
-import org.junit.Assert.assertArrayEquals
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.BeforeClass
 import org.junit.ClassRule
 import org.junit.Test
-import java.util.Arrays
 
 class PhotoHandlerTest {
 
@@ -48,7 +44,7 @@ class PhotoHandlerTest {
         fun connect() {
             val provider = testContext.contentResolver.acquireContentProviderClient(ContactsContract.AUTHORITY)!!
             client = LocalStorageClient(provider)
-            assertNotNull(client)
+            client.shouldNotBeNull()
 
             addressBook = TestAddressBook.create(client)
         }
@@ -65,19 +61,19 @@ class PhotoHandlerTest {
     @Test
     fun testConvertToJpeg_Invalid() {
         val blob = ByteArray(1024) { it.toByte() }
-        assertNull(PhotoHandler.convertToJpeg(blob, 75))
+        PhotoHandler.convertToJpeg(blob, 75).shouldBeNull()
     }
 
     @Test
     fun testConvertToJpeg_Jpeg() {
         val blob = TestUtils.resourceToByteArray("/small.jpg")
-        assertArrayEquals(blob, PhotoHandler.convertToJpeg(blob, 75))
+        PhotoHandler.convertToJpeg(blob, 75) shouldBe blob
     }
 
     @Test
     fun testConvertToJpeg_Png() {
         val blob = TestUtils.resourceToByteArray("/small.png")
-        assertFalse(Arrays.equals(blob, PhotoHandler.convertToJpeg(blob, 75)))
+        PhotoHandler.convertToJpeg(blob, 75) shouldNotBe blob
     }
 
 
@@ -88,7 +84,7 @@ class PhotoHandlerTest {
         PhotoHandler(client).handle(ContentValues().apply {
             putNull(Photo.PHOTO)
         }, contact)
-        assertNull(contact.photo)
+        contact.photo.shouldBeNull()
     }
 
     @Test
@@ -99,7 +95,7 @@ class PhotoHandlerTest {
         PhotoHandler(client).handle(ContentValues().apply {
             put(Photo.PHOTO, blob)
         }, contact)
-        assertEquals(blob, contact.photo)
+        contact.photo shouldBe blob
     }
 
     @Test
@@ -118,22 +114,20 @@ class PhotoHandlerTest {
             "${RawContacts.Data.MIMETYPE}=?", arrayOf(Photo.CONTENT_ITEM_TYPE),
             null
         )!!.use { cursor ->
-            assertTrue(cursor.moveToNext())
+            cursor.moveToNext() shouldBe true
 
             val fileId = cursor.getLong(0)
-            assertNotNull(fileId)
+            fileId.shouldNotBeNull()
 
-            val blob = cursor.getBlob(1)
-            assertNotNull(blob)
-            blob!!
+            cursor.getBlob(1).shouldNotBeNull()
         }
 
         val contact2 = addressBook.findContactById(rawContactId)
         // now PhotoHandler handles the PHOTO_FILE_ID
         val photo2 = contact2.getContact().photo
-        assertNotNull(photo2)
+        photo2.shouldNotBeNull()
         // make sure PhotoHandler didn't just return the thumbnail blob
-        assertNotEquals(thumbnail, photo2)
+        photo2 shouldNotBe thumbnail
     }
 
 }

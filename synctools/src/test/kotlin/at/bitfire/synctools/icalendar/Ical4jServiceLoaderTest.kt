@@ -4,17 +4,17 @@
 
 package at.bitfire.synctools.icalendar
 
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.data.CalendarBuilder
 import net.fortuna.ical4j.model.Component
 import net.fortuna.ical4j.model.component.VEvent
-import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.StringReader
 
 class Ical4jServiceLoaderTest {
 
     @Test
-    fun Ical4j_ServiceLoader_DoesntNeedContextClassLoader() {
+    fun `ical4j ServiceLoader does not need context class loader`() {
         Thread.currentThread().contextClassLoader = null
 
         val iCal = "BEGIN:VCALENDAR\n" +
@@ -29,7 +29,7 @@ class Ical4jServiceLoaderTest {
                 "END:VCALENDAR\n"
         val result = CalendarBuilder().build(StringReader(iCal))
         val vEvent = result.getComponent<VEvent>(Component.VEVENT).get()
-        assertEquals("Networld+Interop Conference", vEvent.summary?.value)
+        vEvent.summary?.value shouldBe "Networld+Interop Conference"
     }
 
 }

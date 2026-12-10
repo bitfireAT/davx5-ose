@@ -7,8 +7,8 @@ package at.bitfire.synctools.mapping.contacts.handler
 import android.content.ContentValues
 import at.bitfire.synctools.mapping.contacts.Contact
 import at.bitfire.synctools.storage.contacts.AddressContract
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -17,21 +17,21 @@ import org.robolectric.RobolectricTestRunner
 class UnknownPropertiesHandlerTest {
 
     @Test
-    fun testUnknownProperties_Empty() {
+    fun `handle() with empty UNKNOWN_PROPERTIES sets no unknown properties`() {
         val contact = Contact()
         UnknownPropertiesHandler.handle(ContentValues().apply {
             putNull(AddressContract.UnknownProperty.UNKNOWN_PROPERTIES)
         }, contact)
-        assertNull(contact.unknownProperties)
+        contact.unknownProperties.shouldBeNull()
     }
 
     @Test
-    fun testUnknownProperties_Values() {
+    fun `handle() with UNKNOWN_PROPERTIES sets unknown properties`() {
         val contact = Contact()
         UnknownPropertiesHandler.handle(ContentValues().apply {
             put(AddressContract.UnknownProperty.UNKNOWN_PROPERTIES, "X-TEST:12345")
         }, contact)
-        assertEquals("X-TEST:12345", contact.unknownProperties)
+        contact.unknownProperties shouldBe "X-TEST:12345"
     }
 
 }

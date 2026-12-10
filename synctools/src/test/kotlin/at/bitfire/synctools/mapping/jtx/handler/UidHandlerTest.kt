@@ -8,10 +8,10 @@ import android.content.ContentValues
 import android.content.Entity
 import androidx.core.content.contentValuesOf
 import at.techbee.jtx.JtxContract
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VToDo
 import net.fortuna.ical4j.model.property.Uid
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -29,7 +29,7 @@ class UidHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertNull(output.uid.getOrNull())
+        output.uid.getOrNull().shouldBeNull()
     }
 
     @Test
@@ -39,7 +39,7 @@ class UidHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals(Uid("test-uid-123"), output.uid.getOrNull())
+        output.uid.getOrNull() shouldBe Uid("test-uid-123")
     }
 
     @Test
@@ -50,6 +50,6 @@ class UidHandlerTest {
 
         handler.process(from = from, main = main, to = output)
 
-        assertEquals(Uid("test-uid-123"), output.uid.getOrNull())
+        output.uid.getOrNull() shouldBe Uid("test-uid-123")
     }
 }

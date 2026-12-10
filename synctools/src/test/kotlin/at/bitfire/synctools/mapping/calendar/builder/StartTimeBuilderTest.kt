@@ -13,13 +13,14 @@ import at.bitfire.dateValue
 import at.bitfire.synctools.exception.InvalidICalendarException
 import at.bitfire.synctools.icalendar.propertyListOf
 import at.bitfire.synctools.util.getTimeZoneOrThrow
+import io.kotest.assertions.assertSoftly
 import io.kotest.assertions.throwables.shouldThrowWithMessage
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.ParameterList
 import net.fortuna.ical4j.model.TimeZoneRegistryFactory
 import net.fortuna.ical4j.model.component.VEvent
 import net.fortuna.ical4j.model.parameter.TzId
 import net.fortuna.ical4j.model.property.DtStart
-import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -56,8 +57,10 @@ class StartTimeBuilderTest {
 
         builder.build(event, event, result)
 
-        assertEquals(1760054400000, result.entityValues.get(Events.DTSTART))
-        assertEquals("UTC", result.entityValues.get(Events.EVENT_TIMEZONE))
+        assertSoftly(result.entityValues) {
+            get(Events.DTSTART) shouldBe 1760054400000
+            get(Events.EVENT_TIMEZONE) shouldBe "UTC"
+        }
     }
 
     @Test
@@ -69,8 +72,10 @@ class StartTimeBuilderTest {
 
         builder.build(event, event, result)
 
-        assertEquals(1760050923000L, result.entityValues.get(Events.DTSTART))
-        assertEquals(tzRule.defaultZoneId.id, result.entityValues.get(Events.EVENT_TIMEZONE))
+        assertSoftly(result.entityValues) {
+            get(Events.DTSTART) shouldBe 1760050923000L
+            get(Events.EVENT_TIMEZONE) shouldBe tzRule.defaultZoneId.id
+        }
     }
 
     @Test
@@ -82,8 +87,10 @@ class StartTimeBuilderTest {
 
         builder.build(event, event, result)
 
-        assertEquals(1760058123000L, result.entityValues.get(Events.DTSTART))
-        assertEquals("UTC", result.entityValues.get(Events.EVENT_TIMEZONE))
+        assertSoftly(result.entityValues) {
+            get(Events.DTSTART) shouldBe 1760058123000L
+            get(Events.EVENT_TIMEZONE) shouldBe "UTC"
+        }
     }
 
     @Test
@@ -95,8 +102,10 @@ class StartTimeBuilderTest {
 
         builder.build(event, event, result)
 
-        assertEquals(1760050923000, result.entityValues.get(Events.DTSTART))
-        assertEquals("Europe/Vienna", result.entityValues.get(Events.EVENT_TIMEZONE))
+        assertSoftly(result.entityValues) {
+            get(Events.DTSTART) shouldBe 1760050923000
+            get(Events.EVENT_TIMEZONE) shouldBe "Europe/Vienna"
+        }
     }
 
     @Test
@@ -110,8 +119,10 @@ class StartTimeBuilderTest {
 
         builder.build(event, event, result)
 
-        assertEquals(1760050923000L, result.entityValues.get(Events.DTSTART))
-        assertEquals(tzRule.defaultZoneId.id, result.entityValues.get(Events.EVENT_TIMEZONE))
+        assertSoftly(result.entityValues) {
+            get(Events.DTSTART) shouldBe 1760050923000L
+            get(Events.EVENT_TIMEZONE) shouldBe tzRule.defaultZoneId.id
+        }
     }
 
 }

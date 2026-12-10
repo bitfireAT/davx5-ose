@@ -8,10 +8,10 @@ import android.content.ContentValues
 import android.provider.ContactsContract.CommonDataKinds.StructuredPostal
 import at.bitfire.synctools.mapping.contacts.Contact
 import ezvcard.parameter.AddressType
-import org.junit.Assert.assertArrayEquals
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -20,17 +20,17 @@ import org.robolectric.RobolectricTestRunner
 class StructuredPostalHandlerTest {
 
     @Test
-    fun testEmpty() {
+    fun `handle() with empty STREET adds no address`() {
         val contact = Contact()
         StructuredPostalHandler.handle(ContentValues().apply {
             putNull(StructuredPostal.STREET)
         }, contact)
-        assertTrue(contact.addresses.isEmpty())
+        contact.addresses.shouldBeEmpty()
     }
 
 
     @Test
-    fun testValues() {
+    fun `handle() with values sets address parts`() {
         val contact = Contact()
         StructuredPostalHandler.handle(ContentValues().apply {
             put(StructuredPostal.STREET, "Street 1\n(Corner Street 2)")
@@ -43,68 +43,72 @@ class StructuredPostalHandlerTest {
 
             put(StructuredPostal.FORMATTED_ADDRESS, "Full Formatted Address")
         }, contact)
-        assertArrayEquals(arrayOf("Street 1", "(Corner Street 2)"), contact.addresses[0].property.streetAddresses.toTypedArray())
-        assertArrayEquals(arrayOf("PO Box 123"), contact.addresses[0].property.poBoxes.toTypedArray())
-        assertArrayEquals(arrayOf("Near the park"), contact.addresses[0].property.extendedAddresses.toTypedArray())
-        assertArrayEquals(arrayOf("PO Box 123"), contact.addresses[0].property.poBoxes.toTypedArray())
-        assertArrayEquals(arrayOf("Sampletown"), contact.addresses[0].property.localities.toTypedArray())
-        assertArrayEquals(arrayOf("Sampleregion"), contact.addresses[0].property.regions.toTypedArray())
-        assertArrayEquals(arrayOf("ZIP"), contact.addresses[0].property.postalCodes.toTypedArray())
-        assertArrayEquals(arrayOf("Samplecountry"), contact.addresses[0].property.countries.toTypedArray())
-        assertNull(contact.addresses[0].property.label)
+        assertSoftly(contact.addresses[0].property) {
+            streetAddresses.toTypedArray() shouldBe arrayOf("Street 1", "(Corner Street 2)")
+            poBoxes.toTypedArray() shouldBe arrayOf("PO Box 123")
+            extendedAddresses.toTypedArray() shouldBe arrayOf("Near the park")
+            poBoxes.toTypedArray() shouldBe arrayOf("PO Box 123")
+            localities.toTypedArray() shouldBe arrayOf("Sampletown")
+            regions.toTypedArray() shouldBe arrayOf("Sampleregion")
+            postalCodes.toTypedArray() shouldBe arrayOf("ZIP")
+            countries.toTypedArray() shouldBe arrayOf("Samplecountry")
+            label.shouldBeNull()
+        }
     }
 
 
     @Test
-    fun testType_CustomNoLabel() {
+    fun `handle() with TYPE_CUSTOM without label sets no type`() {
         val contact = Contact()
         StructuredPostalHandler.handle(ContentValues().apply {
             put(StructuredPostal.STREET, "Street")
             put(StructuredPostal.TYPE, StructuredPostal.TYPE_CUSTOM)
         }, contact)
-        assertTrue(contact.addresses[0].property.types.isEmpty())
+        contact.addresses[0].property.types.shouldBeEmpty()
     }
 
     @Test
-    fun testType_CustomWithLabel() {
+    fun `handle() with TYPE_CUSTOM with label sets label`() {
         val contact = Contact()
         StructuredPostalHandler.handle(ContentValues().apply {
             put(StructuredPostal.STREET, "Street")
             put(StructuredPostal.TYPE, StructuredPostal.TYPE_CUSTOM)
             put(StructuredPostal.LABEL, "Label")
         }, contact)
-        assertTrue(contact.addresses[0].property.types.isEmpty())
-        assertEquals("Label", contact.addresses[0].label)
+        assertSoftly(contact.addresses[0]) {
+            property.types.shouldBeEmpty()
+            label shouldBe "Label"
+        }
     }
 
     @Test
-    fun testType_Home() {
+    fun `handle() with TYPE_HOME sets HOME type`() {
         val contact = Contact()
         StructuredPostalHandler.handle(ContentValues().apply {
             put(StructuredPostal.STREET, "Street")
             put(StructuredPostal.TYPE, StructuredPostal.TYPE_HOME)
         }, contact)
-        assertArrayEquals(arrayOf(AddressType.HOME), contact.addresses[0].property.types.toTypedArray())
+        contact.addresses[0].property.types.toTypedArray() shouldBe arrayOf(AddressType.HOME)
     }
 
     @Test
-    fun testType_Other() {
+    fun `handle() with TYPE_OTHER sets no type`() {
         val contact = Contact()
         StructuredPostalHandler.handle(ContentValues().apply {
             put(StructuredPostal.STREET, "Street")
             put(StructuredPostal.TYPE, StructuredPostal.TYPE_OTHER)
         }, contact)
-        assertTrue(contact.addresses[0].property.types.isEmpty())
+        contact.addresses[0].property.types.shouldBeEmpty()
     }
 
     @Test
-    fun testType_Work() {
+    fun `handle() with TYPE_WORK sets WORK type`() {
         val contact = Contact()
         StructuredPostalHandler.handle(ContentValues().apply {
             put(StructuredPostal.STREET, "Street")
             put(StructuredPostal.TYPE, StructuredPostal.TYPE_WORK)
         }, contact)
-        assertArrayEquals(arrayOf(AddressType.WORK), contact.addresses[0].property.types.toTypedArray())
+        contact.addresses[0].property.types.toTypedArray() shouldBe arrayOf(AddressType.WORK)
     }
 
 }

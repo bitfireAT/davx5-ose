@@ -9,14 +9,18 @@ import android.content.Entity
 import android.net.Uri
 import androidx.core.content.contentValuesOf
 import at.techbee.jtx.JtxContract
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldBeSingle
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.Parameter
 import net.fortuna.ical4j.model.Property
 import net.fortuna.ical4j.model.component.VToDo
 import net.fortuna.ical4j.model.parameter.RelType
 import net.fortuna.ical4j.model.parameter.XParameter
 import net.fortuna.ical4j.model.property.RelatedTo
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -34,7 +38,7 @@ class RelatedToHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals(0, output.getProperties<RelatedTo>(Property.RELATED_TO).size)
+        output.getProperties<RelatedTo>(Property.RELATED_TO).shouldBeEmpty()
     }
 
     @Test
@@ -51,7 +55,7 @@ class RelatedToHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals(0, output.getProperties<RelatedTo>(Property.RELATED_TO).size)
+        output.getProperties<RelatedTo>(Property.RELATED_TO).shouldBeEmpty()
     }
 
     @Test
@@ -68,9 +72,10 @@ class RelatedToHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        val relatedTo = output.getProperties<RelatedTo>(Property.RELATED_TO).single()
-        assertEquals("uid-1", relatedTo.value)
-        assertEquals(RelType.PARENT, relatedTo.getParameter<RelType>(Parameter.RELTYPE).getOrNull())
+        assertSoftly(output.getProperties<RelatedTo>(Property.RELATED_TO).shouldBeSingle()) {
+            value shouldBe "uid-1"
+            getParameter<RelType>(Parameter.RELTYPE).getOrNull() shouldBe RelType.PARENT
+        }
     }
 
     @Test
@@ -95,11 +100,15 @@ class RelatedToHandlerTest {
         handler.process(from = input, main = input, to = output)
 
         val relatedTo = output.getProperties<RelatedTo>(Property.RELATED_TO)
-        assertEquals(2, relatedTo.size)
-        assertEquals("uid-1", relatedTo[0].value)
-        assertEquals(RelType.CHILD, relatedTo[0].getParameter<RelType>(Parameter.RELTYPE).getOrNull())
-        assertEquals("uid-2", relatedTo[1].value)
-        assertEquals(RelType.SIBLING, relatedTo[1].getParameter<RelType>(Parameter.RELTYPE).getOrNull())
+        relatedTo shouldHaveSize 2
+        assertSoftly(relatedTo[0]) {
+            value shouldBe "uid-1"
+            getParameter<RelType>(Parameter.RELTYPE).getOrNull() shouldBe RelType.CHILD
+        }
+        assertSoftly(relatedTo[1]) {
+            value shouldBe "uid-2"
+            getParameter<RelType>(Parameter.RELTYPE).getOrNull() shouldBe RelType.SIBLING
+        }
     }
 
     @Test
@@ -117,9 +126,10 @@ class RelatedToHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        val relatedTo = output.getProperties<RelatedTo>(Property.RELATED_TO).single()
-        assertEquals("uid-1", relatedTo.value)
-        assertEquals("custom-value", relatedTo.getParameter<XParameter>("X-CUSTOM").getOrNull()?.value)
+        assertSoftly(output.getProperties<RelatedTo>(Property.RELATED_TO).shouldBeSingle()) {
+            value shouldBe "uid-1"
+            getParameter<XParameter>("X-CUSTOM").getOrNull()?.value shouldBe "custom-value"
+        }
     }
 
     @Test
@@ -133,9 +143,10 @@ class RelatedToHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        val relatedTo = output.getProperties<RelatedTo>(Property.RELATED_TO).single()
-        assertNull(relatedTo.value)
-        assertEquals(RelType.PARENT, relatedTo.getParameter<RelType>(Parameter.RELTYPE).getOrNull())
+        assertSoftly(output.getProperties<RelatedTo>(Property.RELATED_TO).shouldBeSingle()) {
+            value.shouldBeNull()
+            getParameter<RelType>(Parameter.RELTYPE).getOrNull() shouldBe RelType.PARENT
+        }
     }
 
     @Test
@@ -149,7 +160,7 @@ class RelatedToHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals(0, output.getProperties<RelatedTo>(Property.RELATED_TO).size)
+        output.getProperties<RelatedTo>(Property.RELATED_TO).shouldBeEmpty()
     }
 
     @Test
@@ -166,6 +177,6 @@ class RelatedToHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals(0, output.getProperties<RelatedTo>(Property.RELATED_TO).size)
+        output.getProperties<RelatedTo>(Property.RELATED_TO).shouldBeEmpty()
     }
 }

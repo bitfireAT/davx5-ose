@@ -11,6 +11,10 @@ import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.mapping.tasks.VToDoUtil
 import at.bitfire.synctools.storage.tasks.DmfsTaskList
 import at.bitfire.synctools.test.shouldMatch
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldBeSingle
+import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
 import net.fortuna.ical4j.model.component.VAlarm
@@ -19,8 +23,6 @@ import net.fortuna.ical4j.model.property.DtStart
 import net.fortuna.ical4j.model.property.Trigger
 import net.fortuna.ical4j.model.property.immutable.ImmutableAction
 import org.dmfs.tasks.contract.TaskContract.Property.Alarm
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -47,7 +49,7 @@ class AlarmsBuilderTest {
             from = VToDoUtil.build(),
             to = result
         )
-        assertTrue(result.subValues.isEmpty())
+        result.subValues.shouldBeEmpty()
     }
 
     @Test
@@ -64,16 +66,16 @@ class AlarmsBuilderTest {
             ),
             to = result
         )
-        assertEquals(1, result.subValues.size)
-        val values = result.subValues.first().values
-        values shouldMatch contentValuesOf(
-            Alarm.MIMETYPE to Alarm.CONTENT_ITEM_TYPE,
-            Alarm.MINUTES_BEFORE to 15,
-            Alarm.REFERENCE to Alarm.ALARM_REFERENCE_START_DATE,
-            Alarm.MESSAGE to null,
-            Alarm.ALARM_TYPE to Alarm.ALARM_TYPE_SOUND
-        )
-        assertEquals(propertiesUri, result.subValues.first().uri)
+        assertSoftly(result.subValues.shouldBeSingle()) {
+            values shouldMatch contentValuesOf(
+                Alarm.MIMETYPE to Alarm.CONTENT_ITEM_TYPE,
+                Alarm.MINUTES_BEFORE to 15,
+                Alarm.REFERENCE to Alarm.ALARM_REFERENCE_START_DATE,
+                Alarm.MESSAGE to null,
+                Alarm.ALARM_TYPE to Alarm.ALARM_TYPE_SOUND
+            )
+            uri shouldBe propertiesUri
+        }
     }
 
     @Test
@@ -90,8 +92,7 @@ class AlarmsBuilderTest {
             ),
             to = result
         )
-        assertEquals(1, result.subValues.size)
-        result.subValues.first().values shouldMatch contentValuesOf(
+        result.subValues.shouldBeSingle().values shouldMatch contentValuesOf(
             Alarm.MIMETYPE to Alarm.CONTENT_ITEM_TYPE,
             Alarm.MINUTES_BEFORE to 30,
             Alarm.REFERENCE to Alarm.ALARM_REFERENCE_START_DATE,

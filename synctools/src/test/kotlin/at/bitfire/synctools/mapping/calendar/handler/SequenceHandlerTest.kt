@@ -8,9 +8,9 @@ import android.content.ContentValues
 import android.content.Entity
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.storage.calendar.EventsContract
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VEvent
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -25,7 +25,7 @@ class SequenceHandlerTest {
         val result = VEvent()
         val entity = Entity(ContentValues())
         handler.process(entity, entity, result)
-        assertNull(result.sequence)
+        result.sequence.shouldBeNull()
     }
 
     @Test
@@ -35,7 +35,7 @@ class SequenceHandlerTest {
         ))
         val result = VEvent()
         handler.process(entity, entity, result)
-        assertNull(result.sequence)
+        result.sequence.shouldBeNull()
     }
 
     @Test
@@ -45,7 +45,7 @@ class SequenceHandlerTest {
         ))
         val result = VEvent()
         handler.process(entity, entity, result)
-        assertEquals(1, result.sequence?.sequenceNo)
+        result.sequence?.sequenceNo shouldBe 1
     }
 
 }

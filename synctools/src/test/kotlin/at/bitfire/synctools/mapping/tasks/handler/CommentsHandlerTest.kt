@@ -8,11 +8,13 @@ import android.content.ContentValues
 import android.content.Entity
 import android.net.Uri
 import androidx.core.content.contentValuesOf
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.Property
 import net.fortuna.ical4j.model.component.VToDo
 import net.fortuna.ical4j.model.property.Comment
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -32,7 +34,7 @@ class CommentsHandlerTest {
         handler.process(from = input, main = input, to = vToDo)
 
         val comment = vToDo.getProperty<Comment>(Property.COMMENT).getOrNull()
-        assertNull(comment)
+        comment.shouldBeNull()
     }
 
     @Test
@@ -47,7 +49,7 @@ class CommentsHandlerTest {
         handler.process(from = input, main = input, to = vToDo)
 
         val comment = vToDo.getProperty<Comment>(Property.COMMENT).get()
-        assertEquals("Task comment", comment.value)
+        comment.value shouldBe "Task comment"
     }
 
     @Test
@@ -68,9 +70,11 @@ class CommentsHandlerTest {
         // With current implementation, each comment is added as a separate Comment property
         // So we should have 2 properties.
         val comments = vToDo.getProperties<Comment>(Property.COMMENT)
-        assertEquals(2, comments.size)
-        assertEquals("First comment", comments.first().value)
-        assertEquals("Second comment", comments.last().value)
+        comments shouldHaveSize 2
+        assertSoftly(comments) {
+            first().value shouldBe "First comment"
+            last().value shouldBe "Second comment"
+        }
     }
 
     @Test
@@ -86,7 +90,7 @@ class CommentsHandlerTest {
         handler.process(from = input, main = input, to = vToDo)
 
         val comment = vToDo.getProperty<Comment>(Property.COMMENT).getOrNull()
-        assertNull(comment)
+        comment.shouldBeNull()
     }
 
 }

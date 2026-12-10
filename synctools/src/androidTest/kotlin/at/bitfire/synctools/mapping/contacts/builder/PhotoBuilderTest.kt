@@ -8,7 +8,7 @@ import android.Manifest
 import android.net.Uri
 import androidx.test.rule.GrantPermissionRule
 import at.bitfire.synctools.mapping.contacts.Contact
-import org.junit.Assert.assertEquals
+import io.kotest.matchers.collections.shouldBeEmpty
 import org.junit.ClassRule
 import org.junit.Test
 import kotlin.random.Random
@@ -25,7 +25,7 @@ class PhotoBuilderTest {
     @Test
     fun testBuild_NoPhoto() {
         PhotoBuilder(Uri.EMPTY, null, Contact(), false).build().also { result ->
-            assertEquals(0, result.size)
+            result.shouldBeEmpty()
         }
     }
 
@@ -36,7 +36,7 @@ class PhotoBuilderTest {
             photo = blob
         }, false).build().also { result ->
             // no row because photos have to be set with a separate call to AndroidAddressBook.setPhoto()
-            assertEquals(0, result.size)
+            result.shouldBeEmpty()
         }
     }
 

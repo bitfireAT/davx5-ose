@@ -8,20 +8,20 @@ import ezvcard.Ezvcard
 import ezvcard.VCard
 import ezvcard.VCardVersion
 import ezvcard.property.Address
-import org.junit.Assert
-import org.junit.Assert.assertEquals
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import org.junit.Test
 
 class EzVCardTest {
 
     // https://github.com/mangstadt/ez-vcard/issues/140
     @Test()
-    fun testKind_GROUP_uppercase() {
+    fun `Parse KIND GROUP in uppercase`() {
         val vCard = Ezvcard.parse("BEGIN:VCARD\r\n" +
                 "VERSION:4.0\r\n" +
                 "KIND:GROUP\r\n" +
                 "END:VCARD").first()
-        Assert.assertTrue(vCard.kind.isGroup)
+        vCard.kind.isGroup shouldBe true
     }
 
     @Test
@@ -31,7 +31,7 @@ class EzVCardTest {
                 "PHOTO;ENCODING=b;TYPE=JPEG:dGVzdA==\r\n" +
                 "END:VCARD").first()
         // decodes binary data
-        Assert.assertArrayEquals("test".toByteArray(), vCard.photos.first().data)
+        vCard.photos.first().data shouldBe "test".toByteArray()
     }
 
     @Test
@@ -42,7 +42,7 @@ class EzVCardTest {
                 "END:VCARD").first()
         val photo = vCard.photos.first()
         // decodes binary data
-        Assert.assertArrayEquals("test".toByteArray(), vCard.photos.first().data)
+        photo.data shouldBe "test".toByteArray()
     }
 
     @Test
@@ -52,56 +52,56 @@ class EzVCardTest {
                 "PHOTO:data:image/png;base64,dGVzdA==\r\n" +
                 "END:VCARD").first()
         // decodes data URI
-        Assert.assertArrayEquals("test".toByteArray(), vCard.photos.first().data)
+        vCard.photos.first().data shouldBe "test".toByteArray()
     }
 
     @Test
-    fun testREV_UTC() {
+    fun `Parse REV in UTC`() {
         val vCard = Ezvcard.parse("BEGIN:VCARD\r\n" +
                 "VERSION:4.0\r\n" +
                 "REV:20161218T201900Z\r\n" +
                 "END:VCARD").first()
-        Assert.assertNotNull(vCard.revision)
+        vCard.revision.shouldNotBeNull()
     }
 
     @Test
-    fun testREV_UTC_Milliseconds() {
+    fun `Parse REV in UTC with milliseconds`() {
         val vCard = Ezvcard.parse("BEGIN:VCARD\r\n" +
                 "VERSION:4.0\r\n" +
                 "REV:2016-11-27T15:49:53.762Z\r\n" +
                 "END:VCARD").first()
-        Assert.assertNotNull(vCard.revision)
+        vCard.revision.shouldNotBeNull()
     }
 
     @Test
-    fun testREV_WithoutTZ() {
+    fun `Parse REV without time zone`() {
         val vCard = Ezvcard.parse("BEGIN:VCARD\r\n" +
                 "VERSION:4.0\r\n" +
                 "REV:20161218T201900\r\n" +
                 "END:VCARD").first()
-        Assert.assertNotNull(vCard.revision)
+        vCard.revision.shouldNotBeNull()
     }
 
     @Test
-    fun testREV_TZHourOffset() {
+    fun `Parse REV with hour offset`() {
         val vCard = Ezvcard.parse("BEGIN:VCARD\r\n" +
                 "VERSION:4.0\r\n" +
                 "REV:20161218T201900-05\r\n" +
                 "END:VCARD").first()
-        Assert.assertNotNull(vCard.revision)
+        vCard.revision.shouldNotBeNull()
     }
 
     @Test
-    fun testREV_TZHourAndMinOffset() {
+    fun `Parse REV with hour and minute offset`() {
         val vCard = Ezvcard.parse("BEGIN:VCARD\r\n" +
                 "VERSION:4.0\r\n" +
                 "REV:20161218T201900-0530\r\n" +
                 "END:VCARD").first()
-        Assert.assertNotNull(vCard.revision)
+        vCard.revision.shouldNotBeNull()
     }
 
     @Test
-    fun testGenerateCaretNewline() {
+    fun `Generate caret-encoded LABEL with newline`() {
         val vCard = VCard()
         vCard.addAddress(Address().apply {
             label = "Li^ne 1,1\n- \" -"
@@ -113,7 +113,7 @@ class EzVCardTest {
                 .caretEncoding(true)
                 .go().lines().filter { it.startsWith("ADR") }.first()
         // Note: newline is intentionally encoded to \n, not ^n – see https://github.com/mangstadt/ez-vcard/issues/115
-        assertEquals("ADR;LABEL=\"Li^^ne 1,1\\n- ^' -\":;;Line 1;;;;Line 2", str)
+        str shouldBe "ADR;LABEL=\"Li^^ne 1,1\\n- ^' -\":;;Line 1;;;;Line 2"
     }
 
 }

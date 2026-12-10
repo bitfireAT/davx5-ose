@@ -8,11 +8,11 @@ import android.content.ContentValues
 import android.content.Entity
 import at.bitfire.synctools.icalendar.propertyListOf
 import at.techbee.jtx.JtxContract
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VToDo
 import net.fortuna.ical4j.model.property.Url
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -30,8 +30,10 @@ class UrlBuilderTest {
 
         builder.build(from = task, main = task, to = output)
 
-        assertTrue(output.entityValues.containsKey(JtxContract.JtxICalObject.URL))
-        assertNull(output.entityValues.get(JtxContract.JtxICalObject.URL))
+        assertSoftly(output.entityValues) {
+            containsKey(JtxContract.JtxICalObject.URL) shouldBe true
+            get(JtxContract.JtxICalObject.URL).shouldBeNull()
+        }
     }
 
     @Test
@@ -42,7 +44,7 @@ class UrlBuilderTest {
 
         builder.build(from = task, main = main, to = output)
 
-        assertEquals("https://example.com", output.entityValues.get(JtxContract.JtxICalObject.URL))
+        output.entityValues.get(JtxContract.JtxICalObject.URL) shouldBe "https://example.com"
     }
 
     @Test
@@ -53,6 +55,6 @@ class UrlBuilderTest {
 
         builder.build(from = task, main = main, to = output)
 
-        assertEquals("invalid-url", output.entityValues.get(JtxContract.JtxICalObject.URL))
+        output.entityValues.get(JtxContract.JtxICalObject.URL) shouldBe "invalid-url"
     }
 }

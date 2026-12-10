@@ -8,6 +8,13 @@ import at.bitfire.DefaultTimezoneRule
 import at.bitfire.dateTimeValue
 import at.bitfire.synctools.icalendar.DatePropertyTzMapper.normalizedDate
 import at.bitfire.synctools.icalendar.DatePropertyTzMapper.normalizedDates
+import io.kotest.inspectors.forAll
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.string.shouldStartWith
+import io.kotest.matchers.types.shouldBeInstanceOf
+import io.kotest.matchers.types.shouldBeSameInstanceAs
 import net.fortuna.ical4j.data.CalendarBuilder
 import net.fortuna.ical4j.model.Component
 import net.fortuna.ical4j.model.Parameter
@@ -17,10 +24,6 @@ import net.fortuna.ical4j.model.component.VEvent
 import net.fortuna.ical4j.model.parameter.TzId
 import net.fortuna.ical4j.model.property.DtStart
 import net.fortuna.ical4j.model.property.ExDate
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertSame
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import java.io.StringReader
@@ -51,16 +54,16 @@ class DatePropertyTzMapperTest {
 
         // ical4j returns ZonedDatetime with timezone from ical4j database
         val ical4jDate = dtStart.date as ZonedDateTime
-        assertTrue(ical4jDate.zone.id.startsWith("ical4j~"))
+        ical4jDate.zone.id shouldStartWith "ical4j~"
 
         // normalizedDate returns ZonedDatetime (at same timestamp) with system time zone
         val normalizedDate = dtStart.normalizedDate() as ZonedDateTime
-        assertEquals(ZonedDateTime.of(
+        normalizedDate shouldBe ZonedDateTime.of(
             LocalDate.of(2026, 3, 11),
             LocalTime.of(22, 47, 34),
             ZoneId.of("Europe/Vienna")
-        ), normalizedDate)
-        assertEquals(ical4jDate.toInstant(), normalizedDate.toInstant())
+        )
+        normalizedDate.toInstant() shouldBe ical4jDate.toInstant()
     }
 
     @Test
@@ -88,16 +91,16 @@ class DatePropertyTzMapperTest {
         // ical4j returns ZonedDateTime with the system timezone; the custom VTIMEZONE is ignored
         // because "Europe/Berlin" is a system-known TZID (SystemAwareTimeZoneRegistry skips registration)
         val ical4jDate = dtStart.date as ZonedDateTime
-        assertEquals("Europe/Berlin", ical4jDate.zone.id)
+        ical4jDate.zone.id shouldBe "Europe/Berlin"
 
         // normalizedDate returns the same ZonedDateTime (already uses system timezone)
         val normalizedDate = dtStart.normalizedDate() as ZonedDateTime
-        assertEquals(ZonedDateTime.of(
+        normalizedDate shouldBe ZonedDateTime.of(
             LocalDate.of(2025, 8, 28),
             LocalTime.of(13, 0, 0),
             ZoneId.of("Europe/Berlin")
-        ), normalizedDate)
-        assertEquals(ical4jDate.toInstant(), normalizedDate.toInstant())
+        )
+        normalizedDate.toInstant() shouldBe ical4jDate.toInstant()
     }
 
     @Test
@@ -124,23 +127,20 @@ class DatePropertyTzMapperTest {
 
         // ical4j returns ZonedDatetime with custom timezone from VTIMEZONE
         val ical4jDate = dtStart.date as ZonedDateTime
-        assertTrue(ical4jDate.zone.id.startsWith("ical4j-local-"))
+        ical4jDate.zone.id shouldStartWith "ical4j-local-"
 
         val timestamp = Instant.ofEpochMilli(
             /* 20250828T130000Z */ 1756386000000
                     /* offset -0300 */ + 3*3600000
         )
-        assertEquals(timestamp, ical4jDate.toInstant())
+        ical4jDate.toInstant() shouldBe timestamp
 
         // normalizedDate returns ZonedDatetime (at same timestamp) with system time zone
         val normalizedDate = dtStart.normalizedDate() as ZonedDateTime
-        assertEquals(ZonedDateTime.ofInstant(timestamp, tzRule.defaultZoneId), normalizedDate)
+        normalizedDate shouldBe ZonedDateTime.ofInstant(timestamp, tzRule.defaultZoneId)
 
         // We could NOT just generate the DTSTART from the time string and the system time zone
-        assertNotEquals(
-            timestamp,
-            ZonedDateTime.of(2025, 8, 28, 13, 0, 0, 0, tzRule.defaultZoneId).toInstant()
-        )
+        ZonedDateTime.of(2025, 8, 28, 13, 0, 0, 0, tzRule.defaultZoneId).toInstant() shouldNotBe timestamp
     }
 
     @Test
@@ -171,15 +171,12 @@ class DatePropertyTzMapperTest {
         val exDate = event.getRequiredProperty<ExDate<Temporal>>(Property.EXDATE)
 
         // ical4j returns ZonedDatetime with custom timezone from VTIMEZONE
-        assertTrue(exDate.dates.all { date -> (date as ZonedDateTime).zone.id.startsWith("ical4j-local-") })
+        exDate.dates.forAll { date -> (date as ZonedDateTime).zone.id shouldStartWith "ical4j-local-" }
 
         // normalizedDate returns ZonedDatetime (at same timestamp) with system time zone
-        assertEquals(
-            listOf(
-                dateTimeValue("20250829T180000", tzRule.defaultZoneId),
-                dateTimeValue("20250830T180000", tzRule.defaultZoneId)
-            ),
-            exDate.normalizedDates()
+        exDate.normalizedDates() shouldBe listOf(
+            dateTimeValue("20250829T180000", tzRule.defaultZoneId),
+            dateTimeValue("20250830T180000", tzRule.defaultZoneId)
         )
     }
 
@@ -199,9 +196,9 @@ class DatePropertyTzMapperTest {
         val dtStart = vEvent.requireDtStart<Temporal>()
 
         // ical4j returns a floating LocalDateTime (TZID ignored)
-        assertEquals(LocalDateTime.of(2025, 8, 28, 13, 0, 0), dtStart.date)
+        dtStart.date shouldBe LocalDateTime.of(2025, 8, 28, 13, 0, 0)
         // normalizedDate returns the same LocalDateTime as-is (else branch)
-        assertEquals(LocalDateTime.of(2025, 8, 28, 13, 0, 0), dtStart.normalizedDate())
+        dtStart.normalizedDate() shouldBe LocalDateTime.of(2025, 8, 28, 13, 0, 0)
     }
 
     @Test
@@ -212,8 +209,8 @@ class DatePropertyTzMapperTest {
         val originalDate = dtStart.date
         val normalizedDate = dtStart.normalizedDate()
 
-        assertSame(originalDate, normalizedDate)
-        assertTrue(normalizedDate is Instant)
+        normalizedDate shouldBeSameInstanceAs originalDate
+        normalizedDate.shouldBeInstanceOf<Instant>()
     }
 
     @Test
@@ -224,8 +221,8 @@ class DatePropertyTzMapperTest {
         val originalDate = dtStart.date
         val normalizedDate = dtStart.normalizedDate()
 
-        assertSame(originalDate, normalizedDate)
-        assertTrue(normalizedDate is LocalDate)
+        normalizedDate shouldBeSameInstanceAs originalDate
+        normalizedDate.shouldBeInstanceOf<LocalDate>()
     }
 
     @Test
@@ -237,50 +234,50 @@ class DatePropertyTzMapperTest {
         val normalizedDate = dtStart.normalizedDate()   // Instant
 
         // Should be the same timestamp
-        assertEquals((originalDate as OffsetDateTime).toInstant(), normalizedDate)
+        normalizedDate shouldBe (originalDate as OffsetDateTime).toInstant()
     }
 
 
     @Test
     fun `systemTzId with exact match`() {
         val result = DatePropertyTzMapper.systemTzId("Europe/Vienna")
-        assertEquals("Europe/Vienna", result)
+        result shouldBe "Europe/Vienna"
     }
 
     @Test
     fun `systemTzId with case insensitive match`() {
         val result = DatePropertyTzMapper.systemTzId("europe/vienna")
-        assertEquals("Europe/Vienna", result)
+        result shouldBe "Europe/Vienna"
     }
 
     @Test
     fun `systemTzId with partial match (iCalendar TZID contains system TZID)`() {
         val result = DatePropertyTzMapper.systemTzId("/freeassociation.sourceforge.net/Tzfile/Europe/Vienna")
-        assertEquals("Europe/Vienna", result)
+        result shouldBe "Europe/Vienna"
     }
 
     @Test
     fun `systemTzId with partial match (system TZID contains iCalendar TZID)`() {
         val result = DatePropertyTzMapper.systemTzId("Vienna")
-        assertEquals("Europe/Vienna", result)
+        result shouldBe "Europe/Vienna"
     }
 
     @Test
     fun `systemTzId with no match (system TZID contains iCalendar TZID, but in lowercase)`() {
         val result = DatePropertyTzMapper.systemTzId("Westeuropäische Sommerzeit")
-        assertEquals(null, result)
+        result.shouldBeNull()
     }
 
     @Test
     fun `systemTzId with null input`() {
         val result = DatePropertyTzMapper.systemTzId(null)
-        assertEquals(null, result)
+        result.shouldBeNull()
     }
 
     @Test
     fun `systemTzId with unknown timezone`() {
         val result = DatePropertyTzMapper.systemTzId("Unknown/Timezone")
-        assertEquals(null, result)
+        result.shouldBeNull()
     }
 
 

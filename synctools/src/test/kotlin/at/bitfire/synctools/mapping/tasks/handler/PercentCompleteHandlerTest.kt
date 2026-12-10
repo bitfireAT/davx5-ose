@@ -7,11 +7,11 @@ package at.bitfire.synctools.mapping.tasks.handler
 import android.content.ContentValues
 import android.content.Entity
 import androidx.core.content.contentValuesOf
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VToDo
 import net.fortuna.ical4j.model.property.PercentComplete
 import org.dmfs.tasks.contract.TaskContract.Tasks
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -29,7 +29,7 @@ class PercentCompleteHandlerTest {
 
         handler.process(from = input, main = input, to = task)
 
-        assertNull(task.percentComplete)
+        task.percentComplete.shouldBeNull()
     }
 
     @Test
@@ -39,7 +39,7 @@ class PercentCompleteHandlerTest {
 
         handler.process(from = input, main = input, to = task)
 
-        assertEquals(PercentComplete(0), task.percentComplete)
+        task.percentComplete shouldBe PercentComplete(0)
     }
 
     @Test
@@ -49,6 +49,6 @@ class PercentCompleteHandlerTest {
 
         handler.process(from = input, main = input, to = task)
 
-        assertEquals(PercentComplete(100), task.percentComplete)
+        task.percentComplete shouldBe PercentComplete(100)
     }
 }

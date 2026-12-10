@@ -9,9 +9,8 @@ import android.provider.ContactsContract.CommonDataKinds.Relation
 import at.bitfire.synctools.mapping.contacts.Contact
 import at.bitfire.synctools.vcard.property.CustomType
 import ezvcard.parameter.RelatedType
-import org.junit.Assert.assertArrayEquals
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.shouldBe
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -20,184 +19,184 @@ import org.robolectric.RobolectricTestRunner
 class RelationHandlerTest {
 
     @Test
-    fun testName_Empty() {
+    fun `handle() with empty NAME adds no relation`() {
         val contact = Contact()
         RelationHandler.handle(ContentValues().apply {
             putNull(Relation.NAME)
         }, contact)
-        assertTrue(contact.relations.isEmpty())
+        contact.relations.shouldBeEmpty()
     }
 
     @Test
-    fun testName_Text() {
+    fun `handle() with NAME sets text`() {
         val contact = Contact()
         RelationHandler.handle(ContentValues().apply {
             put(Relation.NAME, "A Friend")
             put(Relation.TYPE, Relation.TYPE_FRIEND)
         }, contact)
-        assertEquals("A Friend", contact.relations[0].text)
+        contact.relations[0].text shouldBe "A Friend"
     }
 
 
     @Test
-    fun testType_Assistant() {
+    fun `handle() with TYPE_ASSISTANT sets ASSISTANT and CO_WORKER types`() {
         val contact = Contact()
         RelationHandler.handle(ContentValues().apply {
             put(Relation.NAME, "Somebody")
             put(Relation.TYPE, Relation.TYPE_ASSISTANT)
         }, contact)
-        assertArrayEquals(arrayOf(CustomType.Related.ASSISTANT, RelatedType.CO_WORKER), contact.relations[0].types.toTypedArray())
+        contact.relations[0].types.toTypedArray() shouldBe arrayOf(CustomType.Related.ASSISTANT, RelatedType.CO_WORKER)
     }
 
     @Test
-    fun testType_Brother() {
+    fun `handle() with TYPE_BROTHER sets BROTHER and SIBLING types`() {
         val contact = Contact()
         RelationHandler.handle(ContentValues().apply {
             put(Relation.NAME, "Somebody")
             put(Relation.TYPE, Relation.TYPE_BROTHER)
         }, contact)
-        assertArrayEquals(arrayOf(CustomType.Related.BROTHER, RelatedType.SIBLING), contact.relations[0].types.toTypedArray())
+        contact.relations[0].types.toTypedArray() shouldBe arrayOf(CustomType.Related.BROTHER, RelatedType.SIBLING)
     }
 
     @Test
-    fun testType_Child() {
+    fun `handle() with TYPE_CHILD sets CHILD type`() {
         val contact = Contact()
         RelationHandler.handle(ContentValues().apply {
             put(Relation.NAME, "Somebody")
             put(Relation.TYPE, Relation.TYPE_CHILD)
         }, contact)
-        assertArrayEquals(arrayOf(RelatedType.CHILD), contact.relations[0].types.toTypedArray())
+        contact.relations[0].types.toTypedArray() shouldBe arrayOf(RelatedType.CHILD)
     }
 
     @Test
-    fun testType_CustomNoLabel() {
+    fun `handle() with TYPE_CUSTOM without label sets no type`() {
         val contact = Contact()
         RelationHandler.handle(ContentValues().apply {
             put(Relation.NAME, "Somebody")
             put(Relation.TYPE, Relation.TYPE_CUSTOM)
         }, contact)
-        assertTrue(contact.relations[0].types.isEmpty())
+        contact.relations[0].types.shouldBeEmpty()
     }
 
     @Test
-    fun testType_CustomWithLabel() {
+    fun `handle() with TYPE_CUSTOM with label sets label as type`() {
         val contact = Contact()
         RelationHandler.handle(ContentValues().apply {
             put(Relation.NAME, "Somebody")
             put(Relation.TYPE, Relation.TYPE_CUSTOM)
             put(Relation.LABEL, "Consultant")
         }, contact)
-        assertArrayEquals(arrayOf(RelatedType.get("consultant")), contact.relations[0].types.toTypedArray())
+        contact.relations[0].types.toTypedArray() shouldBe arrayOf(RelatedType.get("consultant"))
     }
 
     @Test
-    fun testType_DomesticPartner() {
+    fun `handle() with TYPE_DOMESTIC_PARTNER sets DOMESTIC_PARTNER and SPOUSE types`() {
         val contact = Contact()
         RelationHandler.handle(ContentValues().apply {
             put(Relation.NAME, "Somebody")
             put(Relation.TYPE, Relation.TYPE_DOMESTIC_PARTNER)
         }, contact)
-        assertArrayEquals(arrayOf(CustomType.Related.DOMESTIC_PARTNER, RelatedType.SPOUSE), contact.relations[0].types.toTypedArray())
+        contact.relations[0].types.toTypedArray() shouldBe arrayOf(CustomType.Related.DOMESTIC_PARTNER, RelatedType.SPOUSE)
     }
 
     @Test
-    fun testType_Father() {
+    fun `handle() with TYPE_FATHER sets FATHER and PARENT types`() {
         val contact = Contact()
         RelationHandler.handle(ContentValues().apply {
             put(Relation.NAME, "Somebody")
             put(Relation.TYPE, Relation.TYPE_FATHER)
         }, contact)
-        assertArrayEquals(arrayOf(CustomType.Related.FATHER, RelatedType.PARENT), contact.relations[0].types.toTypedArray())
+        contact.relations[0].types.toTypedArray() shouldBe arrayOf(CustomType.Related.FATHER, RelatedType.PARENT)
     }
 
     @Test
-    fun testType_Friend() {
+    fun `handle() with TYPE_FRIEND sets FRIEND type`() {
         val contact = Contact()
         RelationHandler.handle(ContentValues().apply {
             put(Relation.NAME, "Somebody")
             put(Relation.TYPE, Relation.TYPE_FRIEND)
         }, contact)
-        assertArrayEquals(arrayOf(RelatedType.FRIEND), contact.relations[0].types.toTypedArray())
+        contact.relations[0].types.toTypedArray() shouldBe arrayOf(RelatedType.FRIEND)
     }
 
     @Test
-    fun testType_Manager() {
+    fun `handle() with TYPE_MANAGER sets MANAGER and CO_WORKER types`() {
         val contact = Contact()
         RelationHandler.handle(ContentValues().apply {
             put(Relation.NAME, "Somebody")
             put(Relation.TYPE, Relation.TYPE_MANAGER)
         }, contact)
-        assertArrayEquals(arrayOf(CustomType.Related.MANAGER, RelatedType.CO_WORKER), contact.relations[0].types.toTypedArray())
+        contact.relations[0].types.toTypedArray() shouldBe arrayOf(CustomType.Related.MANAGER, RelatedType.CO_WORKER)
     }
 
     @Test
-    fun testType_Mother() {
+    fun `handle() with TYPE_MOTHER sets MOTHER and PARENT types`() {
         val contact = Contact()
         RelationHandler.handle(ContentValues().apply {
             put(Relation.NAME, "Somebody")
             put(Relation.TYPE, Relation.TYPE_MOTHER)
         }, contact)
-        assertArrayEquals(arrayOf(CustomType.Related.MOTHER, RelatedType.PARENT), contact.relations[0].types.toTypedArray())
+        contact.relations[0].types.toTypedArray() shouldBe arrayOf(CustomType.Related.MOTHER, RelatedType.PARENT)
     }
 
     @Test
-    fun testType_Parent() {
+    fun `handle() with TYPE_PARENT sets PARENT type`() {
         val contact = Contact()
         RelationHandler.handle(ContentValues().apply {
             put(Relation.NAME, "Somebody")
             put(Relation.TYPE, Relation.TYPE_PARENT)
         }, contact)
-        assertArrayEquals(arrayOf(RelatedType.PARENT), contact.relations[0].types.toTypedArray())
+        contact.relations[0].types.toTypedArray() shouldBe arrayOf(RelatedType.PARENT)
     }
 
     @Test
-    fun testType_Partner() {
+    fun `handle() with TYPE_PARTNER sets PARTNER type`() {
         val contact = Contact()
         RelationHandler.handle(ContentValues().apply {
             put(Relation.NAME, "Somebody")
             put(Relation.TYPE, Relation.TYPE_PARTNER)
         }, contact)
-        assertArrayEquals(arrayOf(CustomType.Related.PARTNER), contact.relations[0].types.toTypedArray())
+        contact.relations[0].types.toTypedArray() shouldBe arrayOf(CustomType.Related.PARTNER)
     }
 
     @Test
-    fun testType_ReferredBy() {
+    fun `handle() with TYPE_REFERRED_BY sets REFERRED_BY type`() {
         val contact = Contact()
         RelationHandler.handle(ContentValues().apply {
             put(Relation.NAME, "Somebody")
             put(Relation.TYPE, Relation.TYPE_REFERRED_BY)
         }, contact)
-        assertArrayEquals(arrayOf(CustomType.Related.REFERRED_BY), contact.relations[0].types.toTypedArray())
+        contact.relations[0].types.toTypedArray() shouldBe arrayOf(CustomType.Related.REFERRED_BY)
     }
 
     @Test
-    fun testType_Relative() {
+    fun `handle() with TYPE_RELATIVE sets KIN type`() {
         val contact = Contact()
         RelationHandler.handle(ContentValues().apply {
             put(Relation.NAME, "Somebody")
             put(Relation.TYPE, Relation.TYPE_RELATIVE)
         }, contact)
-        assertArrayEquals(arrayOf(RelatedType.KIN), contact.relations[0].types.toTypedArray())
+        contact.relations[0].types.toTypedArray() shouldBe arrayOf(RelatedType.KIN)
     }
 
     @Test
-    fun testType_Sister() {
+    fun `handle() with TYPE_SISTER sets SISTER and SIBLING types`() {
         val contact = Contact()
         RelationHandler.handle(ContentValues().apply {
             put(Relation.NAME, "Somebody")
             put(Relation.TYPE, Relation.TYPE_SISTER)
         }, contact)
-        assertArrayEquals(arrayOf(CustomType.Related.SISTER, RelatedType.SIBLING), contact.relations[0].types.toTypedArray())
+        contact.relations[0].types.toTypedArray() shouldBe arrayOf(CustomType.Related.SISTER, RelatedType.SIBLING)
     }
 
     @Test
-    fun testType_Spouse() {
+    fun `handle() with TYPE_SPOUSE sets SPOUSE type`() {
         val contact = Contact()
         RelationHandler.handle(ContentValues().apply {
             put(Relation.NAME, "Somebody")
             put(Relation.TYPE, Relation.TYPE_SPOUSE)
         }, contact)
-        assertArrayEquals(arrayOf(RelatedType.SPOUSE), contact.relations[0].types.toTypedArray())
+        contact.relations[0].types.toTypedArray() shouldBe arrayOf(RelatedType.SPOUSE)
     }
 
 }

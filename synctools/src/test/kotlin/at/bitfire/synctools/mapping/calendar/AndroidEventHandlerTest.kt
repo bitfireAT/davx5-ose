@@ -14,6 +14,11 @@ import at.bitfire.synctools.icalendar.dtStart
 import at.bitfire.synctools.icalendar.recurrenceId
 import at.bitfire.synctools.storage.calendar.EventAndExceptions
 import at.bitfire.synctools.storage.calendar.EventsContract
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.Parameter
 import net.fortuna.ical4j.model.Property
 import net.fortuna.ical4j.model.TimeZoneRegistryFactory
@@ -23,11 +28,6 @@ import net.fortuna.ical4j.model.property.ExDate
 import net.fortuna.ical4j.model.property.ProdId
 import net.fortuna.ical4j.model.property.RRule
 import net.fortuna.ical4j.model.property.RecurrenceId
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -74,14 +74,16 @@ class AndroidEventHandlerTest {
                 )
             )
         ).associatedEvents
-        val main = result.main!!
-        assertEquals("Recurring non-all-day event with exception", main.summary?.value)
-        assertEquals(DtStart(dateTimeValue("20200706T193000", tzVienna)), main.dtStart<ZonedDateTime>())
-        assertEquals("FREQ=DAILY;COUNT=10", main.getProperty<RRule<Temporal>>(Property.RRULE).getOrNull()?.value)
-        val exception = result.exceptions.first()
-        assertEquals(RecurrenceId(dateTimeValue("20200707T193000", tzVienna)), exception.recurrenceId)
-        assertEquals(DtStart(dateTimeValue("20200706T203000", tzShanghai)), exception.dtStart<ZonedDateTime>())
-        assertEquals("Event moved to one hour later", exception.summary?.value)
+        assertSoftly(result.main.shouldNotBeNull()) {
+            summary?.value shouldBe "Recurring non-all-day event with exception"
+            dtStart<ZonedDateTime>() shouldBe DtStart(dateTimeValue("20200706T193000", tzVienna))
+            getProperty<RRule<Temporal>>(Property.RRULE).getOrNull()?.value shouldBe "FREQ=DAILY;COUNT=10"
+        }
+        assertSoftly(result.exceptions.first()) {
+            recurrenceId shouldBe RecurrenceId(dateTimeValue("20200707T193000", tzVienna))
+            dtStart<ZonedDateTime>() shouldBe DtStart(dateTimeValue("20200706T203000", tzShanghai))
+            summary?.value shouldBe "Event moved to one hour later"
+        }
     }
 
     @Test
@@ -107,11 +109,12 @@ class AndroidEventHandlerTest {
                 )
             )
         ).associatedEvents
-        val main = result.main!!
-        assertEquals("Factically non-recurring non-all-day event with exception", main.summary?.value)
-        assertEquals(DtStart(dateTimeValue("20200706T193000", tzVienna)), main.dtStart<ZonedDateTime>())
-        assertTrue(main.getProperties<RRule<*>>(Property.RRULE).isEmpty())
-        assertTrue(result.exceptions.isEmpty())
+        assertSoftly(result.main.shouldNotBeNull()) {
+            summary?.value shouldBe "Factically non-recurring non-all-day event with exception"
+            dtStart<ZonedDateTime>() shouldBe DtStart(dateTimeValue("20200706T193000", tzVienna))
+            getProperties<RRule<*>>(Property.RRULE).shouldBeEmpty()
+        }
+        result.exceptions.shouldBeEmpty()
     }
 
     @Test
@@ -137,15 +140,13 @@ class AndroidEventHandlerTest {
                 )
             )
         ).associatedEvents
-        val main = result.main!!
-        assertEquals("Recurring all-day event with cancelled exception", main.summary?.value)
-        assertEquals(DtStart(dateTimeValue("20200706T193000", tzVienna)), main.dtStart<ZonedDateTime>())
-        assertEquals("FREQ=DAILY;COUNT=10", main.getProperty<RRule<*>>(Property.RRULE).getOrNull()?.value)
-        assertEquals(
-            dateTimeValue("20200707T193000", tzVienna),
-            main.getProperty<ExDate<*>>(Property.EXDATE)?.getOrNull()?.dates?.first()
-        )
-        assertTrue(result.exceptions.isEmpty())
+        assertSoftly(result.main.shouldNotBeNull()) {
+            summary?.value shouldBe "Recurring all-day event with cancelled exception"
+            dtStart<ZonedDateTime>() shouldBe DtStart(dateTimeValue("20200706T193000", tzVienna))
+            getProperty<RRule<*>>(Property.RRULE).getOrNull()?.value shouldBe "FREQ=DAILY;COUNT=10"
+            getProperty<ExDate<*>>(Property.EXDATE)?.getOrNull()?.dates?.first() shouldBe dateTimeValue("20200707T193000", tzVienna)
+        }
+        result.exceptions.shouldBeEmpty()
     }
 
     @Test
@@ -171,18 +172,15 @@ class AndroidEventHandlerTest {
                 )
             )
         ).associatedEvents
-        val main = result.main!!
-        assertEquals("Recurring all-day event with cancelled all-day exception", main.summary?.value)
-        assertEquals("FREQ=DAILY;COUNT=10", main.getProperty<RRule<*>>(Property.RRULE).get().value)
+        val main = result.main.shouldNotBeNull()
+        main.summary?.value shouldBe "Recurring all-day event with cancelled all-day exception"
+        main.getProperty<RRule<*>>(Property.RRULE).get().value shouldBe "FREQ=DAILY;COUNT=10"
 
         // Check that EXDATE has VALUE=DATE
         val exDate = main.getProperty<ExDate<*>>(Property.EXDATE).get()
-        assertEquals(Value.DATE, exDate.getParameter<Value>(Parameter.VALUE).get())
-        assertEquals(
-            dateValue("20200707"),
-            main.getProperty<ExDate<*>>(Property.EXDATE)?.getOrNull()?.dates?.first()
-        )
-        assertTrue(result.exceptions.isEmpty())
+        exDate.getParameter<Value>(Parameter.VALUE).get() shouldBe Value.DATE
+        main.getProperty<ExDate<*>>(Property.EXDATE)?.getOrNull()?.dates?.first() shouldBe dateValue("20200707")
+        result.exceptions.shouldBeEmpty()
     }
 
     @Test
@@ -208,15 +206,13 @@ class AndroidEventHandlerTest {
                 )
             )
         ).associatedEvents
-        val main = result.main!!
-        assertEquals("Recurring all-day event with cancelled exception", main.summary?.value)
-        assertEquals(DtStart(dateTimeValue("20200706T173000Z")), main.dtStart<Instant>())
-        assertEquals("FREQ=DAILY;COUNT=10", main.getProperty<RRule<*>>(Property.RRULE).getOrNull()?.value)
-        assertEquals(
-            ExDate<Temporal>("20200707T173000Z"),
-            main.getRequiredProperty<ExDate<*>>(Property.EXDATE)
-        )
-        assertTrue(result.exceptions.isEmpty())
+        assertSoftly(result.main.shouldNotBeNull()) {
+            summary?.value shouldBe "Recurring all-day event with cancelled exception"
+            dtStart<Instant>() shouldBe DtStart(dateTimeValue("20200706T173000Z"))
+            getProperty<RRule<*>>(Property.RRULE).getOrNull()?.value shouldBe "FREQ=DAILY;COUNT=10"
+            getRequiredProperty<ExDate<*>>(Property.EXDATE) shouldBe ExDate<Temporal>("20200707T173000Z")
+        }
+        result.exceptions.shouldBeEmpty()
     }
 
     @Test
@@ -241,12 +237,13 @@ class AndroidEventHandlerTest {
                 )
             )
         ).associatedEvents
-        val main = result.main!!
-        assertEquals("Recurring all-day event with cancelled exception and no RECURRENCE-ID", main.summary?.value)
-        assertEquals(DtStart(dateTimeValue("20200706T193000", tzVienna)), main.dtStart<ZonedDateTime>())
-        assertEquals("FREQ=DAILY;COUNT=10", main.getProperty<RRule<*>>(Property.RRULE).getOrNull()?.value)
-        assertNull(main.getProperty<ExDate<*>>(Property.EXDATE)?.getOrNull())
-        assertTrue(result.exceptions.isEmpty())
+        assertSoftly(result.main.shouldNotBeNull()) {
+            summary?.value shouldBe "Recurring all-day event with cancelled exception and no RECURRENCE-ID"
+            dtStart<ZonedDateTime>() shouldBe DtStart(dateTimeValue("20200706T193000", tzVienna))
+            getProperty<RRule<*>>(Property.RRULE).getOrNull()?.value shouldBe "FREQ=DAILY;COUNT=10"
+            getProperty<ExDate<*>>(Property.EXDATE).getOrNull().shouldBeNull()
+        }
+        result.exceptions.shouldBeEmpty()
     }
 
 
@@ -260,7 +257,7 @@ class AndroidEventHandlerTest {
                 exceptions = emptyList()
             )
         ).associatedEvents
-        assertNotNull(result.main?.dateTimeStamp?.date)
+        result.main?.dateTimeStamp?.date.shouldNotBeNull()
     }
 
 
@@ -274,7 +271,7 @@ class AndroidEventHandlerTest {
                 exceptions = emptyList()
             )
         ).associatedEvents
-        assertEquals(ProdId(javaClass.simpleName), result.prodId)
+        result.prodId shouldBe ProdId(javaClass.simpleName)
     }
 
     @Test
@@ -288,7 +285,7 @@ class AndroidEventHandlerTest {
                 exceptions = emptyList()
             )
         ).associatedEvents
-        assertEquals(ProdId(javaClass.simpleName), result.prodId)
+        result.prodId shouldBe ProdId(javaClass.simpleName)
     }
 
 
@@ -304,9 +301,11 @@ class AndroidEventHandlerTest {
                 exceptions = emptyList()
             )
         )
-        assertTrue(result.generatedUid)
-        assertNotNull(result.uid)
-        assertEquals(result.uid, result.associatedEvents.main?.uid?.getOrNull()?.value)
+        assertSoftly(result) {
+            generatedUid shouldBe true
+            uid.shouldNotBeNull()
+            associatedEvents.main?.uid?.getOrNull()?.value shouldBe uid
+        }
     }
 
     @Test
@@ -320,9 +319,11 @@ class AndroidEventHandlerTest {
                 exceptions = emptyList()
             )
         )
-        assertFalse(result.generatedUid)
-        assertEquals("sample-uid", result.uid)
-        assertEquals("sample-uid", result.associatedEvents.main?.uid?.getOrNull()?.value)
+        assertSoftly(result) {
+            generatedUid shouldBe false
+            uid shouldBe "sample-uid"
+            associatedEvents.main?.uid?.getOrNull()?.value shouldBe "sample-uid"
+        }
     }
 
     @Test
@@ -340,9 +341,11 @@ class AndroidEventHandlerTest {
                 exceptions = emptyList()
             )
         )
-        assertFalse(result.generatedUid)
-        assertEquals("sample-uid", result.uid)
-        assertEquals("sample-uid", result.associatedEvents.main?.uid?.getOrNull()?.value)
+        assertSoftly(result) {
+            generatedUid shouldBe false
+            uid shouldBe "sample-uid"
+            associatedEvents.main?.uid?.getOrNull()?.value shouldBe "sample-uid"
+        }
     }
 
     @Test
@@ -361,9 +364,11 @@ class AndroidEventHandlerTest {
                 exceptions = emptyList()
             )
         )
-        assertFalse(result.generatedUid)
-        assertEquals("sample-uid", result.uid)
-        assertEquals("sample-uid", result.associatedEvents.main?.uid?.getOrNull()?.value)
+        assertSoftly(result) {
+            generatedUid shouldBe false
+            uid shouldBe "sample-uid"
+            associatedEvents.main?.uid?.getOrNull()?.value shouldBe "sample-uid"
+        }
     }
 
 }

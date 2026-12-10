@@ -9,6 +9,11 @@ import android.content.Entity
 import android.net.Uri
 import androidx.core.content.contentValuesOf
 import at.techbee.jtx.JtxContract
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldBeSingle
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.Parameter
 import net.fortuna.ical4j.model.Property
 import net.fortuna.ical4j.model.component.VJournal
@@ -16,7 +21,6 @@ import net.fortuna.ical4j.model.component.VToDo
 import net.fortuna.ical4j.model.parameter.Language
 import net.fortuna.ical4j.model.parameter.XParameter
 import net.fortuna.ical4j.model.property.Resources
-import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -34,7 +38,7 @@ class ResourcesHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals(0, output.getProperties<Resources>(Property.RESOURCES).size)
+        output.getProperties<Resources>(Property.RESOURCES).shouldBeEmpty()
     }
 
     @Test
@@ -48,7 +52,7 @@ class ResourcesHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals(0, output.getProperties<Resources>(Property.RESOURCES).size)
+        output.getProperties<Resources>(Property.RESOURCES).shouldBeEmpty()
     }
 
     @Test
@@ -62,9 +66,7 @@ class ResourcesHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        val resources = output.getProperties<Resources>(Property.RESOURCES)
-        assertEquals(1, resources.size)
-        assertEquals(setOf("conference room"), resources.first().resources.texts)
+        output.getProperties<Resources>(Property.RESOURCES).shouldBeSingle().resources.texts shouldBe setOf("conference room")
     }
 
     @Test
@@ -83,9 +85,9 @@ class ResourcesHandlerTest {
         handler.process(from = input, main = input, to = output)
 
         val resources = output.getProperties<Resources>(Property.RESOURCES)
-        assertEquals(2, resources.size)
-        assertEquals(setOf("first"), resources[0].resources.texts)
-        assertEquals(setOf("second"), resources[1].resources.texts)
+        resources shouldHaveSize 2
+        resources[0].resources.texts shouldBe setOf("first")
+        resources[1].resources.texts shouldBe setOf("second")
     }
 
     @Test
@@ -102,10 +104,10 @@ class ResourcesHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        val resources = output.getProperties<Resources>(Property.RESOURCES)
-        assertEquals(1, resources.size)
-        assertEquals("Beamer", resources.first().resources.texts.first())
-        assertEquals("de", resources.first().getParameter<Language>(Parameter.LANGUAGE).getOrNull()?.value)
+        assertSoftly(output.getProperties<Resources>(Property.RESOURCES).shouldBeSingle()) {
+            resources.texts.first() shouldBe "Beamer"
+            getParameter<Language>(Parameter.LANGUAGE).getOrNull()?.value shouldBe "de"
+        }
     }
 
     @Test
@@ -122,13 +124,10 @@ class ResourcesHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        val resources = output.getProperties<Resources>(Property.RESOURCES)
-        assertEquals(1, resources.size)
-        assertEquals("annotated", resources.first().resources.texts.first())
-        assertEquals(
-            "custom-value",
-            resources.first().getParameter<XParameter>("X-CUSTOM").getOrNull()?.value
-        )
+        assertSoftly(output.getProperties<Resources>(Property.RESOURCES).shouldBeSingle()) {
+            resources.texts.first() shouldBe "annotated"
+            getParameter<XParameter>("X-CUSTOM").getOrNull()?.value shouldBe "custom-value"
+        }
     }
 
     @Test
@@ -142,6 +141,6 @@ class ResourcesHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals(0, output.getProperties<Resources>(Property.RESOURCES).size)
+        output.getProperties<Resources>(Property.RESOURCES).shouldBeEmpty()
     }
 }

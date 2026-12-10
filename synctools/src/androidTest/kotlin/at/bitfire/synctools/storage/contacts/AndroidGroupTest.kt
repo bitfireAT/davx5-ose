@@ -10,14 +10,16 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import at.bitfire.synctools.mapping.contacts.Contact
 import at.bitfire.synctools.storage.LocalStorageClient
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldBeSingle
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.AfterClass
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.BeforeClass
 import org.junit.ClassRule
@@ -39,7 +41,7 @@ class AndroidGroupTest {
             val context = InstrumentationRegistry.getInstrumentation().context
             val provider = context.contentResolver.acquireContentProviderClient(ContactsContract.AUTHORITY)!!
             client = LocalStorageClient(provider)
-            assertNotNull(client)
+            client.shouldNotBeNull()
 
             addressBook = TestAddressBook.create(client)
         }
@@ -64,7 +66,7 @@ class AndroidGroupTest {
 
     private fun removeGroups() = runBlocking {
         addressBook.client.delete(addressBook.groupsSyncUri(), null, null)
-        assertEquals(0, addressBook.countGroups(null, null))
+        addressBook.countGroups(null, null) shouldBe 0
     }
 
 
@@ -75,21 +77,22 @@ class AndroidGroupTest {
         contact.note = "(test group)"
 
         // ensure we start without this group
-        assertEquals(0, addressBook.countGroups("${ContactsContract.Groups.TITLE}=?", arrayOf(contact.displayName!!)))
+        addressBook.countGroups("${ContactsContract.Groups.TITLE}=?", arrayOf(contact.displayName!!)) shouldBe 0
 
         // create group
         val group = AndroidGroup(addressBook, contact, null, null)
         group.add()
         val groups =
             addressBook.queryGroups("${ContactsContract.Groups.TITLE}=?", arrayOf(contact.displayName!!)).toList()
-        assertEquals(1, groups.size)
-        val contact2 = groups.first().getContact()
-        assertEquals(contact.displayName, contact2.displayName)
-        assertEquals(contact.note, contact2.note)
+        val contact2 = groups.shouldBeSingle().getContact()
+        assertSoftly(contact2) {
+            displayName shouldBe contact.displayName
+            note shouldBe contact.note
+        }
 
         // delete group
         group.delete()
-        assertEquals(0, addressBook.countGroups("${ContactsContract.Groups.TITLE}=?", arrayOf(contact.displayName!!)))
+        addressBook.countGroups("${ContactsContract.Groups.TITLE}=?", arrayOf(contact.displayName!!)) shouldBe 0
     }
 
     @Test
@@ -101,16 +104,16 @@ class AndroidGroupTest {
         contact.note = "(test group)"
 
         // ensure we start without this group
-        assertEquals(0, addressBook.countGroups("${ContactsContract.Groups.TITLE}=?", arrayOf(contact.displayName!!)))
+        addressBook.countGroups("${ContactsContract.Groups.TITLE}=?", arrayOf(contact.displayName!!)) shouldBe 0
 
         // create group
         val group = AndroidGroup(addressBook, contact, null, null)
         group.add()
-        assertEquals(1, addressBook.countGroups("${ContactsContract.Groups.GROUP_IS_READ_ONLY}=?", arrayOf("1")))
+        addressBook.countGroups("${ContactsContract.Groups.GROUP_IS_READ_ONLY}=?", arrayOf("1")) shouldBe 1
 
         // delete group
         group.delete()
-        assertEquals(0, addressBook.countGroups("${ContactsContract.Groups.TITLE}=?", arrayOf(contact.displayName!!)))
+        addressBook.countGroups("${ContactsContract.Groups.TITLE}=?", arrayOf(contact.displayName!!)) shouldBe 0
     }
 
     @Test
@@ -122,16 +125,16 @@ class AndroidGroupTest {
         contact.note = "(test group)"
 
         // ensure we start without this group
-        assertEquals(0, addressBook.countGroups("${ContactsContract.Groups.TITLE}=?", arrayOf(contact.displayName!!)))
+        addressBook.countGroups("${ContactsContract.Groups.TITLE}=?", arrayOf(contact.displayName!!)) shouldBe 0
 
         // create group
         val group = AndroidGroup(addressBook, contact, null, null)
         group.add()
-        assertEquals(1, addressBook.countGroups("${ContactsContract.Groups.GROUP_IS_READ_ONLY}=?", arrayOf("0")))
+        addressBook.countGroups("${ContactsContract.Groups.GROUP_IS_READ_ONLY}=?", arrayOf("0")) shouldBe 1
 
         // delete group
         group.delete()
-        assertEquals(0, addressBook.countGroups("${ContactsContract.Groups.TITLE}=?", arrayOf(contact.displayName!!)))
+        addressBook.countGroups("${ContactsContract.Groups.TITLE}=?", arrayOf(contact.displayName!!)) shouldBe 0
     }
 
     @Test
@@ -139,7 +142,7 @@ class AndroidGroupTest {
         val group = AndroidGroup(addressBook, Contact().apply { displayName = "Test Group" })
         group.add()
 
-        assertTrue(group.getMembers().isEmpty())
+        group.getMembers().shouldBeEmpty()
     }
 
     @Test
@@ -155,8 +158,7 @@ class AndroidGroupTest {
         batch.commit()
 
         val members = group.getMembers()
-        assertEquals(1, members.size)
-        assertEquals(contact.id, members.first())
+        members.shouldBeSingle() shouldBe contact.id
     }
 
 }

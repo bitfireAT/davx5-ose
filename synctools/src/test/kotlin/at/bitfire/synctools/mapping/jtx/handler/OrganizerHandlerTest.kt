@@ -9,6 +9,10 @@ import android.content.Entity
 import android.net.Uri
 import androidx.core.content.contentValuesOf
 import at.techbee.jtx.JtxContract
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.Parameter
 import net.fortuna.ical4j.model.Property
 import net.fortuna.ical4j.model.component.CalendarComponent
@@ -20,8 +24,6 @@ import net.fortuna.ical4j.model.parameter.Language
 import net.fortuna.ical4j.model.parameter.SentBy
 import net.fortuna.ical4j.model.parameter.XParameter
 import net.fortuna.ical4j.model.property.Organizer
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -40,7 +42,7 @@ class OrganizerHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertNull(output.organizer)
+        output.organizer.shouldBeNull()
     }
 
     @Test
@@ -54,7 +56,7 @@ class OrganizerHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertNull(output.organizer)
+        output.organizer.shouldBeNull()
     }
 
     @Test
@@ -66,7 +68,7 @@ class OrganizerHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals(Organizer("mailto:organizer@domain.example"), output.organizer)
+        output.organizer shouldBe Organizer("mailto:organizer@domain.example")
     }
 
     @Test
@@ -78,7 +80,7 @@ class OrganizerHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertNull(output.organizer)
+        output.organizer.shouldBeNull()
     }
 
     @Test
@@ -93,7 +95,7 @@ class OrganizerHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertNull(output.organizer)
+        output.organizer.shouldBeNull()
     }
 
     @Test
@@ -108,8 +110,10 @@ class OrganizerHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertNull(output.organizer?.calAddress)
-        assertEquals("Jane Organizer", output.organizer?.cn?.value)
+        assertSoftly(output) {
+            organizer?.calAddress.shouldBeNull()
+            organizer?.cn?.value shouldBe "Jane Organizer"
+        }
     }
 
     @Test
@@ -121,7 +125,7 @@ class OrganizerHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals(URI("mailto:organizer@domain.example"), output.organizer?.calAddress)
+        output.organizer?.calAddress shouldBe URI("mailto:organizer@domain.example")
     }
 
     @Test
@@ -140,13 +144,14 @@ class OrganizerHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        val organizer = output.organizer
-        assertEquals(URI("mailto:organizer@domain.example"), organizer?.calAddress)
-        assertEquals("Jane Organizer", organizer?.cn?.value)
-        assertEquals("ldap://ldap.domain.example/something", organizer?.dir?.value)
-        assertEquals("en-US", organizer?.language?.value)
-        assertEquals("mailto:sent-by@domain.example", organizer?.sentBy?.value)
-        assertEquals("custom-value", organizer?.getParameter<XParameter>("X-CUSTOM")?.getOrNull()?.value)
+        assertSoftly(output.organizer.shouldNotBeNull()) {
+            calAddress shouldBe URI("mailto:organizer@domain.example")
+            cn?.value shouldBe "Jane Organizer"
+            dir?.value shouldBe "ldap://ldap.domain.example/something"
+            language?.value shouldBe "en-US"
+            sentBy?.value shouldBe "mailto:sent-by@domain.example"
+            getParameter<XParameter>("X-CUSTOM")?.getOrNull()?.value shouldBe "custom-value"
+        }
     }
 
     @Test
@@ -159,7 +164,7 @@ class OrganizerHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals(URI("mailto:one@domain.example"), output.organizer?.calAddress)
+        output.organizer?.calAddress shouldBe URI("mailto:one@domain.example")
     }
 }
 

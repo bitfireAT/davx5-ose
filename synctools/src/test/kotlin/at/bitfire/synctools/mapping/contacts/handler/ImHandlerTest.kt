@@ -8,9 +8,10 @@ import android.content.ContentValues
 import android.provider.ContactsContract.CommonDataKinds.Im
 import at.bitfire.synctools.mapping.contacts.Contact
 import ezvcard.parameter.ImppType
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -19,60 +20,60 @@ import org.robolectric.RobolectricTestRunner
 class ImHandlerTest {
 
     @Test
-    fun testHandle_Empty() {
+    fun `handle() without DATA adds no IMPP`() {
         val contact = Contact()
         ImHandler.handle(ContentValues().apply {
             put(Im.PROTOCOL, Im.PROTOCOL_CUSTOM)
             put(Im.CUSTOM_PROTOCOL, "new-messenger")
         }, contact)
-        assertTrue(contact.impps.isEmpty())
+        contact.impps.shouldBeEmpty()
     }
 
     @Test
-    fun testHandle_Value() {
+    fun `handle() with DATA sets handle`() {
         val contact = Contact()
         ImHandler.handle(ContentValues().apply {
             put(Im.PROTOCOL, Im.PROTOCOL_CUSTOM)
             put(Im.CUSTOM_PROTOCOL, "new-messenger")
             put(Im.DATA, "messenger-id")
         }, contact)
-        assertEquals("messenger-id", contact.impps[0].property.handle)
+        contact.impps[0].property.handle shouldBe "messenger-id"
     }
 
 
     @Test
-    fun testProtocol_Custom() {
+    fun `handle() with PROTOCOL_CUSTOM sets custom protocol`() {
         val contact = Contact()
         ImHandler.handle(ContentValues().apply {
             put(Im.PROTOCOL, Im.PROTOCOL_CUSTOM)
             put(Im.CUSTOM_PROTOCOL, "new-messenger")
             put(Im.DATA, "id")
         }, contact)
-        assertEquals("new-messenger", contact.impps[0].property.protocol)
+        contact.impps[0].property.protocol shouldBe "new-messenger"
     }
 
     @Test
-    fun testProtocol_Empty() {
+    fun `handle() with empty PROTOCOL adds no IMPP`() {
         val contact = Contact()
         ImHandler.handle(ContentValues().apply {
             putNull(Im.PROTOCOL)
         }, contact)
-        assertTrue(contact.impps.isEmpty())
+        contact.impps.shouldBeEmpty()
     }
 
     @Test
-    fun testProtocol_Legacy_Aim() {
+    fun `handle() with legacy PROTOCOL_AIM sets aim protocol`() {
         val contact = Contact()
         ImHandler.handle(ContentValues().apply {
             put(Im.PROTOCOL, Im.PROTOCOL_AIM)
             put(Im.DATA, "aim-id")
         }, contact)
-        assertEquals("aim", contact.impps[0].property.protocol)
+        contact.impps[0].property.protocol shouldBe "aim"
     }
 
 
     @Test
-    fun testTypeCustom_NoLabel() {
+    fun `handle() with TYPE_CUSTOM without label sets no type and no label`() {
         val contact = Contact()
         ImHandler.handle(ContentValues().apply {
             put(Im.PROTOCOL, Im.PROTOCOL_CUSTOM)
@@ -80,12 +81,14 @@ class ImHandlerTest {
             put(Im.DATA, "messenger-id")
             put(Im.TYPE, Im.TYPE_CUSTOM)
         }, contact)
-        assertTrue(contact.impps[0].property.types.isEmpty())
-        assertNull(contact.impps[0].label)
+        assertSoftly(contact.impps[0]) {
+            property.types.shouldBeEmpty()
+            label.shouldBeNull()
+        }
     }
 
     @Test
-    fun testTypeCustom_WithLabel() {
+    fun `handle() with TYPE_CUSTOM with label sets label`() {
         val contact = Contact()
         ImHandler.handle(ContentValues().apply {
             put(Im.PROTOCOL, Im.PROTOCOL_CUSTOM)
@@ -94,12 +97,14 @@ class ImHandlerTest {
             put(Im.TYPE, Im.TYPE_CUSTOM)
             put(Im.LABEL, "New Messenger")
         }, contact)
-        assertTrue(contact.impps[0].property.types.isEmpty())
-        assertEquals("New Messenger", contact.impps[0].label)
+        assertSoftly(contact.impps[0]) {
+            property.types.shouldBeEmpty()
+            label shouldBe "New Messenger"
+        }
     }
 
     @Test
-    fun testType_Home() {
+    fun `handle() with TYPE_HOME sets HOME type`() {
         val contact = Contact()
         ImHandler.handle(ContentValues().apply {
             put(Im.PROTOCOL, Im.PROTOCOL_CUSTOM)
@@ -107,11 +112,11 @@ class ImHandlerTest {
             put(Im.DATA, "messenger-id")
             put(Im.TYPE, Im.TYPE_HOME)
         }, contact)
-        assertEquals(ImppType.HOME, contact.impps[0].property.types[0])
+        contact.impps[0].property.types[0] shouldBe ImppType.HOME
     }
 
     @Test
-    fun testType_Other() {
+    fun `handle() with TYPE_OTHER sets no type`() {
         val contact = Contact()
         ImHandler.handle(ContentValues().apply {
             put(Im.PROTOCOL, Im.PROTOCOL_CUSTOM)
@@ -119,11 +124,11 @@ class ImHandlerTest {
             put(Im.DATA, "messenger-id")
             put(Im.TYPE, Im.TYPE_OTHER)
         }, contact)
-        assertTrue(contact.impps[0].property.types.isEmpty())
+        contact.impps[0].property.types.shouldBeEmpty()
     }
 
     @Test
-    fun testType_Work() {
+    fun `handle() with TYPE_WORK sets WORK type`() {
         val contact = Contact()
         ImHandler.handle(ContentValues().apply {
             put(Im.PROTOCOL, Im.PROTOCOL_CUSTOM)
@@ -131,17 +136,17 @@ class ImHandlerTest {
             put(Im.DATA, "messenger-id")
             put(Im.TYPE, Im.TYPE_WORK)
         }, contact)
-        assertEquals(ImppType.WORK, contact.impps[0].property.types[0])
+        contact.impps[0].property.types[0] shouldBe ImppType.WORK
     }
 
 
     // tests for helpers
 
     @Test
-    fun testProtocolToUriScheme() {
-        assertNull(ImHandler.protocolToUriScheme(null))
-        assertEquals("", ImHandler.protocolToUriScheme(""))
-        assertEquals("protocol", ImHandler.protocolToUriScheme("PrO/ätO\\cOl"))
+    fun `protocolToUriScheme() lowercases and strips invalid characters`() {
+        ImHandler.protocolToUriScheme(null).shouldBeNull()
+        ImHandler.protocolToUriScheme("") shouldBe ""
+        ImHandler.protocolToUriScheme("PrO/ätO\\cOl") shouldBe "protocol"
     }
 
 }

@@ -11,6 +11,10 @@ import at.bitfire.parameterListOf
 import at.bitfire.synctools.icalendar.propertyListOf
 import at.bitfire.synctools.test.shouldMatch
 import at.techbee.jtx.JtxContract
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldBeSingle
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VJournal
 import net.fortuna.ical4j.model.component.VToDo
 import net.fortuna.ical4j.model.parameter.Cn
@@ -19,8 +23,6 @@ import net.fortuna.ical4j.model.parameter.Language
 import net.fortuna.ical4j.model.parameter.SentBy
 import net.fortuna.ical4j.model.parameter.XParameter
 import net.fortuna.ical4j.model.property.Organizer
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -37,8 +39,8 @@ class OrganizerBuilderTest {
 
         builder.build(from = task, main = task, to = output)
 
-        assertTrue(output.entityValues.isEmpty)
-        assertTrue(output.subValues.isEmpty())
+        output.entityValues.isEmpty shouldBe true
+        output.subValues.shouldBeEmpty()
     }
 
     @Test
@@ -50,18 +52,18 @@ class OrganizerBuilderTest {
 
         builder.build(from = task, main = task, to = output)
 
-        assertTrue(output.entityValues.isEmpty)
-        assertEquals(1, output.subValues.size)
-        val subValue = output.subValues.first()
-        assertEquals(JtxContract.JtxOrganizer.CONTENT_URI, subValue.uri)
-        subValue.values shouldMatch contentValuesOf(
-            JtxContract.JtxOrganizer.CALADDRESS to "mailto:john@example.com",
-            JtxContract.JtxOrganizer.CN to null,
-            JtxContract.JtxOrganizer.DIR to null,
-            JtxContract.JtxOrganizer.SENTBY to null,
-            JtxContract.JtxOrganizer.LANGUAGE to null,
-            JtxContract.JtxOrganizer.OTHER to null
-        )
+        output.entityValues.isEmpty shouldBe true
+        assertSoftly(output.subValues.shouldBeSingle()) {
+            uri shouldBe JtxContract.JtxOrganizer.CONTENT_URI
+            values shouldMatch contentValuesOf(
+                JtxContract.JtxOrganizer.CALADDRESS to "mailto:john@example.com",
+                JtxContract.JtxOrganizer.CN to null,
+                JtxContract.JtxOrganizer.DIR to null,
+                JtxContract.JtxOrganizer.SENTBY to null,
+                JtxContract.JtxOrganizer.LANGUAGE to null,
+                JtxContract.JtxOrganizer.OTHER to null
+            )
+        }
     }
 
     @Test
@@ -73,9 +75,7 @@ class OrganizerBuilderTest {
 
         builder.build(from = task, main = task, to = output)
 
-        assertEquals(1, output.subValues.size)
-        val subValue = output.subValues.first()
-        subValue.values shouldMatch contentValuesOf(
+        output.subValues.shouldBeSingle().values shouldMatch contentValuesOf(
             JtxContract.JtxOrganizer.CALADDRESS to "mailto:john@example.com",
             JtxContract.JtxOrganizer.CN to "John Doe",
             JtxContract.JtxOrganizer.DIR to null,
@@ -102,9 +102,7 @@ class OrganizerBuilderTest {
 
         builder.build(from = task, main = task, to = output)
 
-        assertEquals(1, output.subValues.size)
-        val subValue = output.subValues.first()
-        subValue.values shouldMatch contentValuesOf(
+        output.subValues.shouldBeSingle().values shouldMatch contentValuesOf(
             JtxContract.JtxOrganizer.CALADDRESS to "mailto:john@example.com",
             JtxContract.JtxOrganizer.CN to "John Doe",
             JtxContract.JtxOrganizer.DIR to "ldap://example.com/o=ABC,c=US???(cn=John%20Doe)",
@@ -129,9 +127,7 @@ class OrganizerBuilderTest {
 
         builder.build(from = task, main = task, to = output)
 
-        assertEquals(1, output.subValues.size)
-        val subValue = output.subValues.first()
-        subValue.values shouldMatch contentValuesOf(
+        output.subValues.shouldBeSingle().values shouldMatch contentValuesOf(
             JtxContract.JtxOrganizer.CALADDRESS to "mailto:john@example.com",
             JtxContract.JtxOrganizer.CN to "John Doe",
             JtxContract.JtxOrganizer.DIR to null,
@@ -150,16 +146,16 @@ class OrganizerBuilderTest {
 
         builder.build(from = journal, main = journal, to = output)
 
-        assertEquals(1, output.subValues.size)
-        val subValue = output.subValues.first()
-        assertEquals(JtxContract.JtxOrganizer.CONTENT_URI, subValue.uri)
-        subValue.values shouldMatch contentValuesOf(
-            JtxContract.JtxOrganizer.CALADDRESS to "mailto:jane@example.com",
-            JtxContract.JtxOrganizer.CN to "Jane Smith",
-            JtxContract.JtxOrganizer.DIR to null,
-            JtxContract.JtxOrganizer.SENTBY to null,
-            JtxContract.JtxOrganizer.LANGUAGE to null,
-            JtxContract.JtxOrganizer.OTHER to null
-        )
+        assertSoftly(output.subValues.shouldBeSingle()) {
+            uri shouldBe JtxContract.JtxOrganizer.CONTENT_URI
+            values shouldMatch contentValuesOf(
+                JtxContract.JtxOrganizer.CALADDRESS to "mailto:jane@example.com",
+                JtxContract.JtxOrganizer.CN to "Jane Smith",
+                JtxContract.JtxOrganizer.DIR to null,
+                JtxContract.JtxOrganizer.SENTBY to null,
+                JtxContract.JtxOrganizer.LANGUAGE to null,
+                JtxContract.JtxOrganizer.OTHER to null
+            )
+        }
     }
 }

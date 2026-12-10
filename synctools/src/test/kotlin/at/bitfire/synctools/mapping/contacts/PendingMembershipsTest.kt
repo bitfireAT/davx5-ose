@@ -4,41 +4,47 @@
 
 package at.bitfire.synctools.mapping.contacts
 
-import org.junit.Assert.assertEquals
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.shouldBe
 import org.junit.Test
 
 class PendingMembershipsTest {
 
     @Test
-    fun testToString_empty() =
-        assertEquals("", PendingMemberships(emptySet()).toString())
-
-    @Test
-    fun testToString_single() =
-        assertEquals("uid1", PendingMemberships(setOf("uid1")).toString())
-
-    @Test
-    fun testToString_multiple() {
-        val result = PendingMemberships(setOf("uid1", "uid2")).toString()
-        assertEquals(setOf("uid1", "uid2"), result.split('\n').toSet())
+    fun `toString() with empty set returns empty string`() {
+        PendingMemberships(emptySet()).toString() shouldBe ""
     }
 
     @Test
-    fun testFromString_empty() =
-        assertEquals(emptySet<String>(), PendingMemberships.fromString("").uids)
+    fun `toString() with single UID returns UID`() {
+        PendingMemberships(setOf("uid1")).toString() shouldBe "uid1"
+    }
 
     @Test
-    fun testFromString_single() =
-        assertEquals(setOf("uid1"), PendingMemberships.fromString("uid1").uids)
+    fun `toString() with multiple UIDs returns one UID per line`() {
+        val result = PendingMemberships(setOf("uid1", "uid2")).toString()
+        result.split('\n').toSet() shouldBe setOf("uid1", "uid2")
+    }
 
     @Test
-    fun testFromString_multiple() =
-        assertEquals(setOf("uid1", "uid2"), PendingMemberships.fromString("uid1\nuid2").uids)
+    fun `fromString() with empty string returns no UIDs`() {
+        PendingMemberships.fromString("").uids.shouldBeEmpty()
+    }
 
     @Test
-    fun testRoundtrip() {
+    fun `fromString() with single UID returns UID`() {
+        PendingMemberships.fromString("uid1").uids shouldBe setOf("uid1")
+    }
+
+    @Test
+    fun `fromString() with multiple lines returns all UIDs`() {
+        PendingMemberships.fromString("uid1\nuid2").uids shouldBe setOf("uid1", "uid2")
+    }
+
+    @Test
+    fun `fromString() of toString() returns original UIDs`() {
         val original = setOf("alice@example.com", "bob@example.com", "carol@example.com")
-        assertEquals(original, PendingMemberships.fromString(PendingMemberships(original).toString()).uids)
+        PendingMemberships.fromString(PendingMemberships(original).toString()).uids shouldBe original
     }
 
 }

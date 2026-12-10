@@ -9,13 +9,14 @@ import android.content.Entity
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.mapping.tasks.VToDoUtil
 import at.bitfire.synctools.test.shouldMatch
+import io.kotest.assertions.withClue
+import io.kotest.matchers.nulls.shouldNotBeNull
 import net.fortuna.ical4j.model.DateList
 import net.fortuna.ical4j.model.property.DtStart
 import net.fortuna.ical4j.model.property.ExDate
 import net.fortuna.ical4j.model.property.RDate
 import net.fortuna.ical4j.model.property.RRule
 import org.dmfs.tasks.contract.TaskContract.Tasks
-import org.junit.Assert.assertNotNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -66,7 +67,7 @@ class RecurrenceFieldsBuilderTest {
         val result = Entity(ContentValues())
         builder.build(from = vtodo, main = vtodo, to = result)
         val rdate = result.entityValues.getAsString(Tasks.RDATE)
-        assertNotNull("RDATE should be set", rdate)
+        withClue("RDATE should be set") { rdate.shouldNotBeNull() }
     }
 
     @Test
@@ -79,7 +80,7 @@ class RecurrenceFieldsBuilderTest {
         val result = Entity(ContentValues())
         builder.build(from = vtodo, main = vtodo, to = result)
         val exdate = result.entityValues.getAsString(Tasks.EXDATE)
-        assertNotNull("EXDATE should be set", exdate)
+        withClue("EXDATE should be set") { exdate.shouldNotBeNull() }
     }
 
     @Test

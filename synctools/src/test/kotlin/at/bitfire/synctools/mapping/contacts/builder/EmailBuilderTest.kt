@@ -11,7 +11,9 @@ import at.bitfire.synctools.mapping.contacts.LabeledProperty
 import at.bitfire.synctools.vcard.property.CustomType
 import ezvcard.parameter.EmailType
 import ezvcard.property.Email
-import org.junit.Assert.assertEquals
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldBeSingle
+import io.kotest.matchers.shouldBe
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -20,104 +22,103 @@ import org.robolectric.RobolectricTestRunner
 class EmailBuilderTest {
 
     @Test
-    fun testEmpty() {
+    fun `build() without emails returns no rows`() {
         EmailBuilder(Uri.EMPTY, null, Contact(), false).build().also { result ->
-            assertEquals(0, result.size)
+            result.shouldBeEmpty()
         }
     }
 
 
     @Test
-    fun testAddress_Address() {
+    fun `build() with address sets ADDRESS`() {
         EmailBuilder(Uri.EMPTY, null, Contact().apply {
             emails += LabeledProperty(Email("test@example.com"))
         }, false).build().also { result ->
-            assertEquals(1, result.size)
-            assertEquals("test@example.com", result[0].values[CommonDataKinds.Email.ADDRESS])
+            result.shouldBeSingle().values[CommonDataKinds.Email.ADDRESS] shouldBe "test@example.com"
         }
     }
 
     @Test
-    fun testAddress_Blank() {
+    fun `build() with blank address returns no rows`() {
         EmailBuilder(Uri.EMPTY, null, Contact().apply {
             emails += LabeledProperty(Email(""))
         }, false).build().also { result ->
-            assertEquals(0, result.size)
+            result.shouldBeEmpty()
         }
     }
 
 
     @Test
-    fun testLabel() {
+    fun `build() with label sets LABEL`() {
         EmailBuilder(Uri.EMPTY, null, Contact().apply {
             emails += LabeledProperty(Email("test@example.com"), "Label")
         }, false).build().also { result ->
-            assertEquals("Label", result[0].values[CommonDataKinds.Email.LABEL])
+            result[0].values[CommonDataKinds.Email.LABEL] shouldBe "Label"
         }
     }
 
 
     @Test
-    fun testMimeType() {
+    fun `build() sets MIMETYPE`() {
         EmailBuilder(Uri.EMPTY, null, Contact().apply {
             emails += LabeledProperty(Email("test@example.com"))
         }, false).build().also { result ->
-            assertEquals(CommonDataKinds.Email.CONTENT_ITEM_TYPE, result[0].values[CommonDataKinds.Email.MIMETYPE])
+            result[0].values[CommonDataKinds.Email.MIMETYPE] shouldBe CommonDataKinds.Email.CONTENT_ITEM_TYPE
         }
     }
 
 
     @Test
-    fun testPref_None() {
+    fun `build() without pref sets IS_PRIMARY=0`() {
         EmailBuilder(Uri.EMPTY, null, Contact().apply {
             emails += LabeledProperty(Email("test@example.com"))
         }, false).build().also { result ->
-            assertEquals(0, result[0].values[CommonDataKinds.Email.IS_PRIMARY])
+            result[0].values[CommonDataKinds.Email.IS_PRIMARY] shouldBe 0
         }
     }
 
     @Test
-    fun testPref_1() {
+    fun `build() with pref=1 sets IS_PRIMARY=1`() {
         EmailBuilder(Uri.EMPTY, null, Contact().apply {
             emails += LabeledProperty(Email("test@example.com").apply {
                 pref = 1
             })
         }, false).build().also { result ->
-            assertEquals(1, result[0].values[CommonDataKinds.Email.IS_PRIMARY])
+            result[0].values[CommonDataKinds.Email.IS_PRIMARY] shouldBe 1
         }
     }
 
 
     @Test
-    fun testTypeHome() {
+    fun `build() with HOME type sets TYPE_HOME`() {
         EmailBuilder(Uri.EMPTY, null, Contact().apply {
             emails += LabeledProperty(Email("test@example.com").apply {
                 types.add(EmailType.HOME)
             })
         }, false).build().also { result ->
-            assertEquals(CommonDataKinds.Email.TYPE_HOME, result[0].values[CommonDataKinds.Email.TYPE])
+            result[0].values[CommonDataKinds.Email.TYPE] shouldBe CommonDataKinds.Email.TYPE_HOME
         }
     }
 
     @Test
-    fun testTypeMobile() {
+    fun `build() with MOBILE type sets TYPE_MOBILE`() {
         EmailBuilder(Uri.EMPTY, null, Contact().apply {
             emails += LabeledProperty(Email("test@example.com").apply {
                 types.add(CustomType.Email.MOBILE)
             })
         }, false).build().also { result ->
-            assertEquals(CommonDataKinds.Email.TYPE_MOBILE, result[0].values[CommonDataKinds.Email.TYPE])
+            result[0].values[CommonDataKinds.Email.TYPE] shouldBe CommonDataKinds.Email.TYPE_MOBILE
         }
     }
 
     @Test
-    fun testTypeWork() {
+    fun `build() with WORK type sets TYPE_WORK`() {
         EmailBuilder(Uri.EMPTY, null, Contact().apply {
             emails += LabeledProperty(Email("test@example.com").apply {
                 types.add(EmailType.WORK)
             })
         }, false).build().also { result ->
-            assertEquals(CommonDataKinds.Email.TYPE_WORK, result[0].values[CommonDataKinds.Email.TYPE])
+            result[0].values[CommonDataKinds.Email.TYPE] shouldBe CommonDataKinds.Email.TYPE_WORK
         }
     }
 

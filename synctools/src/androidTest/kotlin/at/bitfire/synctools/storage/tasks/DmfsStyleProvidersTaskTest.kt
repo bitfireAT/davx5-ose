@@ -11,8 +11,9 @@ import androidx.test.platform.app.InstrumentationRegistry
 import at.bitfire.synctools.storage.LocalStorageClient
 import at.bitfire.synctools.storage.TaskProvider
 import at.bitfire.synctools.test.GrantPermissionOrSkipRule
+import io.kotest.assertions.withClue
+import io.kotest.matchers.nulls.shouldNotBeNull
 import org.junit.After
-import org.junit.Assert.assertNotNull
 import org.junit.Before
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -47,7 +48,7 @@ abstract class DmfsStyleProvidersTaskTest(
     @CallSuper
     open fun prepare() {
         providerOrNull = TaskProvider.acquireRecentClient(InstrumentationRegistry.getInstrumentation().context, providerName)
-        assertNotNull("$providerName is not installed", providerOrNull != null)
+        withClue("$providerName is not installed") { providerOrNull.shouldNotBeNull() }
 
         client = LocalStorageClient(providerOrNull!!)
         Logger.getLogger(javaClass.name).fine("Using task provider: $providerName")

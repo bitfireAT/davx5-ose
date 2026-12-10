@@ -7,12 +7,12 @@ package at.bitfire.synctools.mapping.tasks.builder
 import android.content.ContentValues
 import android.content.Entity
 import at.bitfire.synctools.mapping.tasks.VToDoUtil
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VToDo
 import net.fortuna.ical4j.model.property.Location
 import org.dmfs.tasks.contract.TaskContract.Tasks
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -30,8 +30,10 @@ class LocationBuilderTest {
             from = VToDo(),
             to = result
         )
-        assertTrue(result.entityValues.containsKey(Tasks.LOCATION))
-        assertNull(result.entityValues.get(Tasks.LOCATION))
+        assertSoftly(result.entityValues) {
+            containsKey(Tasks.LOCATION) shouldBe true
+            get(Tasks.LOCATION).shouldBeNull()
+        }
     }
 
     @Test
@@ -41,8 +43,10 @@ class LocationBuilderTest {
             from = VToDoUtil.build(Location("")),
             to = result
         )
-        assertTrue(result.entityValues.containsKey(Tasks.LOCATION))
-        assertNull(result.entityValues.get(Tasks.LOCATION))
+        assertSoftly(result.entityValues) {
+            containsKey(Tasks.LOCATION) shouldBe true
+            get(Tasks.LOCATION).shouldBeNull()
+        }
     }
 
     @Test
@@ -52,7 +56,7 @@ class LocationBuilderTest {
             from = VToDoUtil.build(Location("Task Location")),
             to = result
         )
-        assertEquals("Task Location", result.entityValues.getAsString(Tasks.LOCATION))
+        result.entityValues.getAsString(Tasks.LOCATION) shouldBe "Task Location"
     }
 
 }

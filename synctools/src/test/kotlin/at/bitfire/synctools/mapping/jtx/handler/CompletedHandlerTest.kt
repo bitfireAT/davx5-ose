@@ -9,13 +9,14 @@ import android.content.Entity
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.mapping.jtx.JtxProperty
 import at.techbee.jtx.JtxContract
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.Property
 import net.fortuna.ical4j.model.component.VJournal
 import net.fortuna.ical4j.model.component.VToDo
 import net.fortuna.ical4j.model.property.Completed
 import net.fortuna.ical4j.model.property.XProperty
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -34,7 +35,7 @@ class CompletedHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertNull(output.getProperty<Completed>(Property.COMPLETED).getOrNull())
+        output.getProperty<Completed>(Property.COMPLETED).getOrNull().shouldBeNull()
     }
 
     @Test
@@ -45,10 +46,7 @@ class CompletedHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals(
-            Completed(Instant.ofEpochMilli(completed)),
-            output.getProperty<Completed>(Property.COMPLETED).getOrNull()
-        )
+        output.getProperty<Completed>(Property.COMPLETED).getOrNull() shouldBe Completed(Instant.ofEpochMilli(completed))
     }
 
     @Test
@@ -58,7 +56,7 @@ class CompletedHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertNull(output.getProperty<Completed>(Property.COMPLETED).getOrNull())
+        output.getProperty<Completed>(Property.COMPLETED).getOrNull().shouldBeNull()
     }
 
     @Test
@@ -69,11 +67,10 @@ class CompletedHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals(
-            Completed(Instant.ofEpochMilli(completed)),
-            output.getProperty<Completed>(Property.COMPLETED).getOrNull()
-        )
-        assertNull(output.getProperty<XProperty>(JtxProperty.X_COMPLETEDTIMEZONE).getOrNull())
+        assertSoftly(output) {
+            getProperty<Completed>(Property.COMPLETED).getOrNull() shouldBe Completed(Instant.ofEpochMilli(completed))
+            getProperty<XProperty>(JtxProperty.X_COMPLETEDTIMEZONE).getOrNull().shouldBeNull()
+        }
     }
 
     @Test
@@ -89,14 +86,10 @@ class CompletedHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals(
-            Completed(Instant.ofEpochMilli(completed)),
-            output.getProperty<Completed>(Property.COMPLETED).getOrNull()
-        )
-        assertEquals(
-            "Europe/Vienna",
-            output.getProperty<XProperty>(JtxProperty.X_COMPLETEDTIMEZONE).getOrNull()?.value
-        )
+        assertSoftly(output) {
+            getProperty<Completed>(Property.COMPLETED).getOrNull() shouldBe Completed(Instant.ofEpochMilli(completed))
+            getProperty<XProperty>(JtxProperty.X_COMPLETEDTIMEZONE).getOrNull()?.value shouldBe "Europe/Vienna"
+        }
     }
 
     @Test
@@ -112,10 +105,7 @@ class CompletedHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals(
-            "Z",
-            output.getProperty<XProperty>(JtxProperty.X_COMPLETEDTIMEZONE).getOrNull()?.value
-        )
+        output.getProperty<XProperty>(JtxProperty.X_COMPLETEDTIMEZONE).getOrNull()?.value shouldBe "Z"
     }
 
     @Test
@@ -131,11 +121,10 @@ class CompletedHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals(
-            Completed(Instant.ofEpochMilli(completed)),
-            output.getProperty<Completed>(Property.COMPLETED).getOrNull()
-        )
-        assertNull(output.getProperty<XProperty>(JtxProperty.X_COMPLETEDTIMEZONE).getOrNull())
+        assertSoftly(output) {
+            getProperty<Completed>(Property.COMPLETED).getOrNull() shouldBe Completed(Instant.ofEpochMilli(completed))
+            getProperty<XProperty>(JtxProperty.X_COMPLETEDTIMEZONE).getOrNull().shouldBeNull()
+        }
     }
 
     @Test
@@ -151,11 +140,10 @@ class CompletedHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals(
-            Completed(Instant.ofEpochMilli(completed)),
-            output.getProperty<Completed>(Property.COMPLETED).getOrNull()
-        )
-        assertNull(output.getProperty<XProperty>(JtxProperty.X_COMPLETEDTIMEZONE).getOrNull())
+        assertSoftly(output) {
+            getProperty<Completed>(Property.COMPLETED).getOrNull() shouldBe Completed(Instant.ofEpochMilli(completed))
+            getProperty<XProperty>(JtxProperty.X_COMPLETEDTIMEZONE).getOrNull().shouldBeNull()
+        }
     }
 
     @Test
@@ -171,14 +159,10 @@ class CompletedHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals(
-            Completed(Instant.parse("2025-08-15T00:00:00Z")),
-            output.getProperty<Completed>(Property.COMPLETED).getOrNull()
-        )
-        assertEquals(
-            JtxContract.JtxICalObject.TZ_ALLDAY,
-            output.getProperty<XProperty>(JtxProperty.X_COMPLETEDTIMEZONE).getOrNull()?.value
-        )
+        assertSoftly(output) {
+            getProperty<Completed>(Property.COMPLETED).getOrNull() shouldBe Completed(Instant.parse("2025-08-15T00:00:00Z"))
+            getProperty<XProperty>(JtxProperty.X_COMPLETEDTIMEZONE).getOrNull()?.value shouldBe JtxContract.JtxICalObject.TZ_ALLDAY
+        }
     }
 
     @Test
@@ -188,8 +172,10 @@ class CompletedHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertNull(output.getProperty<Completed>(Property.COMPLETED).getOrNull())
-        assertNull(output.getProperty<XProperty>(JtxProperty.X_COMPLETEDTIMEZONE).getOrNull())
+        assertSoftly(output) {
+            getProperty<Completed>(Property.COMPLETED).getOrNull().shouldBeNull()
+            getProperty<XProperty>(JtxProperty.X_COMPLETEDTIMEZONE).getOrNull().shouldBeNull()
+        }
     }
 
     @Test
@@ -204,7 +190,9 @@ class CompletedHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertNull(output.getProperty<Completed>(Property.COMPLETED).getOrNull())
-        assertNull(output.getProperty<XProperty>(JtxProperty.X_COMPLETEDTIMEZONE).getOrNull())
+        assertSoftly(output) {
+            getProperty<Completed>(Property.COMPLETED).getOrNull().shouldBeNull()
+            getProperty<XProperty>(JtxProperty.X_COMPLETEDTIMEZONE).getOrNull().shouldBeNull()
+        }
     }
 }

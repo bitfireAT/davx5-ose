@@ -15,8 +15,8 @@ import at.bitfire.synctools.storage.contacts.AddressContract
 import at.bitfire.synctools.storage.contacts.AndroidContact
 import at.bitfire.synctools.storage.contacts.TestAddressBook
 import at.bitfire.synctools.vcard.GroupMethod
+import io.kotest.matchers.shouldBe
 import org.junit.AfterClass
-import org.junit.Assert.assertArrayEquals
 import org.junit.BeforeClass
 import org.junit.ClassRule
 import org.junit.Test
@@ -33,7 +33,7 @@ class CachedGroupMembershipHandlerTest {
                 put(AddressContract.CachedGroupMembership.GROUP_ID, 123456)
                 put(AddressContract.CachedGroupMembership.RAW_CONTACT_ID, 789)
             }, contact)
-            assertArrayEquals(arrayOf(123456L), androidContact.cachedGroupMemberships.toArray())
+            androidContact.cachedGroupMemberships.toArray() shouldBe arrayOf(123456L)
         } finally {
             TestAddressBook.remove(addressBook)
         }

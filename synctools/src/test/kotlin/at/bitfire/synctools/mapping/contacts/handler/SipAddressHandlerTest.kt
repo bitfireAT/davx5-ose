@@ -8,9 +8,10 @@ import android.content.ContentValues
 import android.provider.ContactsContract.CommonDataKinds.SipAddress
 import at.bitfire.synctools.mapping.contacts.Contact
 import ezvcard.parameter.ImppType
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -19,75 +20,79 @@ import org.robolectric.RobolectricTestRunner
 class SipAddressHandlerTest {
 
     @Test
-    fun testHandle_Empty() {
+    fun `handle() with empty SIP_ADDRESS adds no IMPP`() {
         val contact = Contact()
         SipAddressHandler.handle(ContentValues().apply {
             putNull(SipAddress.SIP_ADDRESS)
         }, contact)
-        assertTrue(contact.impps.isEmpty())
+        contact.impps.shouldBeEmpty()
     }
 
     @Test
-    fun testHandle_Value() {
+    fun `handle() with SIP_ADDRESS sets handle`() {
         val contact = Contact()
         SipAddressHandler.handle(ContentValues().apply {
             put(SipAddress.SIP_ADDRESS, "voip@example.com")
         }, contact)
-        assertEquals("voip@example.com", contact.impps[0].property.handle)
+        contact.impps[0].property.handle shouldBe "voip@example.com"
     }
 
 
     @Test
-    fun testTypeCustom_NoLabel() {
+    fun `handle() with TYPE_CUSTOM without label sets no type and no label`() {
         val contact = Contact()
         SipAddressHandler.handle(ContentValues().apply {
             put(SipAddress.SIP_ADDRESS, "voip@example.com")
             put(SipAddress.TYPE, SipAddress.TYPE_CUSTOM)
         }, contact)
-        assertTrue(contact.impps[0].property.types.isEmpty())
-        assertNull(contact.impps[0].label)
+        assertSoftly(contact.impps[0]) {
+            property.types.shouldBeEmpty()
+            label.shouldBeNull()
+        }
     }
 
     @Test
-    fun testTypeCustom_WithLabel() {
+    fun `handle() with TYPE_CUSTOM with label sets label`() {
         val contact = Contact()
         SipAddressHandler.handle(ContentValues().apply {
             put(SipAddress.SIP_ADDRESS, "voip@example.com")
             put(SipAddress.TYPE, SipAddress.TYPE_CUSTOM)
             put(SipAddress.LABEL, "New SIP Type")
         }, contact)
-        assertTrue(contact.impps[0].property.types.isEmpty())
-        assertEquals("New SIP Type", contact.impps[0].label)
+        assertSoftly(contact.impps[0]) {
+            property.types.shouldBeEmpty()
+            label shouldBe "New SIP Type"
+        }
     }
 
     @Test
-    fun testType_Home() {
+    fun `handle() with TYPE_HOME sets HOME type`() {
         val contact = Contact()
         SipAddressHandler.handle(ContentValues().apply {
             put(SipAddress.SIP_ADDRESS, "voip@example.com")
             put(SipAddress.TYPE, SipAddress.TYPE_HOME)
         }, contact)
-        assertEquals(ImppType.HOME, contact.impps[0].property.types[0])
+        contact.impps[0].property.types[0] shouldBe ImppType.HOME
     }
 
     @Test
-    fun testType_Other() {
+    fun `handle() with TYPE_OTHER sets no type`() {
         val contact = Contact()
         SipAddressHandler.handle(ContentValues().apply {
             put(SipAddress.SIP_ADDRESS, "voip@example.com")
             put(SipAddress.TYPE, SipAddress.TYPE_OTHER)
         }, contact)
-        assertTrue(contact.impps[0].property.types.isEmpty())
+        contact.impps[0].property.types.shouldBeEmpty()
     }
 
     @Test
-    fun testType_Work() {
+    fun `handle() with TYPE_WORK sets WORK type`() {
         val contact = Contact()
         SipAddressHandler.handle(ContentValues().apply {
             put(SipAddress.SIP_ADDRESS, "voip@example.com")
             put(SipAddress.TYPE, SipAddress.TYPE_WORK)
         }, contact)
-        assertEquals(ImppType.WORK, contact.impps[0].property.types[0])
+        contact.impps[0].property.types[0] shouldBe ImppType.WORK
     }
 
 }

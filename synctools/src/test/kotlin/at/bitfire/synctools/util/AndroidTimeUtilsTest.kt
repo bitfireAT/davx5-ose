@@ -10,8 +10,15 @@ import at.bitfire.dateValue
 import at.bitfire.synctools.icalendar.requireDtStart
 import at.bitfire.synctools.util.AndroidTimeUtils.androidTimezoneId
 import at.bitfire.synctools.util.AndroidTimeUtils.toTimestamp
+import io.kotest.assertions.assertSoftly
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.throwables.shouldThrowWithMessage
+import io.kotest.matchers.collections.shouldBeSingle
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.optional.shouldBeEmpty
+import io.kotest.matchers.optional.shouldBePresent
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.data.CalendarBuilder
 import net.fortuna.ical4j.model.Component
 import net.fortuna.ical4j.model.DateList
@@ -24,9 +31,6 @@ import net.fortuna.ical4j.model.parameter.Value
 import net.fortuna.ical4j.model.property.DateListProperty
 import net.fortuna.ical4j.model.property.ExDate
 import net.fortuna.ical4j.model.property.RDate
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import java.io.StringReader
@@ -43,7 +47,6 @@ import java.time.chrono.JapaneseDate
 import java.time.temporal.Temporal
 import java.time.temporal.UnsupportedTemporalTypeException
 import java.time.zone.ZoneRulesException
-import java.util.Optional
 
 class AndroidTimeUtilsTest {
 
@@ -62,7 +65,7 @@ class AndroidTimeUtilsTest {
     // androidStringToRecurrenceSets
 
     @Test
-    fun testAndroidStringToRecurrenceSets_UtcTimes() {
+    fun `androidStringToRecurrenceSet() with UTC times`() {
         // list of UTC times
         val exDate = AndroidTimeUtils.androidStringToRecurrenceSet(
             "20150101T103010Z,20150702T103020Z",
@@ -70,14 +73,16 @@ class AndroidTimeUtilsTest {
             generator = exDateGenerator,
         )!!
 
-        assertEquals(Optional.empty<TzId>(), exDate.getParameter<TzId>(Parameter.TZID))
-        assertEquals(2, exDate.dates.size)
-        assertEquals(Instant.parse("2015-01-01T10:30:10Z"), exDate.dates[0])
-        assertEquals(Instant.parse("2015-07-02T10:30:20Z"), exDate.dates[1])
+        assertSoftly(exDate) {
+            getParameter<TzId>(Parameter.TZID).shouldBeEmpty()
+            dates shouldHaveSize 2
+            dates[0] shouldBe Instant.parse("2015-01-01T10:30:10Z")
+            dates[1] shouldBe Instant.parse("2015-07-02T10:30:20Z")
+        }
     }
 
     @Test
-    fun testAndroidStringToRecurrenceSets_ZonedTimes() {
+    fun `androidStringToRecurrenceSet() with zoned times`() {
         // list of time zone times
         val tzid = tzToronto.id
 
@@ -87,14 +92,16 @@ class AndroidTimeUtilsTest {
             generator = exDateGenerator,
         )!!
 
-        assertEquals(tzid, exDate.getParameter<TzId>(Parameter.TZID).get().value)
-        assertEquals(2, exDate.dates.size)
-        assertEquals(dateTimeValue("20150103T113030", tzToronto), exDate.dates[0])
-        assertEquals(dateTimeValue("20150704T113040", tzToronto), exDate.dates[1])
+        assertSoftly(exDate) {
+            getParameter<TzId>(Parameter.TZID).shouldBePresent().value shouldBe tzid
+            dates shouldHaveSize 2
+            dates[0] shouldBe dateTimeValue("20150103T113030", tzToronto)
+            dates[1] shouldBe dateTimeValue("20150704T113040", tzToronto)
+        }
     }
 
     @Test
-    fun testAndroidStringToRecurrenceSets_with_explicit_UTC_timezone() {
+    fun `androidStringToRecurrenceSet() with explicit UTC time zone`() {
         val dbStr = "UTC;20150103T113030,20150704T113040"
 
         val exDate = AndroidTimeUtils.androidStringToRecurrenceSet(
@@ -103,14 +110,16 @@ class AndroidTimeUtilsTest {
             generator = exDateGenerator,
         )!!
 
-        assertTrue(exDate.getParameter<TzId>(Parameter.TZID).isEmpty)
-        assertEquals(2, exDate.dates.size)
-        assertEquals(dateTimeValue("20150103T113030Z"), exDate.dates[0])
-        assertEquals(dateTimeValue("20150704T113040Z"), exDate.dates[1])
+        assertSoftly(exDate) {
+            getParameter<TzId>(Parameter.TZID).shouldBeEmpty()
+            dates shouldHaveSize 2
+            dates[0] shouldBe dateTimeValue("20150103T113030Z")
+            dates[1] shouldBe dateTimeValue("20150704T113040Z")
+        }
     }
 
     @Test
-    fun testAndroidStringToRecurrenceSets_Dates() {
+    fun `androidStringToRecurrenceSet() with all-day returns dates`() {
         // list of dates
         val exDate = AndroidTimeUtils.androidStringToRecurrenceSet(
             "20150101T103010Z,20150702T103020Z",
@@ -118,15 +127,17 @@ class AndroidTimeUtilsTest {
             generator = exDateGenerator,
         )!!
 
-        assertEquals(Optional.empty<TzId>(), exDate.getParameter<TzId>(Parameter.TZID))
-        assertEquals(Value.DATE, exDate.getParameter<Value>(Parameter.VALUE).get())
-        assertEquals(2, exDate.dates.size)
-        assertEquals(dateValue("20150101"), exDate.dates[0])
-        assertEquals(dateValue("20150702"), exDate.dates[1])
+        assertSoftly(exDate) {
+            getParameter<TzId>(Parameter.TZID).shouldBeEmpty()
+            getParameter<Value>(Parameter.VALUE).shouldBePresent() shouldBe Value.DATE
+            dates shouldHaveSize 2
+            dates[0] shouldBe dateValue("20150101")
+            dates[1] shouldBe dateValue("20150702")
+        }
     }
 
     @Test
-    fun testAndroidStringToRecurrenceSets_ExcludePositive() {
+    fun `androidStringToRecurrenceSet() with exclude removes matching date`() {
         val exDate = AndroidTimeUtils.androidStringToRecurrenceSet(
             "${tzToronto.id};20150103T113030,20150105T113030",
             allDay = false,
@@ -134,12 +145,11 @@ class AndroidTimeUtilsTest {
             generator = exDateGenerator,
         )!!
 
-        assertEquals(1, exDate.dates.size)
-        assertEquals(dateTimeValue("20150105T113030", tzToronto), exDate.dates[0])
+        exDate.dates.shouldBeSingle() shouldBe dateTimeValue("20150105T113030", tzToronto)
     }
 
     @Test
-    fun testAndroidStringToRecurrenceSets_throws_DateTimeParseException() {
+    fun `androidStringToRecurrenceSet() with floating time throws IllegalStateException`() {
         shouldThrowWithMessage<IllegalStateException>("Floating DATE-TIME is not supported: 20150103T113030") {
             AndroidTimeUtils.androidStringToRecurrenceSet(
                 "20150103T113030",
@@ -150,7 +160,7 @@ class AndroidTimeUtilsTest {
     }
 
     @Test
-    fun testAndroidStringToRecurrenceSets_throws_DateTimeException() {
+    fun `androidStringToRecurrenceSet() with invalid offset throws DateTimeException`() {
         shouldThrow<DateTimeException> {
             AndroidTimeUtils.androidStringToRecurrenceSet(
                 "+25;20150103T113030",
@@ -161,7 +171,7 @@ class AndroidTimeUtilsTest {
     }
 
     @Test
-    fun testAndroidStringToRecurrenceSets_throws_ZoneRulesException() {
+    fun `androidStringToRecurrenceSet() with unknown time zone throws ZoneRulesException`() {
         shouldThrow<ZoneRulesException> {
             AndroidTimeUtils.androidStringToRecurrenceSet(
                 "Europe/ABC;20150103T113030",
@@ -172,18 +182,18 @@ class AndroidTimeUtilsTest {
     }
 
     @Test
-    fun testAndroidStringToRecurrenceSets_emptyInput() {
+    fun `androidStringToRecurrenceSet() with empty input returns null`() {
         val exDate = AndroidTimeUtils.androidStringToRecurrenceSet(
             "",
             allDay = false,
             generator = { error("Should not be called") },
         )
 
-        assertNull(exDate)
+        exDate.shouldBeNull()
     }
 
     @Test
-    fun testAndroidStringToRecurrenceSets_Exclude() {
+    fun `androidStringToRecurrenceSet() with only excluded date returns null`() {
         val exDate = AndroidTimeUtils.androidStringToRecurrenceSet(
             "${tzToronto.id};20150103T113030",
             allDay = false,
@@ -191,88 +201,88 @@ class AndroidTimeUtilsTest {
             generator = exDateGenerator,
         )
 
-        assertNull(exDate)
+        exDate.shouldBeNull()
     }
 
 
     // recurrenceSetsToOpenTasksString
 
     @Test
-    fun testRecurrenceSetsToOpenTasksString_UtcTimes() {
+    fun `recurrenceSetsToOpenTasksString() with UTC times`() {
         val list = ArrayList<DateListProperty<Temporal>>(1)
         list.add(RDate(DateList(
             ZonedDateTime.of(2015, 1, 1, 6, 0, 0, 0, ZoneOffset.UTC),
             ZonedDateTime.of(2015, 7, 2, 6, 0, 0, 0, ZoneOffset.UTC)
         )))
 
-        assertEquals("20150101T060000Z,20150702T060000Z", AndroidTimeUtils.recurrenceSetsToOpenTasksString(list, tzBerlin))
+        AndroidTimeUtils.recurrenceSetsToOpenTasksString(list, tzBerlin) shouldBe "20150101T060000Z,20150702T060000Z"
     }
 
     @Test
-    fun testRecurrenceSetsToOpenTasksString_ZonedTimes() {
+    fun `recurrenceSetsToOpenTasksString() with zoned times`() {
         val list = ArrayList<DateListProperty<Temporal>>(1)
         list.add(RDate(DateList(
             ZonedDateTime.of(2015, 1, 1, 6, 0, 0, 0, tzToronto.toZoneId()),
             ZonedDateTime.of(2015, 7, 2, 6, 0, 0, 0, tzToronto.toZoneId())
         )))
 
-        assertEquals("20150101T120000,20150702T120000", AndroidTimeUtils.recurrenceSetsToOpenTasksString(list, tzBerlin))
+        AndroidTimeUtils.recurrenceSetsToOpenTasksString(list, tzBerlin) shouldBe "20150101T120000,20150702T120000"
     }
 
     @Test
-    fun testRecurrenceSetsToOpenTasksString_MixedTimes() {
+    fun `recurrenceSetsToOpenTasksString() with different times of day`() {
         val list = ArrayList<DateListProperty<Temporal>>(1)
         list.add(RDate(DateList(
             ZonedDateTime.of(2015, 1, 1, 1, 0, 0, 0, tzToronto.toZoneId()),
             ZonedDateTime.of(2015, 7, 2, 6, 0, 0, 0, tzToronto.toZoneId())
         )))
 
-        assertEquals("20150101T070000,20150702T120000", AndroidTimeUtils.recurrenceSetsToOpenTasksString(list, tzBerlin))
+        AndroidTimeUtils.recurrenceSetsToOpenTasksString(list, tzBerlin) shouldBe "20150101T070000,20150702T120000"
     }
 
     @Test
-    fun testRecurrenceSetsToOpenTasksString_TimesAlthougAllDay() {
+    fun `recurrenceSetsToOpenTasksString() with times although all-day`() {
         val list = ArrayList<DateListProperty<Temporal>>(1)
         list.add(RDate(DateList(
             ZonedDateTime.of(2015, 1, 1, 6, 0, 0, 0, tzToronto.toZoneId()),
             ZonedDateTime.of(2015, 7, 2, 6, 0, 0, 0, tzToronto.toZoneId())
         )))
 
-        assertEquals("20150101,20150702", AndroidTimeUtils.recurrenceSetsToOpenTasksString(list, null))
+        AndroidTimeUtils.recurrenceSetsToOpenTasksString(list, null) shouldBe "20150101,20150702"
     }
 
     @Test
-    fun testRecurrenceSetsToOpenTasksString_Dates() {
+    fun `recurrenceSetsToOpenTasksString() with dates`() {
         val list = ArrayList<DateListProperty<Temporal>>(1)
         list.add(RDate(DateList(LocalDate.of(2015, 1, 1), LocalDate.of(2015, 7, 2))))
 
-        assertEquals("20150101,20150702", AndroidTimeUtils.recurrenceSetsToOpenTasksString(list, null))
+        AndroidTimeUtils.recurrenceSetsToOpenTasksString(list, null) shouldBe "20150101,20150702"
     }
 
     @Test
-    fun testRecurrenceSetsToOpenTasksString_DatesAlthoughTimeZone() {
+    fun `recurrenceSetsToOpenTasksString() with dates although time zone`() {
         val list = ArrayList<DateListProperty<Temporal>>(1)
         list.add(RDate(DateList(LocalDate.of(2015, 1, 1), LocalDate.of(2015, 7, 2))))
 
-        assertEquals("20150101T000000,20150702T000000", AndroidTimeUtils.recurrenceSetsToOpenTasksString(list, tzBerlin))
+        AndroidTimeUtils.recurrenceSetsToOpenTasksString(list, tzBerlin) shouldBe "20150101T000000,20150702T000000"
     }
 
 
     @Test
-    fun testParseDuration() {
-        assertEquals(Duration.parse("PT3600S"), AndroidTimeUtils.parseDuration("3600S"))
-        assertEquals(Duration.parse("PT3600S"), AndroidTimeUtils.parseDuration("P3600S"))
-        assertEquals(Duration.parse("+PT3600S"), AndroidTimeUtils.parseDuration("+P3600S"))
-        assertEquals(Duration.parse("PT3600S"), AndroidTimeUtils.parseDuration("PT3600S"))
-        assertEquals(Duration.parse("+PT3600S"), AndroidTimeUtils.parseDuration("+PT3600S"))
-        assertEquals(java.time.Period.parse("P10D"), AndroidTimeUtils.parseDuration("P1W3D"))
-        assertEquals(java.time.Period.parse("P1D"), AndroidTimeUtils.parseDuration("1DT"))
-        assertEquals(Duration.parse("P14DT3600S"), AndroidTimeUtils.parseDuration("P2W3600S"))
-        assertEquals(Duration.parse("-P3DT4H5M6S"), AndroidTimeUtils.parseDuration("-P3D4H5M6S"))
-        assertEquals(Duration.parse("PT3H2M1S"), AndroidTimeUtils.parseDuration("P1S2M3H"))
-        assertEquals(Duration.parse("P4DT3H2M1S"), AndroidTimeUtils.parseDuration("P1S2M3H4D"))
-        assertEquals(Duration.parse("P11DT3H2M1S"), AndroidTimeUtils.parseDuration("P1S2M3H4D1W"))
-        assertEquals(Duration.parse("PT1H0M10S"), AndroidTimeUtils.parseDuration("1H10S"))
+    fun `parseDuration() with various formats`() {
+        AndroidTimeUtils.parseDuration("3600S") shouldBe Duration.parse("PT3600S")
+        AndroidTimeUtils.parseDuration("P3600S") shouldBe Duration.parse("PT3600S")
+        AndroidTimeUtils.parseDuration("+P3600S") shouldBe Duration.parse("+PT3600S")
+        AndroidTimeUtils.parseDuration("PT3600S") shouldBe Duration.parse("PT3600S")
+        AndroidTimeUtils.parseDuration("+PT3600S") shouldBe Duration.parse("+PT3600S")
+        AndroidTimeUtils.parseDuration("P1W3D") shouldBe java.time.Period.parse("P10D")
+        AndroidTimeUtils.parseDuration("1DT") shouldBe java.time.Period.parse("P1D")
+        AndroidTimeUtils.parseDuration("P2W3600S") shouldBe Duration.parse("P14DT3600S")
+        AndroidTimeUtils.parseDuration("-P3D4H5M6S") shouldBe Duration.parse("-P3DT4H5M6S")
+        AndroidTimeUtils.parseDuration("P1S2M3H") shouldBe Duration.parse("PT3H2M1S")
+        AndroidTimeUtils.parseDuration("P1S2M3H4D") shouldBe Duration.parse("P4DT3H2M1S")
+        AndroidTimeUtils.parseDuration("P1S2M3H4D1W") shouldBe Duration.parse("P11DT3H2M1S")
+        AndroidTimeUtils.parseDuration("1H10S") shouldBe Duration.parse("PT1H0M10S")
     }
 
 
@@ -282,7 +292,7 @@ class AndroidTimeUtilsTest {
 
         val timestamp = date.toTimestamp()
 
-        assertEquals(1773273600000L, timestamp)
+        timestamp shouldBe 1773273600000L
     }
 
     @Test
@@ -291,7 +301,7 @@ class AndroidTimeUtilsTest {
 
         val timestamp = date.toTimestamp()
 
-        assertEquals(1773315296000L, timestamp)
+        timestamp shouldBe 1773315296000L
     }
 
     @Test
@@ -300,7 +310,7 @@ class AndroidTimeUtilsTest {
 
         val timestamp = date.toTimestamp()
 
-        assertEquals(1773306000000L, timestamp)
+        timestamp shouldBe 1773306000000L
     }
 
     @Test
@@ -309,7 +319,7 @@ class AndroidTimeUtilsTest {
 
         val timestamp = date.toTimestamp()
 
-        assertEquals(1773309600000L, timestamp)
+        timestamp shouldBe 1773309600000L
     }
 
     @Test
@@ -319,7 +329,7 @@ class AndroidTimeUtilsTest {
 
         val timestamp = date.toTimestamp()
 
-        assertEquals(inputTimestamp, timestamp)
+        timestamp shouldBe inputTimestamp
     }
 
     @Test
@@ -336,7 +346,7 @@ class AndroidTimeUtilsTest {
 
         val timezoneId = date.androidTimezoneId()
 
-        assertEquals("UTC", timezoneId)
+        timezoneId shouldBe "UTC"
     }
 
     @Test
@@ -345,7 +355,7 @@ class AndroidTimeUtilsTest {
 
         val timezoneId = date.androidTimezoneId()
 
-        assertEquals(tzRule.defaultZoneId.id, timezoneId)
+        timezoneId shouldBe tzRule.defaultZoneId.id
     }
 
     @Test
@@ -354,7 +364,7 @@ class AndroidTimeUtilsTest {
 
         val timezoneId = date.androidTimezoneId()
 
-        assertEquals("Europe/Dublin", timezoneId)
+        timezoneId shouldBe "Europe/Dublin"
     }
 
     @Test
@@ -363,7 +373,7 @@ class AndroidTimeUtilsTest {
 
         val timezoneId = date.androidTimezoneId()
 
-        assertEquals("UTC", timezoneId)
+        timezoneId shouldBe "UTC"
     }
 
     @Test

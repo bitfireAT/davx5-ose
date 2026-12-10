@@ -9,9 +9,9 @@ import android.content.Entity
 import android.provider.CalendarContract.ExtendedProperties
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.storage.calendar.EventsContract
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VEvent
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -27,7 +27,7 @@ class UrlHandlerTest {
         val result = VEvent()
         val entity = Entity(ContentValues())
         handler.process(entity, entity, result)
-        assertNull(result.url)
+        result.url.shouldBeNull()
     }
 
     @Test
@@ -39,7 +39,7 @@ class UrlHandlerTest {
             ExtendedProperties.VALUE to "invalid\\uri"
         ))
         handler.process(entity, entity, result)
-        assertNull(result.url)
+        result.url.shouldBeNull()
     }
 
     @Test
@@ -51,7 +51,7 @@ class UrlHandlerTest {
             ExtendedProperties.VALUE to "https://example.com"
         ))
         handler.process(entity, entity, result)
-        assertEquals(URI("https://example.com"), result.url?.uri)
+        result.url?.uri shouldBe URI("https://example.com")
     }
 
 }

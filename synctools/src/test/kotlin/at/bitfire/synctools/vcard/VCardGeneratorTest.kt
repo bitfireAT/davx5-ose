@@ -11,7 +11,7 @@ import ezvcard.property.Address
 import ezvcard.property.FormattedName
 import ezvcard.property.StructuredName
 import ezvcard.property.Uid
-import org.junit.Assert.assertEquals
+import io.kotest.matchers.shouldBe
 import org.junit.Test
 import java.io.StringWriter
 import java.time.LocalDate
@@ -19,7 +19,7 @@ import java.time.LocalDate
 class VCardGeneratorTest {
 
     @Test
-    fun testWrite_VCard3() {
+    fun `write() with vCard 3`() {
         val vCard = VCard().apply {
             uid = Uid("test-uid")
             formattedName = FormattedName("Test Contact")
@@ -34,16 +34,16 @@ class VCardGeneratorTest {
             generator.write(vCard, this)
         }.toString()
 
-        assertEquals("BEGIN:VCARD\r\n" +
+        result shouldBe "BEGIN:VCARD\r\n" +
                 "VERSION:3.0\r\n" +
                 "UID:test-uid\r\n" +
                 "FN:Test Contact\r\n" +
                 "N:Lastname;Firstname;;;\r\n" +
-                "END:VCARD\r\n", result)
+                "END:VCARD\r\n"
     }
 
     @Test
-    fun testWrite_VCard4() {
+    fun `write() with vCard 4`() {
         val vCard = VCard().apply {
             uid = Uid("test-uid-4")
             formattedName = FormattedName("Test Contact 4")
@@ -58,16 +58,16 @@ class VCardGeneratorTest {
             generator.write(vCard, this)
         }.toString()
 
-        assertEquals("BEGIN:VCARD\r\n" +
+        result shouldBe "BEGIN:VCARD\r\n" +
                 "VERSION:4.0\r\n" +
                 "UID:test-uid-4\r\n" +
                 "FN:Test Contact 4\r\n" +
                 "N:Lastname;Firstname;;;\r\n" +
-                "END:VCARD\r\n", result)
+                "END:VCARD\r\n"
     }
 
     @Test
-    fun testWrite_WithoutTrailingSemicolons() {
+    fun `write() without trailing semicolons`() {
         val vCard = VCard().apply {
             uid = Uid("test")
             structuredName = StructuredName().apply {
@@ -81,15 +81,15 @@ class VCardGeneratorTest {
             generator.write(vCard, this)
         }.toString()
 
-        assertEquals("BEGIN:VCARD\r\n" +
+        result shouldBe "BEGIN:VCARD\r\n" +
                 "VERSION:3.0\r\n" +
                 "UID:test\r\n" +
                 "N:Lastname;Firstname\r\n" +
-                "END:VCARD\r\n", result)
+                "END:VCARD\r\n"
     }
 
     @Test
-    fun testWrite_WithCustomProperty() {
+    fun `write() with custom property`() {
         val vCard = VCard().apply {
             uid = Uid("test")
             formattedName = FormattedName("Test")
@@ -102,16 +102,16 @@ class VCardGeneratorTest {
             generator.write(vCard, this)
         }.toString()
 
-        assertEquals("BEGIN:VCARD\r\n" +
+        result shouldBe "BEGIN:VCARD\r\n" +
                 "VERSION:3.0\r\n" +
                 "UID:test\r\n" +
                 "FN:Test\r\n" +
                 "X-ABDATE:2021-07-29\r\n" +
-                "END:VCARD\r\n", result)
+                "END:VCARD\r\n"
     }
 
     @Test
-    fun testWrite_EnablesCaretEncoding() {
+    fun `write() enables caret encoding`() {
         val vCard = VCard().apply {
             uid = Uid("test")
             formattedName = FormattedName("Test")
@@ -127,12 +127,12 @@ class VCardGeneratorTest {
             generator.write(vCard, this)
         }.toString()
 
-        assertEquals("BEGIN:VCARD\r\n" +
+        result shouldBe "BEGIN:VCARD\r\n" +
                 "VERSION:4.0\r\n" +
                 "UID:test\r\n" +
                 "FN:Test\r\n" +
                 "ADR;LABEL=Li^^ne ^'1^':;;Street;;;;Country\r\n" +
-                "END:VCARD\r\n", result)
+                "END:VCARD\r\n"
     }
 
 }

@@ -8,11 +8,11 @@ import android.content.ContentValues
 import android.content.Entity
 import at.bitfire.synctools.icalendar.plusAssign
 import at.techbee.jtx.JtxContract
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VToDo
 import net.fortuna.ical4j.model.property.Clazz
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -29,8 +29,10 @@ class ClassificationBuilderTest {
 
         builder.build(from = task, main = task, to = output)
 
-        assertTrue(output.entityValues.containsKey(JtxContract.JtxICalObject.CLASSIFICATION))
-        assertNull(output.entityValues.get(JtxContract.JtxICalObject.CLASSIFICATION))
+        assertSoftly(output.entityValues) {
+            containsKey(JtxContract.JtxICalObject.CLASSIFICATION) shouldBe true
+            get(JtxContract.JtxICalObject.CLASSIFICATION).shouldBeNull()
+        }
     }
 
     @Test
@@ -42,6 +44,6 @@ class ClassificationBuilderTest {
 
         builder.build(from = task, main = task, to = output)
 
-        assertEquals("TOP-SECRET", output.entityValues.get(JtxContract.JtxICalObject.CLASSIFICATION))
+        output.entityValues.get(JtxContract.JtxICalObject.CLASSIFICATION) shouldBe "TOP-SECRET"
     }
 }

@@ -4,7 +4,7 @@
 
 package at.bitfire.synctools.log
 
-import org.junit.Assert.assertEquals
+import io.kotest.matchers.shouldBe
 import org.junit.Test
 import java.util.logging.Level
 import java.util.logging.LogRecord
@@ -24,7 +24,7 @@ class PlainTextFormatterTest {
         val result = minimum.format(LogRecord(Level.INFO, "Message {!}").apply {
             parameters = arrayOf(null)
         })
-        assertEquals("Message {!}", result)
+        result shouldBe "Message {!}"
     }
 
     @Test
@@ -32,7 +32,7 @@ class PlainTextFormatterTest {
         val result = minimum.format(LogRecord(Level.INFO, "Message {0}").apply {
             parameters = arrayOf(null)
         })
-        assertEquals("Message null", result)
+        result shouldBe "Message null"
     }
 
     @Test
@@ -42,14 +42,14 @@ class PlainTextFormatterTest {
                 override fun toString() = "SomeObject[]"
             })
         })
-        assertEquals("Message SomeObject[]", result)
+        result shouldBe "Message SomeObject[]"
     }
 
     @Test
     fun `format truncates long line`() {
         val result = minimum.format(LogRecord(Level.INFO, "a".repeat(50000)))
         // PlainTextFormatter.MAX_LENGTH is 10,000
-        assertEquals(10000, result.length)
+        result.length shouldBe 10000
     }
 
 }

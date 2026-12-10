@@ -10,6 +10,11 @@ import androidx.core.content.contentValuesOf
 import at.bitfire.dateTimeValue
 import at.bitfire.synctools.util.AndroidTimeUtils.toTimestamp
 import at.techbee.jtx.JtxContract
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldBeSingle
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.ParameterList
 import net.fortuna.ical4j.model.Property
 import net.fortuna.ical4j.model.component.VToDo
@@ -19,9 +24,6 @@ import net.fortuna.ical4j.model.property.ExDate
 import net.fortuna.ical4j.model.property.RDate
 import net.fortuna.ical4j.model.property.RRule
 import net.fortuna.ical4j.model.property.RecurrenceId
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -41,10 +43,12 @@ class RecurrenceFieldsHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertNull(output.rRule)
-        assertTrue(output.rDates.isEmpty())
-        assertTrue(output.exDates.isEmpty())
-        assertNull(output.recurrenceId)
+        assertSoftly(output) {
+            rRule.shouldBeNull()
+            rDates.shouldBeEmpty()
+            exDates.shouldBeEmpty()
+            recurrenceId.shouldBeNull()
+        }
     }
 
     @Test
@@ -54,7 +58,7 @@ class RecurrenceFieldsHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals(RRule<Temporal>("FREQ=DAILY;COUNT=10"), output.rRule)
+        output.rRule shouldBe RRule<Temporal>("FREQ=DAILY;COUNT=10")
     }
 
     @Test
@@ -70,7 +74,7 @@ class RecurrenceFieldsHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals(RRule<Temporal>("FREQ=WEEKLY;COUNT=5"), output.rRule)
+        output.rRule shouldBe RRule<Temporal>("FREQ=WEEKLY;COUNT=5")
     }
 
     @Test
@@ -86,7 +90,7 @@ class RecurrenceFieldsHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertNull(output.rRule)
+        output.rRule.shouldBeNull()
     }
 
     @Test
@@ -102,7 +106,7 @@ class RecurrenceFieldsHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals("FREQ=DAILY;UNTIL=20251015T111413Z", output.rRule!!.value)
+        output.rRule!!.value shouldBe "FREQ=DAILY;UNTIL=20251015T111413Z"
     }
 
     @Test
@@ -118,7 +122,7 @@ class RecurrenceFieldsHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals("FREQ=DAILY;UNTIL=20251015", output.rRule!!.value)
+        output.rRule!!.value shouldBe "FREQ=DAILY;UNTIL=20251015"
     }
 
     @Test
@@ -134,7 +138,7 @@ class RecurrenceFieldsHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals("FREQ=DAILY;UNTIL=20251015T111413Z", output.rRule!!.value)
+        output.rRule!!.value shouldBe "FREQ=DAILY;UNTIL=20251015T111413Z"
     }
 
     @Test
@@ -149,11 +153,7 @@ class RecurrenceFieldsHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals(1, output.rDates.size)
-        assertEquals(
-            RDate<Temporal>(ParameterList(), "20260522T120000Z"),
-            output.rDates.first()
-        )
+        output.rDates.shouldBeSingle() shouldBe RDate<Temporal>(ParameterList(), "20260522T120000Z")
     }
 
     @Test
@@ -168,11 +168,7 @@ class RecurrenceFieldsHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals(1, output.rDates.size)
-        assertEquals(
-            RDate<Temporal>(ParameterList(listOf(Value.DATE)), "20260522"),
-            output.rDates.first()
-        )
+        output.rDates.shouldBeSingle() shouldBe RDate<Temporal>(ParameterList(listOf(Value.DATE)), "20260522")
     }
 
     @Test
@@ -188,11 +184,7 @@ class RecurrenceFieldsHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals(1, output.exDates.size)
-        assertEquals(
-            ExDate<Temporal>(ParameterList(listOf(Value.DATE)), "20260522"),
-            output.exDates.first()
-        )
+        output.exDates.shouldBeSingle() shouldBe ExDate<Temporal>(ParameterList(listOf(Value.DATE)), "20260522")
     }
 
     @Test
@@ -207,7 +199,7 @@ class RecurrenceFieldsHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertTrue(output.exDates.isEmpty())
+        output.exDates.shouldBeEmpty()
     }
 
     @Test
@@ -217,7 +209,7 @@ class RecurrenceFieldsHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertNull(output.rRule)
+        output.rRule.shouldBeNull()
     }
 
     @Test
@@ -227,7 +219,7 @@ class RecurrenceFieldsHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertTrue(output.rDates.isEmpty())
+        output.rDates.shouldBeEmpty()
     }
 
     @Test
@@ -242,11 +234,7 @@ class RecurrenceFieldsHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals(1, output.rDates.size)
-        assertEquals(
-            RDate<Temporal>(ParameterList(), "20260522T120000Z"),
-            output.rDates.first()
-        )
+        output.rDates.shouldBeSingle() shouldBe RDate<Temporal>(ParameterList(), "20260522T120000Z")
     }
 
     @Test
@@ -261,8 +249,10 @@ class RecurrenceFieldsHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals(RRule<Temporal>("FREQ=DAILY;COUNT=5"), output.rRule)
-        assertTrue(output.exDates.isEmpty())
+        assertSoftly(output) {
+            rRule shouldBe RRule<Temporal>("FREQ=DAILY;COUNT=5")
+            exDates.shouldBeEmpty()
+        }
     }
 
     @Test
@@ -277,11 +267,7 @@ class RecurrenceFieldsHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals(1, output.rDates.size)
-        assertEquals(
-            RDate<Temporal>(ParameterList(listOf(TzId("Europe/Vienna"))), "20260522T140000"),
-            output.rDates.first()
-        )
+        output.rDates.shouldBeSingle() shouldBe RDate<Temporal>(ParameterList(listOf(TzId("Europe/Vienna"))), "20260522T140000")
     }
 
     @Test
@@ -296,11 +282,7 @@ class RecurrenceFieldsHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals(1, output.rDates.size)
-        assertEquals(
-            RDate<Temporal>(ParameterList(), "20260522T120000Z"),
-            output.rDates.first()
-        )
+        output.rDates.shouldBeSingle() shouldBe RDate<Temporal>(ParameterList(), "20260522T120000Z")
     }
 
     @Test
@@ -316,11 +298,7 @@ class RecurrenceFieldsHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals(1, output.exDates.size)
-        assertEquals(
-            ExDate<Temporal>(ParameterList(listOf(TzId("Europe/Vienna"))), "20260522T140000"),
-            output.exDates.first()
-        )
+        output.exDates.shouldBeSingle() shouldBe ExDate<Temporal>(ParameterList(listOf(TzId("Europe/Vienna"))), "20260522T140000")
     }
 
     @Test
@@ -336,11 +314,7 @@ class RecurrenceFieldsHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals(1, output.exDates.size)
-        assertEquals(
-            ExDate<Temporal>(ParameterList(), "20260522T120000Z"),
-            output.exDates.first()
-        )
+        output.exDates.shouldBeSingle() shouldBe ExDate<Temporal>(ParameterList(), "20260522T120000Z")
     }
 
     @Test
@@ -359,13 +333,12 @@ class RecurrenceFieldsHandlerTest {
 
         handler.process(from = input, main = main, to = output)
 
-        assertNull(output.rRule)
-        assertTrue(output.rDates.isEmpty())
-        assertTrue(output.exDates.isEmpty())
-        assertEquals(
-            RecurrenceId<Temporal>(ParameterList(), "20260516T120000Z"),
-            output.recurrenceId
-        )
+        assertSoftly(output) {
+            rRule.shouldBeNull()
+            rDates.shouldBeEmpty()
+            exDates.shouldBeEmpty()
+            recurrenceId shouldBe RecurrenceId<Temporal>(ParameterList(), "20260516T120000Z")
+        }
     }
 
     @Test
@@ -381,10 +354,7 @@ class RecurrenceFieldsHandlerTest {
 
         handler.process(from = input, main = main, to = output)
 
-        assertEquals(
-            RecurrenceId<Temporal>(ParameterList(), "20260516T120000Z"),
-            output.recurrenceId
-        )
+        output.recurrenceId shouldBe RecurrenceId<Temporal>(ParameterList(), "20260516T120000Z")
     }
 
     @Test
@@ -400,10 +370,7 @@ class RecurrenceFieldsHandlerTest {
 
         handler.process(from = input, main = main, to = output)
 
-        assertEquals(
-            RecurrenceId<Temporal>(ParameterList(), "20260516T120000Z"),
-            output.recurrenceId
-        )
+        output.recurrenceId shouldBe RecurrenceId<Temporal>(ParameterList(), "20260516T120000Z")
     }
 
     @Test
@@ -419,10 +386,7 @@ class RecurrenceFieldsHandlerTest {
 
         handler.process(from = input, main = main, to = output)
 
-        assertEquals(
-            RecurrenceId<Temporal>(ParameterList(listOf(TzId("Europe/Vienna"))), "20260516T120000"),
-            output.recurrenceId
-        )
+        output.recurrenceId shouldBe RecurrenceId<Temporal>(ParameterList(listOf(TzId("Europe/Vienna"))), "20260516T120000")
     }
 
     @Test
@@ -433,7 +397,7 @@ class RecurrenceFieldsHandlerTest {
 
         handler.process(from = input, main = main, to = output)
 
-        assertEquals(RecurrenceId<Temporal>(ParameterList(), "20260516T120000"), output.recurrenceId)
+        output.recurrenceId shouldBe RecurrenceId<Temporal>(ParameterList(), "20260516T120000")
     }
 
     @Test
@@ -449,10 +413,7 @@ class RecurrenceFieldsHandlerTest {
 
         handler.process(from = input, main = main, to = output)
 
-        assertEquals(
-            RecurrenceId<Temporal>(ParameterList(listOf(Value.DATE)), "20260523"),
-            output.recurrenceId
-        )
+        output.recurrenceId shouldBe RecurrenceId<Temporal>(ParameterList(listOf(Value.DATE)), "20260523")
     }
 
     @Test
@@ -463,7 +424,7 @@ class RecurrenceFieldsHandlerTest {
 
         handler.process(from = input, main = main, to = output)
 
-        assertNull(output.recurrenceId)
+        output.recurrenceId.shouldBeNull()
     }
 }
 

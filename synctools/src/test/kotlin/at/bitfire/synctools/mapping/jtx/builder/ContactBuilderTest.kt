@@ -8,11 +8,11 @@ import android.content.ContentValues
 import android.content.Entity
 import at.bitfire.synctools.icalendar.propertyListOf
 import at.techbee.jtx.JtxContract
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VToDo
 import net.fortuna.ical4j.model.property.Contact
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -29,8 +29,10 @@ class ContactBuilderTest {
 
         builder.build(from = task, main = task, to = output)
 
-        assertTrue(output.entityValues.containsKey(JtxContract.JtxICalObject.CONTACT))
-        assertNull(output.entityValues.get(JtxContract.JtxICalObject.CONTACT))
+        assertSoftly(output.entityValues) {
+            containsKey(JtxContract.JtxICalObject.CONTACT) shouldBe true
+            get(JtxContract.JtxICalObject.CONTACT).shouldBeNull()
+        }
     }
 
     @Test
@@ -41,6 +43,6 @@ class ContactBuilderTest {
 
         builder.build(from = task, main = main, to = output)
 
-        assertEquals("John Doe <john@example.com>", output.entityValues.get(JtxContract.JtxICalObject.CONTACT))
+        output.entityValues.get(JtxContract.JtxICalObject.CONTACT) shouldBe "John Doe <john@example.com>"
     }
 }

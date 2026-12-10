@@ -19,13 +19,15 @@ import at.bitfire.synctools.storage.BatchOperation
 import at.bitfire.synctools.storage.LocalStorageClient
 import at.bitfire.synctools.test.shouldMatch
 import at.bitfire.synctools.test.shouldMatchIgnoringExtraFields
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.collections.shouldBeSingle
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.AfterClass
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertNull
 import org.junit.BeforeClass
 import org.junit.ClassRule
 import org.junit.Test
@@ -133,7 +135,7 @@ class AndroidCalendarTest {
     fun testCountEvents_empty() {
         // Test counting when calendar is empty
         val count = calendar.countEvents(null, null)
-        assertEquals(0, count)
+        count shouldBe 0
     }
 
     @Test
@@ -153,7 +155,7 @@ class AndroidCalendarTest {
         )))
         
         val count = calendar.countEvents(null, null)
-        assertEquals(2, count)
+        count shouldBe 2
     }
 
     @Test
@@ -174,7 +176,7 @@ class AndroidCalendarTest {
         
         val filteredCount = calendar.countEvents("${Events.DTSTART}=?",
             arrayOf(testStartMillis.toString()))
-        assertEquals(1, filteredCount)
+        filteredCount shouldBe 1
     }
 
     @Test
@@ -189,13 +191,13 @@ class AndroidCalendarTest {
         
         val noMatchCount = calendar.countEvents("${Events.DTSTART}=?",
             arrayOf((testStartTime + Duration.ofHours(24)).toEpochMilli().toString()))
-        assertEquals(0, noMatchCount)
+        noMatchCount shouldBe 0
     }
 
     @Test
     fun testFindEvent() = runTest {
         // no result
-        assertNull(calendar.findEvent("${Events.DTSTART}=?", arrayOf(testStartMillis.toString())))
+        calendar.findEvent("${Events.DTSTART}=?", arrayOf(testStartMillis.toString())).shouldBeNull()
 
         // insert event
         val entity = Entity(contentValuesOf(
@@ -208,8 +210,7 @@ class AndroidCalendarTest {
 
         // not it finds a result
         val result = calendar.queryEvents("${Events.DTSTART}=?", arrayOf(testStartMillis.toString())).toList()
-        assertEquals(1, result.size)
-        result.first() shouldMatchIgnoringExtraFields entity
+        result.shouldBeSingle() shouldMatchIgnoringExtraFields entity
     }
 
     @Test
@@ -226,7 +227,7 @@ class AndroidCalendarTest {
 
     @Test
     fun testFindEventRow_NotExisting() {
-        assertNull(calendar.findEventRow(arrayOf(Events.TITLE), "${Events.DTSTART}=?", arrayOf(testStartMillis.toString())))
+        calendar.findEventRow(arrayOf(Events.TITLE), "${Events.DTSTART}=?", arrayOf(testStartMillis.toString())).shouldBeNull()
     }
 
     // getEvent and getEventEntity are implicitly tested by testAddEvent_and_GetEvent
@@ -266,14 +267,8 @@ class AndroidCalendarTest {
         calendar.iterateEventRows(arrayOf(Events._ID, Events.TITLE), null, null) { row ->
             result += row
         }
-        assertEquals(
-            setOf(id1, id2),
-            result.map { it.getAsLong(Events._ID) }.toSet()
-        )
-        assertEquals(
-            setOf("Some Event 1", "Some Event 2"),
-            result.map { it.getAsString(Events.TITLE) }.toSet()
-        )
+        result.map { it.getAsLong(Events._ID) }.toSet() shouldBe setOf(id1, id2)
+        result.map { it.getAsString(Events.TITLE) }.toSet() shouldBe setOf("Some Event 1", "Some Event 2")
     }
 
     @Test
@@ -292,30 +287,18 @@ class AndroidCalendarTest {
         )))
 
         val result = calendar.queryEvents(null, null).toList()
-        assertEquals(
-            setOf(id1, id2),
-            result.map { it.entityValues.getAsLong(Events._ID) }.toSet()
-        )
-        assertEquals(
-            setOf("Some Event 1", "Some Event 2"),
-            result.map { it.entityValues.getAsString(Events.TITLE) }.toSet()
-        )
+        result.map { it.entityValues.getAsLong(Events._ID) }.toSet() shouldBe setOf(id1, id2)
+        result.map { it.entityValues.getAsString(Events.TITLE) }.toSet() shouldBe setOf("Some Event 1", "Some Event 2")
     }
 
     @Test
     fun testGetStatusUpdateWorkaround_NoStatusUpdate() {
-        assertEquals(
-            AndroidCalendar.StatusUpdateWorkaround.NO_WORKAROUND,
-            calendar.getStatusUpdateWorkaround(0, ContentValues())
-        )
+        calendar.getStatusUpdateWorkaround(0, ContentValues()) shouldBe AndroidCalendar.StatusUpdateWorkaround.NO_WORKAROUND
     }
 
     @Test
     fun testGetStatusUpdateWorkaround_UpdateStatusToNonNull() {
-        assertEquals(
-            AndroidCalendar.StatusUpdateWorkaround.NO_WORKAROUND,
-            calendar.getStatusUpdateWorkaround(0, contentValuesOf(Events.STATUS to Events.STATUS_TENTATIVE))
-        )
+        calendar.getStatusUpdateWorkaround(0, contentValuesOf(Events.STATUS to Events.STATUS_TENTATIVE)) shouldBe AndroidCalendar.StatusUpdateWorkaround.NO_WORKAROUND
     }
 
     @Test
@@ -327,10 +310,7 @@ class AndroidCalendarTest {
             Events.TITLE to "Event without status",
             Events.STATUS to null
         )))
-        assertEquals(
-            AndroidCalendar.StatusUpdateWorkaround.DONT_UPDATE_STATUS,
-            calendar.getStatusUpdateWorkaround(id, contentValuesOf(Events.STATUS to null))
-        )
+        calendar.getStatusUpdateWorkaround(id, contentValuesOf(Events.STATUS to null)) shouldBe AndroidCalendar.StatusUpdateWorkaround.DONT_UPDATE_STATUS
     }
 
     @Test
@@ -342,10 +322,7 @@ class AndroidCalendarTest {
             Events.TITLE to "Event without status",
             Events.STATUS to Events.STATUS_TENTATIVE
         )))
-        assertEquals(
-            AndroidCalendar.StatusUpdateWorkaround.REBUILD_EVENT,
-            calendar.getStatusUpdateWorkaround(id, contentValuesOf(Events.STATUS to null))
-        )
+        calendar.getStatusUpdateWorkaround(id, contentValuesOf(Events.STATUS to null)) shouldBe AndroidCalendar.StatusUpdateWorkaround.REBUILD_EVENT
     }
 
     @Test
@@ -359,7 +336,7 @@ class AndroidCalendarTest {
 
         calendar.updateEventRow(id, contentValuesOf(Events.TITLE to "New Title"))
 
-        assertEquals("New Title", calendar.getEvent(id)!!.entityValues.getAsString(Events.TITLE))
+        calendar.getEvent(id)!!.entityValues.getAsString(Events.TITLE) shouldBe "New Title"
     }
 
     @Test
@@ -375,7 +352,7 @@ class AndroidCalendarTest {
         calendar.updateEventRow(id, contentValuesOf(Events.TITLE to "New Title"), batch)
         batch.commit()
 
-        assertEquals("New Title", calendar.getEvent(id)!!.entityValues.getAsString(Events.TITLE))
+        calendar.getEvent(id)!!.entityValues.getAsString(Events.TITLE) shouldBe "New Title"
     }
 
     @Test
@@ -395,7 +372,7 @@ class AndroidCalendarTest {
 
         // update with modified title
         entity.entityValues.put(Events.TITLE, "New Title")
-        assertEquals(id, calendar.updateEvent(id, entity))
+        calendar.updateEvent(id, entity) shouldBe id
 
         val result = calendar.getEvent(id)!!
         result shouldMatchIgnoringExtraFields entity
@@ -415,14 +392,14 @@ class AndroidCalendarTest {
         entity.entityValues.put(Events.TITLE, "New Title")
         entity.entityValues.putNull(Events.STATUS)          // triggers re-build
         val newId = calendar.updateEvent(id, entity)
-        assertNotEquals(newId, id)
+        newId shouldNotBe id
 
         // old event is deleted
-        assertNull(calendar.getEvent(id))
+        calendar.getEvent(id).shouldBeNull()
 
         // new event doesn't have status
         val newEvent = calendar.getEvent(newId)!!
-        assertNull(newEvent.entityValues.getAsInteger(Events.STATUS))   // verify that it's null
+        newEvent.entityValues.getAsInteger(Events.STATUS).shouldBeNull()   // verify that it's null
         val expected = Entity(ContentValues(entity.entityValues).apply {
             remove(Events.STATUS)       // is null in provider and thus not returned by getEvent
         })
@@ -444,7 +421,7 @@ class AndroidCalendarTest {
             arrayOf(testStartMillis.toString())
         )
 
-        assertEquals("New Title", calendar.getEvent(id)!!.entityValues.getAsString(Events.TITLE))
+        calendar.getEvent(id)!!.entityValues.getAsString(Events.TITLE) shouldBe "New Title"
     }
 
     @Test
@@ -458,7 +435,7 @@ class AndroidCalendarTest {
 
         calendar.deleteEvent(id)
 
-        assertNull(calendar.getEvent(id))
+        calendar.getEvent(id).shouldBeNull()
     }
 
 
@@ -472,7 +449,7 @@ class AndroidCalendarTest {
             Events.DTEND to (testStartTime + Duration.ofHours(1)).toEpochMilli(),
             Events.TITLE to "Event with 1 instance"
         )))
-        assertEquals(1, calendar.numInstances(id))
+        calendar.numInstances(id) shouldBe 1
     }
 
     @Test
@@ -484,7 +461,7 @@ class AndroidCalendarTest {
             Events.TITLE to "Event with 5 instances",
             Events.RRULE to "FREQ=DAILY;COUNT=5"
         )))
-        assertEquals(5, calendar.numInstances(id))
+        calendar.numInstances(id) shouldBe 5
     }
 
     @Test
@@ -496,7 +473,7 @@ class AndroidCalendarTest {
             Events.TITLE to "Event without end",
             Events.RRULE to "FREQ=DAILY"
         )))
-        assertNull(calendar.numInstances(id))
+        calendar.numInstances(id).shouldBeNull()
     }
 
     @Test
@@ -510,9 +487,9 @@ class AndroidCalendarTest {
         )))
 
         if (AndroidCalendarProvider.supportsYear2074) {
-            assertEquals(52, calendar.numInstances(id))
+            calendar.numInstances(id) shouldBe 52
         } else {
-            assertNull(calendar.numInstances(id))
+            calendar.numInstances(id).shouldBeNull()
         }
     }
 
@@ -525,7 +502,7 @@ class AndroidCalendarTest {
             Events.TITLE to "Event with 2 years",
             Events.RRULE to "FREQ=DAILY;UNTIL=20240120T010203Z"
         )))
-        assertEquals(365 * 2 + 1, calendar.numInstances(id))
+        calendar.numInstances(id) shouldBe 365 * 2 + 1
     }
 
     @Test
@@ -538,7 +515,7 @@ class AndroidCalendarTest {
             Events.RRULE to "FREQ=DAILY;COUNT=5",
             Events.EXDATE to "20220121T010203Z"
         )))
-        assertEquals(4, calendar.numInstances(id))
+        calendar.numInstances(id) shouldBe 4
     }
 
     @Test
@@ -570,7 +547,7 @@ class AndroidCalendarTest {
                 ))
             )
         ))
-        assertEquals(5 - /* one canceled */ 1, calendar.numInstances(id))
+        calendar.numInstances(id) shouldBe 5 - /* one canceled */ 1
     }
 
     @Test
@@ -601,7 +578,7 @@ class AndroidCalendarTest {
                 ))
             )
         ))
-        assertEquals(5 + /* one extra outside the recurrence */ 1, calendar.numInstances(id))
+        calendar.numInstances(id) shouldBe 5 + /* one extra outside the recurrence */ 1
     }
 
     @Test
@@ -649,14 +626,14 @@ class AndroidCalendarTest {
             )
         ))
 
-        assertEquals(0, calendar.numInstances(id))
+        calendar.numInstances(id) shouldBe 0
 
         // this method should mark the event as deleted
         calendar.deleteDirtyEventsWithoutInstances()
 
         // verify that event is now marked as deleted
         val result = calendar.getEventRow(id)!!
-        assertEquals(1, result.getAsInteger(Events.DELETED))
+        result.getAsInteger(Events.DELETED) shouldBe 1
     }
 
     @Test
@@ -683,15 +660,17 @@ class AndroidCalendarTest {
                 // however second instance is NOT canceled
             )
         ))
-        assertEquals(1, calendar.numInstances(id))
+        calendar.numInstances(id) shouldBe 1
 
         // this method should mark the event as deleted
         calendar.deleteDirtyEventsWithoutInstances()
 
         // verify that event is still marked as dirty, but not as deleted
         val result = calendar.getEventRow(id)!!
-        assertEquals(1, result.getAsInteger(Events.DIRTY))
-        assertEquals(0, result.getAsInteger(Events.DELETED))
+        assertSoftly(result) {
+            getAsInteger(Events.DIRTY) shouldBe 1
+            getAsInteger(Events.DELETED) shouldBe 0
+        }
     }
 
 
@@ -702,7 +681,7 @@ class AndroidCalendarTest {
         // create new calendar
         val testCalendar = try {
             val newCalendar = TestCalendar.create(testAccount, client)
-            assertEquals("ical4android Test Calendar", newCalendar.displayName)
+            newCalendar.displayName shouldBe "ical4android Test Calendar"
             
             // update display name
             val newDisplayName = "Updated Display Name"
@@ -711,11 +690,11 @@ class AndroidCalendarTest {
             // verify that both the cached valeu provider.getCalendar() of the existing calendar return the new value
 
             // verify cached value
-            assertEquals(newDisplayName, newCalendar.displayName)
+            newCalendar.displayName shouldBe newDisplayName
 
             // verify actual value
             val fromProvider = calendar.provider.getCalendar(newCalendar.id)
-            assertEquals(newDisplayName, fromProvider?.displayName)
+            fromProvider?.displayName shouldBe newDisplayName
             
             newCalendar
         } finally {

@@ -9,13 +9,15 @@ import android.content.ContentValues
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.storage.TaskProvider
 import at.bitfire.synctools.storage.plusAssign
+import io.kotest.assertions.assertSoftly
+import io.kotest.assertions.withClue
+import io.kotest.matchers.comparables.shouldBeGreaterThan
+import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import org.dmfs.tasks.contract.TaskContract
 import org.dmfs.tasks.contract.TaskContract.TaskLists
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.UUID
 
@@ -38,7 +40,7 @@ class DmfsTaskListProviderTest(providerName: TaskProvider.ProviderName) :
 
         val id = dmfsTaskListProvider.createTaskList(info)
         try {
-            assertTrue("Created task list ID should be positive", id > 0)
+            withClue("Created task list ID should be positive") { id shouldBeGreaterThan 0 }
         } finally {
             dmfsTaskListProvider.deleteTaskList(id)
         }
@@ -53,9 +55,9 @@ class DmfsTaskListProviderTest(providerName: TaskProvider.ProviderName) :
             )
         )
         try {
-            assertNotNull("Created task list should not be null", taskList)
-            assertEquals("Test Create And Get", taskList.name)
-            assertEquals(0xff0000ffL, taskList.values.getAsLong(TaskLists.LIST_COLOR))
+            withClue("Created task list should not be null") { taskList.shouldNotBeNull() }
+            taskList.name shouldBe "Test Create And Get"
+            taskList.values.getAsLong(TaskLists.LIST_COLOR) shouldBe 0xff0000ffL
         } finally {
             taskList.delete()
         }
@@ -82,9 +84,9 @@ class DmfsTaskListProviderTest(providerName: TaskProvider.ProviderName) :
                 arrayOf("findtasklists@example.com"),
                 "${TaskLists.LIST_NAME} ASC"
             )
-            assertTrue("Should find at least 2 task lists", taskLists.size >= 2)
-            assertEquals("Find Test List 1", taskLists[0].name)
-            assertEquals("Find Test List 2", taskLists[1].name)
+            withClue("Should find at least 2 task lists") { taskLists.size shouldBeGreaterThanOrEqualTo 2 }
+            taskLists[0].name shouldBe "Find Test List 1"
+            taskLists[1].name shouldBe "Find Test List 2"
         } finally {
             taskList1.delete()
             taskList2.delete()
@@ -106,15 +108,15 @@ class DmfsTaskListProviderTest(providerName: TaskProvider.ProviderName) :
                 "${TaskLists.OWNER}=?",
                 arrayOf("first-test@example.com")
             )
-            assertNotNull("Should find task list", found)
-            assertEquals("First Test List", found?.name)
+            withClue("Should find task list") { found.shouldNotBeNull() }
+            found?.name shouldBe "First Test List"
 
             // Test not finding anything
             val notFound = dmfsTaskListProvider.findFirstTaskList(
                 "${TaskLists.OWNER}=?",
                 arrayOf("nonexistent@example.com")
             )
-            assertNull("Should not find task list", notFound)
+            withClue("Should not find task list") { notFound.shouldBeNull() }
         } finally {
             taskList.delete()
         }
@@ -129,10 +131,11 @@ class DmfsTaskListProviderTest(providerName: TaskProvider.ProviderName) :
         )
         try {
             val result = taskList.provider.getTaskListRow(taskList.id, arrayOf(TaskLists.LIST_NAME))
-            assertNotNull(result)
-            // Verify that only the requested field is present
-            assertEquals("Test Task List", result?.getAsString(TaskLists.LIST_NAME))
-            assertNull(result?.getAsString(TaskLists.OWNER))
+            assertSoftly(result.shouldNotBeNull()) {
+                // Verify that only the requested field is present
+                getAsString(TaskLists.LIST_NAME) shouldBe "Test Task List"
+                getAsString(TaskLists.OWNER).shouldBeNull()
+            }
         } finally {
             taskList.delete()
         }
@@ -142,7 +145,7 @@ class DmfsTaskListProviderTest(providerName: TaskProvider.ProviderName) :
     fun testGetTaskListRow_notFound() {
         // must not be present because we always clean up after tests
         val result = dmfsTaskListProvider.getTaskListRow(999)
-        assertNull(result)
+        result.shouldBeNull()
     }
 
     @Test
@@ -156,13 +159,13 @@ class DmfsTaskListProviderTest(providerName: TaskProvider.ProviderName) :
 
         try {
             val result = dmfsTaskListProvider.getTaskList(taskList.id)
-            assertNotNull("Should find task list by ID", result)
-            assertEquals("Get Test List", result?.name)
-            assertEquals(0xffff00ffL, result?.values?.getAsLong(TaskLists.LIST_COLOR))
+            withClue("Should find task list by ID") { result.shouldNotBeNull() }
+            result?.name shouldBe "Get Test List"
+            result?.values?.getAsLong(TaskLists.LIST_COLOR) shouldBe 0xffff00ffL
 
             // Test with non-existent ID (doesn't need cleanup)
             val notFound = dmfsTaskListProvider.getTaskList(99999)
-            assertNull("Should not find non-existent task list", notFound)
+            withClue("Should not find non-existent task list") { notFound.shouldBeNull() }
         } finally {
             taskList.delete()
         }
@@ -182,12 +185,12 @@ class DmfsTaskListProviderTest(providerName: TaskProvider.ProviderName) :
             updateValues.put(TaskLists.LIST_COLOR, 0xff000000L)
 
             val updatedCount = dmfsTaskListProvider.updateTaskList(taskList.id, updateValues)
-            assertEquals("Should update exactly one row", 1, updatedCount)
+            withClue("Should update exactly one row") { updatedCount shouldBe 1 }
 
             val result = dmfsTaskListProvider.getTaskList(taskList.id)
-            assertNotNull("Task list should still exist", result)
-            assertEquals("Updated List Name", result?.name)
-            assertEquals(0xff000000L, result?.values?.getAsLong(TaskLists.LIST_COLOR))
+            withClue("Task list should still exist") { result.shouldNotBeNull() }
+            result?.name shouldBe "Updated List Name"
+            result?.values?.getAsLong(TaskLists.LIST_COLOR) shouldBe 0xff000000L
         } finally {
             taskList.delete()
         }
@@ -205,7 +208,7 @@ class DmfsTaskListProviderTest(providerName: TaskProvider.ProviderName) :
         )
         try {
             val row = dmfsTaskListProvider.getTaskListRow(taskList.id, arrayOf(DmfsTaskListProvider.COLUMN_TASK_LIST_URL))
-            assertEquals(url, row?.getAsString(DmfsTaskListProvider.COLUMN_TASK_LIST_URL))
+            row?.getAsString(DmfsTaskListProvider.COLUMN_TASK_LIST_URL) shouldBe url
         } finally {
             taskList.delete()
         }
@@ -222,19 +225,19 @@ class DmfsTaskListProviderTest(providerName: TaskProvider.ProviderName) :
         try {
             // Verify task list exists
             val taskListBefore = dmfsTaskListProvider.getTaskList(id)
-            assertNotNull("Task list should exist before deletion", taskListBefore)
+            withClue("Task list should exist before deletion") { taskListBefore.shouldNotBeNull() }
 
             // Delete it
             val deleted = dmfsTaskListProvider.deleteTaskList(id)
-            assertTrue("Should successfully delete task list", deleted)
+            withClue("Should successfully delete task list") { deleted shouldBe true }
 
             // Verify it's gone
             val taskListAfter = dmfsTaskListProvider.getTaskList(id)
-            assertNull("Task list should not exist after deletion", taskListAfter)
+            withClue("Task list should not exist after deletion") { taskListAfter.shouldBeNull() }
 
             // Test deleting non-existent ID (doesn't need cleanup)
             val notDeleted = dmfsTaskListProvider.deleteTaskList(99999)
-            assertFalse("Should not delete non-existent task list", notDeleted)
+            withClue("Should not delete non-existent task list") { notDeleted shouldBe false }
         } finally {
             dmfsTaskListProvider.deleteTaskList(id)
         }

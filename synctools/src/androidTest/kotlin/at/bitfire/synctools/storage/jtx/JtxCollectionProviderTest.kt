@@ -11,10 +11,14 @@ import at.bitfire.synctools.storage.LocalStorageClient
 import at.bitfire.synctools.storage.TaskProvider
 import at.bitfire.synctools.test.GrantPermissionOrSkipRule
 import at.techbee.jtx.JtxContract
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldBeSingle
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import org.junit.After
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -46,7 +50,7 @@ class JtxCollectionProviderTest {
         provider.findCollections().forEach { collection ->
             collection.delete()
         }
-        assertEquals(0, provider.findCollections().size)
+        provider.findCollections().shouldBeEmpty()
         client.close()
     }
 
@@ -62,18 +66,20 @@ class JtxCollectionProviderTest {
     fun testCreateAndGetCollection() {
         val collection = provider.createAndGetCollection(sampleValues())
 
-        assertEquals(testAccount.name, collection.values.getAsString(JtxContract.JtxCollection.ACCOUNT_NAME))
-        assertEquals(testAccount.type, collection.values.getAsString(JtxContract.JtxCollection.ACCOUNT_TYPE))
-        assertEquals("https://example.com/test", collection.url)
-        assertEquals("Test Collection", collection.displayName)
+        assertSoftly(collection) {
+            values.getAsString(JtxContract.JtxCollection.ACCOUNT_NAME) shouldBe testAccount.name
+            values.getAsString(JtxContract.JtxCollection.ACCOUNT_TYPE) shouldBe testAccount.type
+            url shouldBe "https://example.com/test"
+            displayName shouldBe "Test Collection"
+        }
 
         // clean up
-        assertEquals(1, collection.delete())
+        collection.delete() shouldBe 1
     }
 
     @Test
     fun testFindCollections_empty() {
-        assertEquals(0, provider.findCollections().size)
+        provider.findCollections().shouldBeEmpty()
     }
 
     @Test
@@ -82,7 +88,7 @@ class JtxCollectionProviderTest {
         provider.createCollection(sampleValues("Collection B"))
 
         val collections = provider.findCollections()
-        assertEquals(2, collections.size)
+        collections shouldHaveSize 2
     }
 
     @Test
@@ -94,8 +100,7 @@ class JtxCollectionProviderTest {
             where = "${JtxContract.JtxCollection.DISPLAYNAME} = ?",
             whereArgs = arrayOf("Collection A")
         )
-        assertEquals(1, collections.size)
-        assertEquals("Collection A", collections[0].displayName)
+        collections.shouldBeSingle().displayName shouldBe "Collection A"
     }
 
     @Test
@@ -103,14 +108,13 @@ class JtxCollectionProviderTest {
         provider.createCollection(sampleValues())
 
         val collection = provider.findFirstCollection()
-        assertNotNull(collection)
-        assertEquals("Test Collection", collection!!.displayName)
+        collection.shouldNotBeNull().displayName shouldBe "Test Collection"
     }
 
     @Test
     fun testFindFirstCollection_notFound() {
         val collection = provider.findFirstCollection()
-        assertNull(collection)
+        collection.shouldBeNull()
     }
 
     @Test
@@ -118,15 +122,15 @@ class JtxCollectionProviderTest {
         val id = provider.createCollection(sampleValues())
 
         val collection = provider.getCollection(id)
-        assertNotNull(collection)
-        assertEquals(id, collection!!.id)
-        assertEquals("Test Collection", collection.displayName)
+        collection.shouldNotBeNull()
+        collection.id shouldBe id
+        collection.displayName shouldBe "Test Collection"
     }
 
     @Test
     fun testGetCollection_notFound() {
         val collection = provider.getCollection(Long.MAX_VALUE)
-        assertNull(collection)
+        collection.shouldBeNull()
     }
 
     @Test
@@ -136,27 +140,27 @@ class JtxCollectionProviderTest {
         val updatedRows = provider.updateCollection(id, contentValuesOf(
             JtxContract.JtxCollection.DISPLAYNAME to "Updated Name"
         ))
-        assertEquals(1, updatedRows)
+        updatedRows shouldBe 1
 
         val updated = provider.getCollection(id)
-        assertEquals("Updated Name", updated?.displayName)
+        updated?.displayName shouldBe "Updated Name"
     }
 
     @Test
     fun testDeleteCollection() {
         val id = provider.createCollection(sampleValues())
-        assertEquals(1, provider.findCollections().size)
+        provider.findCollections() shouldHaveSize 1
 
         val deletedRows = provider.deleteCollection(id)
-        assertEquals(1, deletedRows)
-        assertEquals(0, provider.findCollections().size)
+        deletedRows shouldBe 1
+        provider.findCollections().shouldBeEmpty()
     }
 
     @Test
     fun testDeleteCollection_viaCollectionObject() {
         val collection = provider.createAndGetCollection(sampleValues())
-        assertEquals(1, collection.delete())
-        assertEquals(0, provider.findCollections().size)
+        collection.delete() shouldBe 1
+        provider.findCollections().shouldBeEmpty()
     }
 
     @Test
@@ -164,7 +168,7 @@ class JtxCollectionProviderTest {
         val id = provider.createCollection(sampleValues())
 
         provider.writeCollectionSyncState(id, null)
-        assertNull(provider.readCollectionSyncState(id))
+        provider.readCollectionSyncState(id).shouldBeNull()
     }
 
     @Test
@@ -172,7 +176,7 @@ class JtxCollectionProviderTest {
         val id = provider.createCollection(sampleValues())
 
         provider.writeCollectionSyncState(id, "ctag-12345")
-        assertEquals("ctag-12345", provider.readCollectionSyncState(id))
+        provider.readCollectionSyncState(id) shouldBe "ctag-12345"
     }
 
     @Test
@@ -181,7 +185,7 @@ class JtxCollectionProviderTest {
 
         provider.writeCollectionSyncState(id, "ctag-first")
         provider.writeCollectionSyncState(id, "ctag-second")
-        assertEquals("ctag-second", provider.readCollectionSyncState(id))
+        provider.readCollectionSyncState(id) shouldBe "ctag-second"
     }
 
 }

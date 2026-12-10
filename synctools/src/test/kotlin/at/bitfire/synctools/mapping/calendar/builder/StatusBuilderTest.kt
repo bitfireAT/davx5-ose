@@ -8,11 +8,11 @@ import android.content.ContentValues
 import android.content.Entity
 import android.provider.CalendarContract.Events
 import at.bitfire.synctools.icalendar.propertyListOf
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VEvent
 import net.fortuna.ical4j.model.property.immutable.ImmutableStatus
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -30,8 +30,10 @@ class StatusBuilderTest {
             main = VEvent(),
             to = result
         )
-        assertTrue(result.entityValues.containsKey(Events.STATUS))
-        assertNull(result.entityValues.get(Events.STATUS))
+        assertSoftly(result.entityValues) {
+            containsKey(Events.STATUS) shouldBe true
+            get(Events.STATUS).shouldBeNull()
+        }
     }
 
     @Test
@@ -42,7 +44,7 @@ class StatusBuilderTest {
             main = VEvent(),
             to = result
         )
-        assertEquals(Events.STATUS_CONFIRMED, result.entityValues.getAsInteger(Events.STATUS))
+        result.entityValues.getAsInteger(Events.STATUS) shouldBe Events.STATUS_CONFIRMED
     }
 
     @Test
@@ -53,7 +55,7 @@ class StatusBuilderTest {
             main = VEvent(),
             to = result
         )
-        assertEquals(Events.STATUS_CANCELED, result.entityValues.getAsInteger(Events.STATUS))
+        result.entityValues.getAsInteger(Events.STATUS) shouldBe Events.STATUS_CANCELED
     }
 
     @Test
@@ -64,7 +66,7 @@ class StatusBuilderTest {
             main = VEvent(),
             to = result
         )
-        assertEquals(Events.STATUS_TENTATIVE, result.entityValues.getAsInteger(Events.STATUS))
+        result.entityValues.getAsInteger(Events.STATUS) shouldBe Events.STATUS_TENTATIVE
     }
 
     @Test
@@ -75,7 +77,7 @@ class StatusBuilderTest {
             main = VEvent(),
             to = result
         )
-        assertEquals(Events.STATUS_TENTATIVE, result.entityValues.getAsInteger(Events.STATUS))
+        result.entityValues.getAsInteger(Events.STATUS) shouldBe Events.STATUS_TENTATIVE
     }
 
 }

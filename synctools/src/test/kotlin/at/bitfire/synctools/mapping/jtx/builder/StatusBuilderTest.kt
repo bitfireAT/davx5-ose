@@ -11,12 +11,13 @@ import at.bitfire.synctools.icalendar.propertyListOf
 import at.bitfire.synctools.test.shouldMatch
 import at.techbee.jtx.JtxContract
 import at.techbee.jtx.JtxContract.JtxICalObject.StatusJournal
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VJournal
 import net.fortuna.ical4j.model.component.VToDo
 import net.fortuna.ical4j.model.property.Status
 import net.fortuna.ical4j.model.property.immutable.ImmutableStatus
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -33,8 +34,10 @@ class StatusBuilderTest {
 
         builder.build(from = task, main = task, to = output)
 
-        assertTrue(output.entityValues.containsKey(JtxContract.JtxICalObject.STATUS))
-        assertNull(output.entityValues.get(JtxContract.JtxICalObject.STATUS))
+        assertSoftly(output.entityValues) {
+            containsKey(JtxContract.JtxICalObject.STATUS) shouldBe true
+            get(JtxContract.JtxICalObject.STATUS).shouldBeNull()
+        }
     }
 
     @Test

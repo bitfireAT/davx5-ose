@@ -21,13 +21,14 @@ import at.bitfire.synctools.vcard.property.XAbDate
 import ezvcard.property.Birthday
 import ezvcard.property.Email
 import ezvcard.util.PartialDate
+import io.kotest.assertions.assertSoftly
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.throwables.shouldThrowWithMessage
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.test.runTest
 import org.junit.AfterClass
-import org.junit.Assert.assertArrayEquals
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.BeforeClass
 import org.junit.ClassRule
 import org.junit.Test
@@ -51,7 +52,7 @@ class AndroidContactTest {
             val context = InstrumentationRegistry.getInstrumentation().context
             val provider = context.contentResolver.acquireContentProviderClient(ContactsContract.AUTHORITY)!!
             client = LocalStorageClient(provider)
-            assertNotNull(client)
+            client.shouldNotBeNull()
 
             addressBook = TestAddressBook.create(client)
         }
@@ -87,17 +88,19 @@ class AndroidContactTest {
         val contact2 = addressBook.findContactById(contact.id!!)
         try {
             val vcard2 = contact2.getContact()
-            assertEquals(vcard.displayName, vcard2.displayName)
-            assertEquals(vcard.prefix, vcard2.prefix)
-            assertEquals(vcard.givenName, vcard2.givenName)
-            assertEquals(vcard.familyName, vcard2.familyName)
-            assertEquals(vcard.suffix, vcard2.suffix)
-            assertEquals(vcard.phoneticGivenName, vcard2.phoneticGivenName)
-            assertEquals(vcard.phoneticMiddleName, vcard2.phoneticMiddleName)
-            assertEquals(vcard.phoneticFamilyName, vcard2.phoneticFamilyName)
-            assertEquals(vcard.birthDay, vcard2.birthDay)
-            assertArrayEquals(vcard.customDates.toArray(), vcard2.customDates.toArray())
-            assertNotNull(vcard.photo)
+            assertSoftly(vcard2) {
+                displayName shouldBe vcard.displayName
+                prefix shouldBe vcard.prefix
+                givenName shouldBe vcard.givenName
+                familyName shouldBe vcard.familyName
+                suffix shouldBe vcard.suffix
+                phoneticGivenName shouldBe vcard.phoneticGivenName
+                phoneticMiddleName shouldBe vcard.phoneticMiddleName
+                phoneticFamilyName shouldBe vcard.phoneticFamilyName
+                birthDay shouldBe vcard.birthDay
+                customDates.toArray() shouldBe vcard.customDates.toArray()
+            }
+            vcard.photo.shouldNotBeNull()
         } finally {
             contact2.delete()
         }
@@ -119,9 +122,11 @@ class AndroidContactTest {
         val dbContact2 = addressBook.findContactById(dbContact.id!!)
         try {
             val contact2 = dbContact2.getContact()
-            assertEquals("Test", contact2.displayName)
-            assertEquals("+12345", contact2.phoneNumbers.first().property.text)
-            assertEquals("test@example.com", contact2.emails.first().property.value)
+            assertSoftly(contact2) {
+                displayName shouldBe "Test"
+                phoneNumbers.first().property.text shouldBe "+12345"
+                emails.first().property.value shouldBe "test@example.com"
+            }
         } finally {
             dbContact2.delete()
         }
@@ -141,7 +146,7 @@ class AndroidContactTest {
         val contact2 = addressBook.findContactById(contact.id!!)
         try {
             val vcard2 = contact2.getContact()
-            assertEquals(4000, vcard2.emails.size)
+            vcard2.emails shouldHaveSize 4000
         } finally {
             contact2.delete()
         }

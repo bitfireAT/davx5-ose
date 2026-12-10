@@ -6,10 +6,10 @@ package at.bitfire.synctools.util
 
 import at.bitfire.dateTimeValue
 import at.bitfire.dateValue
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeSameInstanceAs
 import net.fortuna.ical4j.model.Recur
 import net.fortuna.ical4j.transform.recurrence.Frequency
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertSame
 import org.junit.Test
 import java.time.ZoneId
 import java.time.temporal.Temporal
@@ -27,7 +27,7 @@ class RecurrenceUtilsTest {
             startTemporal = dateValue("20250101")
         )
 
-        assertSame(recur, result)
+        result shouldBeSameInstanceAs recur
     }
 
     @Test
@@ -39,7 +39,7 @@ class RecurrenceUtilsTest {
             startTemporal = dateValue("20250101")
         )
 
-        assertSame(recur, result)
+        result shouldBeSameInstanceAs recur
     }
 
     @Test
@@ -49,10 +49,7 @@ class RecurrenceUtilsTest {
             startTemporal = dateTimeValue("20250101T010203", tzVienna)
         )
 
-        assertEquals(
-            dailyRecur(dateTimeValue("20251014T230203Z")),
-            result
-        )
+        result shouldBe dailyRecur(dateTimeValue("20251014T230203Z"))
     }
 
     @Test
@@ -62,10 +59,7 @@ class RecurrenceUtilsTest {
             startTemporal = dateValue("20250101")
         )
 
-        assertEquals(
-            dailyRecur(dateValue("20251015")),
-            result
-        )
+        result shouldBe dailyRecur(dateValue("20251015"))
     }
 
     @Test
@@ -75,10 +69,7 @@ class RecurrenceUtilsTest {
             startTemporal = dateTimeValue("20250101T010203Z")
         )
 
-        assertEquals(
-            dailyRecur(dateTimeValue("20251015T133118Z")),
-            result
-        )
+        result shouldBe dailyRecur(dateTimeValue("20251015T133118Z"))
     }
 
     @Test
@@ -90,7 +81,7 @@ class RecurrenceUtilsTest {
             startTemporal = dateTimeValue("20250101T010203", tzVienna)
         )
 
-        assertSame(recur, result)
+        result shouldBeSameInstanceAs recur
     }
 
     private fun dailyRecur(until: Temporal? = null): Recur<Temporal> {

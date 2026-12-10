@@ -7,8 +7,8 @@ package at.bitfire.synctools.mapping.contacts.handler
 import android.content.ContentValues
 import android.provider.ContactsContract.CommonDataKinds.Note
 import at.bitfire.synctools.mapping.contacts.Contact
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -17,21 +17,21 @@ import org.robolectric.RobolectricTestRunner
 class NoteHandlerTest {
 
     @Test
-    fun testNote_Empty() {
+    fun `handle() with empty NOTE sets no note`() {
         val contact = Contact()
         NoteHandler.handle(ContentValues().apply {
             putNull(Note.NOTE)
         }, contact)
-        assertNull(contact.note)
+        contact.note.shouldBeNull()
     }
 
     @Test
-    fun testNote_Value() {
+    fun `handle() with NOTE sets note`() {
         val contact = Contact()
         NoteHandler.handle(ContentValues().apply {
             put(Note.NOTE, "Some Note")
         }, contact)
-        assertEquals("Some Note", contact.note)
+        contact.note shouldBe "Some Note"
     }
 
 }

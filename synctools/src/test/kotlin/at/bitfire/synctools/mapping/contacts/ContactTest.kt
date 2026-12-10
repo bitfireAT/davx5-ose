@@ -14,13 +14,16 @@ import ezvcard.parameter.TelephoneType
 import ezvcard.property.Birthday
 import ezvcard.property.Email
 import ezvcard.util.PartialDate
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.collections.shouldBeSingle
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.comparables.shouldBeLessThan
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.test.runTest
-import org.junit.Assert.assertArrayEquals
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.InputStreamReader
 import java.io.Reader
@@ -53,7 +56,7 @@ class ContactTest {
 
 
     @Test
-    fun testToString_TruncatesLargeFields() {
+    fun `toString() truncates large fields`() {
         val c = Contact(
             displayName = "Test",
             members = mutableSetOf("1", "2", "3"),
@@ -63,137 +66,143 @@ class ContactTest {
             unknownProperties = "UNKNOWN:Property\n".repeat(1000)
         )
         val result = c.toString()
-        assertTrue(result.length < 4500)   // 2000 note + 2000 unknown properties + rest
+        result.length shouldBeLessThan 4500   // 2000 note + 2000 unknown properties + rest
     }
 
 
     @Test
-    fun testVCard3FieldsAsVCard3() = runTest {
+    fun `vCard3 fields regenerated as vCard3`() = runTest {
         val c = regenerate(parseContact("allfields-vcard3.vcf"), VCardVersion.V3_0)
 
         // UID
-        assertEquals("mostfields1@at.bitfire.vcard4android", c.uid)
+        c.uid shouldBe "mostfields1@at.bitfire.vcard4android"
 
         // FN
-        assertEquals("Ämi Display", c.displayName)
+        c.displayName shouldBe "Ämi Display"
 
         // N
-        assertEquals("Firstname", c.givenName)
-        assertEquals("Middlename1 Middlename2", c.middleName)
-        assertEquals("Lastname", c.familyName)
-        assertEquals("Förstnehm", c.phoneticGivenName)
-        assertEquals("Mittelnehm", c.phoneticMiddleName)
-        assertEquals("Laastnehm", c.phoneticFamilyName)
+        assertSoftly(c) {
+            givenName shouldBe "Firstname"
+            middleName shouldBe "Middlename1 Middlename2"
+            familyName shouldBe "Lastname"
+            phoneticGivenName shouldBe "Förstnehm"
+            phoneticMiddleName shouldBe "Mittelnehm"
+            phoneticFamilyName shouldBe "Laastnehm"
+        }
 
         // phonetic names
-        assertEquals("Förstnehm", c.phoneticGivenName)
-        assertEquals("Mittelnehm", c.phoneticMiddleName)
-        assertEquals("Laastnehm", c.phoneticFamilyName)
+        assertSoftly(c) {
+            phoneticGivenName shouldBe "Förstnehm"
+            phoneticMiddleName shouldBe "Mittelnehm"
+            phoneticFamilyName shouldBe "Laastnehm"
+        }
 
         // TEL
-        assertEquals(2, c.phoneNumbers.size)
-        var phone = c.phoneNumbers.first()
-        assertEquals("Useless", phone.label)
-        assertTrue(phone.property.types.contains(TelephoneType.VOICE))
-        assertTrue(phone.property.types.contains(TelephoneType.HOME))
-        assertTrue(phone.property.types.contains(TelephoneType.PREF))
-        assertNull(phone.property.pref)
-        assertEquals("+49 1234 56788", phone.property.text)
-        phone = c.phoneNumbers[1]
-        assertNull(phone.label)
-        assertTrue(phone.property.types.contains(TelephoneType.FAX))
-        assertEquals("+1-800-MYFAX", phone.property.text)
+        c.phoneNumbers shouldHaveSize 2
+        assertSoftly(c.phoneNumbers[0]) {
+            label shouldBe "Useless"
+            property.types shouldContain TelephoneType.VOICE
+            property.types shouldContain TelephoneType.HOME
+            property.types shouldContain TelephoneType.PREF
+            property.pref.shouldBeNull()
+            property.text shouldBe "+49 1234 56788"
+        }
+        assertSoftly(c.phoneNumbers[1]) {
+            label.shouldBeNull()
+            property.types shouldContain TelephoneType.FAX
+            property.text shouldBe "+1-800-MYFAX"
+        }
 
         // EMAIL
-        assertEquals(2, c.emails.size)
-        var email = c.emails.first()
-        assertNull(email.label)
-        assertTrue(email.property.types.contains(EmailType.HOME))
-        assertTrue(email.property.types.contains(EmailType.PREF))
-        assertNull(email.property.pref)
-        assertEquals("private@example.com", email.property.value)
-        email = c.emails[1]
-        assertEquals("@work", email.label)
-        assertTrue(email.property.types.contains(EmailType.WORK))
-        assertEquals("work@example.com", email.property.value)
+        c.emails shouldHaveSize 2
+        assertSoftly(c.emails[0]) {
+            label.shouldBeNull()
+            property.types shouldContain EmailType.HOME
+            property.types shouldContain EmailType.PREF
+            property.pref.shouldBeNull()
+            property.value shouldBe "private@example.com"
+        }
+        assertSoftly(c.emails[1]) {
+            label shouldBe "@work"
+            property.types shouldContain EmailType.WORK
+            property.value shouldBe "work@example.com"
+        }
 
         // ORG, TITLE, ROLE
-        assertEquals(
-                listOf("ABC, Inc.", "North American Division", "Marketing"),
-                c.organization!!.values
-        )
-        assertEquals("Director, Research and Development", c.jobTitle)
-        assertEquals("Programmer", c.jobDescription)
+        assertSoftly(c) {
+            organization!!.values shouldBe listOf("ABC, Inc.", "North American Division", "Marketing")
+            jobTitle shouldBe "Director, Research and Development"
+            jobDescription shouldBe "Programmer"
+        }
 
         // IMPP
-        assertEquals(3, c.impps.size)
-        var impp = c.impps.first()
-        assertEquals("MyIM", impp.label)
-        assertTrue(impp.property.types.contains(ImppType.PERSONAL))
-        assertTrue(impp.property.types.contains(ImppType.MOBILE))
-        assertTrue(impp.property.types.contains(ImppType.PREF))
-        assertNull(impp.property.pref)
-        assertEquals("myIM", impp.property.protocol)
-        assertEquals("anonymous@example.com", impp.property.handle)
-        impp = c.impps[1]
-        assertNull(impp.label)
-        assertTrue(impp.property.types.contains(ImppType.BUSINESS))
-        assertEquals("skype", impp.property.protocol)
-        assertEquals("echo@example.com", impp.property.handle)
-        impp = c.impps[2]
-        assertNull(impp.label)
-        assertEquals("sip", impp.property.protocol)
-        assertEquals("mysip@example.com", impp.property.handle)
+        c.impps shouldHaveSize 3
+        assertSoftly(c.impps[0]) {
+            label shouldBe "MyIM"
+            property.types shouldContain ImppType.PERSONAL
+            property.types shouldContain ImppType.MOBILE
+            property.types shouldContain ImppType.PREF
+            property.pref.shouldBeNull()
+            property.protocol shouldBe "myIM"
+            property.handle shouldBe "anonymous@example.com"
+        }
+        assertSoftly(c.impps[1]) {
+            label.shouldBeNull()
+            property.types shouldContain ImppType.BUSINESS
+            property.protocol shouldBe "skype"
+            property.handle shouldBe "echo@example.com"
+        }
+        assertSoftly(c.impps[2]) {
+            label.shouldBeNull()
+            property.protocol shouldBe "sip"
+            property.handle shouldBe "mysip@example.com"
+        }
 
         // NICKNAME
-        assertEquals(
-                listOf("Nick1", "Nick2"),
-                c.nickName!!.property.values
-        )
+        c.nickName!!.property.values shouldBe listOf("Nick1", "Nick2")
 
         // ADR
-        assertEquals(2, c.addresses.size)
-        var addr = c.addresses.first()
-        assertNull(addr.label)
-        assertTrue(addr.property.types.contains(AddressType.WORK))
-        assertTrue(addr.property.types.contains(AddressType.POSTAL))
-        assertTrue(addr.property.types.contains(AddressType.PARCEL))
-        assertTrue(addr.property.types.contains(AddressType.PREF))
-        assertNull(addr.property.pref)
-        assertNull(addr.property.poBox)
-        assertNull(addr.property.extendedAddress)
-        assertEquals("6544 Battleford Drive", addr.property.streetAddress)
-        assertEquals("Raleigh", addr.property.locality)
-        assertEquals("NC", addr.property.region)
-        assertEquals("27613-3502", addr.property.postalCode)
-        assertEquals("U.S.A.", addr.property.country)
-        addr = c.addresses[1]
-        assertEquals("Monkey Tree", addr.label)
-        assertTrue(addr.property.types.contains(AddressType.WORK))
-        assertEquals("Postfach 314", addr.property.poBox)
-        assertEquals("vorne hinten", addr.property.extendedAddress)
-        assertEquals("Teststraße 22", addr.property.streetAddress)
-        assertEquals("Mönchspfaffingen", addr.property.locality)
-        assertNull(addr.property.region)
-        assertEquals("4043", addr.property.postalCode)
-        assertEquals("Klöster-Reich", addr.property.country)
-        assertEquals("BEGIN:VCARD\r\n" +
+        c.addresses shouldHaveSize 2
+        assertSoftly(c.addresses[0]) {
+            label.shouldBeNull()
+            property.types shouldContain AddressType.WORK
+            property.types shouldContain AddressType.POSTAL
+            property.types shouldContain AddressType.PARCEL
+            property.types shouldContain AddressType.PREF
+            property.pref.shouldBeNull()
+            property.poBox.shouldBeNull()
+            property.extendedAddress.shouldBeNull()
+            property.streetAddress shouldBe "6544 Battleford Drive"
+            property.locality shouldBe "Raleigh"
+            property.region shouldBe "NC"
+            property.postalCode shouldBe "27613-3502"
+            property.country shouldBe "U.S.A."
+        }
+        assertSoftly(c.addresses[1]) {
+            label shouldBe "Monkey Tree"
+            property.types shouldContain AddressType.WORK
+            property.poBox shouldBe "Postfach 314"
+            property.extendedAddress shouldBe "vorne hinten"
+            property.streetAddress shouldBe "Teststraße 22"
+            property.locality shouldBe "Mönchspfaffingen"
+            property.region.shouldBeNull()
+            property.postalCode shouldBe "4043"
+            property.country shouldBe "Klöster-Reich"
+        }
+        c.unknownProperties shouldBe "BEGIN:VCARD\r\n" +
                 "VERSION:3.0\r\n" +
                 "X-TEST;A=B:Value\r\n" +
-                "END:VCARD\r\n", c.unknownProperties)
+                "END:VCARD\r\n"
 
         // NOTE
         val ln = System.lineSeparator()
-        assertEquals("This fax number is operational 0800 to 1715 EST, Mon-Fri.${ln}${ln}${ln}Second note", c.note)
+        c.note shouldBe "This fax number is operational 0800 to 1715 EST, Mon-Fri.${ln}${ln}${ln}Second note"
 
         // CATEGORIES
-        assertEquals(
-                listOf("A", "B'C"),
-                c.categories
-        )
+        c.categories shouldBe listOf("A", "B'C")
 
         // URL
-        assertEquals(2, c.urls.size)
+        c.urls shouldHaveSize 2
         var url1 = false
         var url2 = false
         for (url in c.urls) {
@@ -202,74 +211,81 @@ class ContactTest {
             if ("http://www.swbyps.restaurant.french/~chezchic.html" == url.property.value && "x-blog" == url.property.type && "blog" == url.label)
                 url2 = true
         }
-        assertTrue(url1 && url2)
+        url1 shouldBe true
+        url2 shouldBe true
 
         // BDAY
-        assertEquals(OffsetDateTime.of(1996, 4, 15, 20, 12, 43, 0, ZoneOffset.ofHours(4)), c.birthDay!!.date)
+        c.birthDay!!.date shouldBe OffsetDateTime.of(1996, 4, 15, 20, 12, 43, 0, ZoneOffset.ofHours(4))
         // ANNIVERSARY
-        assertEquals(LocalDate.of(2014, 8, 12), c.anniversary!!.date)
+        c.anniversary!!.date shouldBe LocalDate.of(2014, 8, 12)
         // X-ABDATE
-        assertEquals(1, c.customDates.size)
-        c.customDates.first().also { date ->
-            assertEquals("Custom Date", date.label)
-            assertEquals(LocalDate.of(2021, 7, 29), date.property.date)
+        assertSoftly(c.customDates.shouldBeSingle()) {
+            label shouldBe "Custom Date"
+            property.date shouldBe LocalDate.of(2021, 7, 29)
         }
 
         // RELATED
-        assertEquals(2, c.relations.size)
-        var rel = c.relations.first()
-        assertTrue(rel.types.contains(RelatedType.CO_WORKER))
-        assertTrue(rel.types.contains(RelatedType.CRUSH))
-        assertEquals("Ägidius", rel.text)
-        rel = c.relations[1]
-        assertTrue(rel.types.contains(RelatedType.PARENT))
-        assertEquals("muuum@example.com", rel.text)
+        c.relations shouldHaveSize 2
+        assertSoftly(c.relations[0]) {
+            types shouldContain RelatedType.CO_WORKER
+            types shouldContain RelatedType.CRUSH
+            text shouldBe "Ägidius"
+        }
+        assertSoftly(c.relations[1]) {
+            types shouldContain RelatedType.PARENT
+            text shouldBe "muuum@example.com"
+        }
 
         // PHOTO
         javaClass.classLoader!!.getResourceAsStream("lol.jpg").use { photo ->
-            assertArrayEquals(photo.readBytes(), c.photo)
+            c.photo shouldBe photo.readBytes()
         }
     }
 
     @Test
-    fun testVCard3FieldsAsVCard4() = runTest {
+    fun `vCard3 fields regenerated as vCard4 use pref parameter instead of PREF type`() = runTest {
         val c = regenerate(parseContact("allfields-vcard3.vcf"), VCardVersion.V4_0)
         // let's check only things that should be different when VCard 4.0 is generated
 
-        val phone = c.phoneNumbers.first().property
-        assertFalse(phone.types.contains(TelephoneType.PREF))
-        assertNotNull(phone.pref)
+        assertSoftly(c.phoneNumbers.first().property) {
+            types shouldNotContain TelephoneType.PREF
+            pref.shouldNotBeNull()
+        }
 
-        val email = c.emails.first().property
-        assertFalse(email.types.contains(EmailType.PREF))
-        assertNotNull(email.pref)
+        assertSoftly(c.emails.first().property) {
+            types shouldNotContain EmailType.PREF
+            pref.shouldNotBeNull()
+        }
 
-        val impp = c.impps.first().property
-        assertFalse(impp.types.contains(ImppType.PREF))
-        assertNotNull(impp.pref)
+        assertSoftly(c.impps.first().property) {
+            types shouldNotContain ImppType.PREF
+            pref.shouldNotBeNull()
+        }
 
-        val addr = c.addresses.first().property
-        assertFalse(addr.types.contains(AddressType.PREF))
-        assertNotNull(addr.pref)
+        assertSoftly(c.addresses.first().property) {
+            types shouldNotContain AddressType.PREF
+            pref.shouldNotBeNull()
+        }
+
     }
 
     @Test
-    fun testVCard4FieldsAsVCard3() = runTest {
+    fun `vCard4 fields regenerated as vCard3`() = runTest {
         val c = regenerate(parseContact("vcard4.vcf"), VCardVersion.V3_0)
-        assertEquals(Birthday(PartialDate.parse("--04-16")), c.birthDay)
+        c.birthDay shouldBe Birthday(PartialDate.parse("--04-16"))
     }
 
     @Test
-    fun testVCard4FieldsAsVCard4() = runTest {
+    fun `vCard4 fields regenerated as vCard4`() = runTest {
         val c = regenerate(parseContact("vcard4.vcf"), VCardVersion.V4_0)
-        assertEquals(Birthday(PartialDate.parse("--04-16")), c.birthDay)
+        c.birthDay shouldBe Birthday(PartialDate.parse("--04-16"))
     }
 
 
     @Test
-    fun testStrangeREV() = runTest {
+    fun `vCard with strange REV has no unknown properties`() = runTest {
         val c = parseContact("strange-rev.vcf")
-        assertNull(c.unknownProperties)
+        c.unknownProperties.shouldBeNull()
     }
 
 }

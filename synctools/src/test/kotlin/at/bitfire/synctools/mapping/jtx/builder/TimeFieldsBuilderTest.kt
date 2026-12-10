@@ -13,6 +13,8 @@ import at.bitfire.synctools.icalendar.plusAssign
 import at.bitfire.synctools.test.shouldMatch
 import at.bitfire.synctools.util.getTimeZoneOrThrow
 import at.techbee.jtx.JtxContract
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.nulls.shouldBeNull
 import net.fortuna.ical4j.model.TimeZoneRegistryFactory
 import net.fortuna.ical4j.model.component.VJournal
 import net.fortuna.ical4j.model.component.VToDo
@@ -20,7 +22,6 @@ import net.fortuna.ical4j.model.property.DtEnd
 import net.fortuna.ical4j.model.property.DtStart
 import net.fortuna.ical4j.model.property.Due
 import net.fortuna.ical4j.model.property.Duration
-import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -84,11 +85,13 @@ class TimeFieldsBuilderTest {
 
         builder.build(from = journal, main = journal, output)
 
-        assertEquals(null, output.entityValues.getAsString(JtxContract.JtxICalObject.DTEND))
-        assertEquals(null, output.entityValues.getAsString(JtxContract.JtxICalObject.DTEND_TIMEZONE))
-        assertEquals(null, output.entityValues.getAsString(JtxContract.JtxICalObject.DUE))
-        assertEquals(null, output.entityValues.getAsString(JtxContract.JtxICalObject.DUE_TIMEZONE))
-        assertEquals(null, output.entityValues.getAsString(JtxContract.JtxICalObject.DURATION))
+        assertSoftly(output.entityValues) {
+            getAsString(JtxContract.JtxICalObject.DTEND).shouldBeNull()
+            getAsString(JtxContract.JtxICalObject.DTEND_TIMEZONE).shouldBeNull()
+            getAsString(JtxContract.JtxICalObject.DUE).shouldBeNull()
+            getAsString(JtxContract.JtxICalObject.DUE_TIMEZONE).shouldBeNull()
+            getAsString(JtxContract.JtxICalObject.DURATION).shouldBeNull()
+        }
     }
 
     @Test
@@ -201,7 +204,7 @@ class TimeFieldsBuilderTest {
 
         builder.build(from = journal, main = journal, output)
 
-        assertEquals(null, output.entityValues.getAsString(JtxContract.JtxICalObject.DURATION))
+        output.entityValues.getAsString(JtxContract.JtxICalObject.DURATION).shouldBeNull()
     }
 
     @Test
@@ -215,6 +218,6 @@ class TimeFieldsBuilderTest {
 
         builder.build(from = journal, main = journal, output)
 
-        assertEquals(null, output.entityValues.getAsString(JtxContract.JtxICalObject.DURATION))
+        output.entityValues.getAsString(JtxContract.JtxICalObject.DURATION).shouldBeNull()
     }
 }

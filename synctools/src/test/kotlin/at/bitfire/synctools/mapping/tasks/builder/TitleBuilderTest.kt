@@ -7,12 +7,12 @@ package at.bitfire.synctools.mapping.tasks.builder
 import android.content.ContentValues
 import android.content.Entity
 import at.bitfire.synctools.mapping.tasks.VToDoUtil
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VToDo
 import net.fortuna.ical4j.model.property.Summary
 import org.dmfs.tasks.contract.TaskContract.Tasks
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -29,8 +29,10 @@ class TitleBuilderTest {
             from = VToDo(),
             to = result
         )
-        assertTrue(result.entityValues.containsKey(Tasks.TITLE))
-        assertNull(result.entityValues.get(Tasks.TITLE))
+        assertSoftly(result.entityValues) {
+            containsKey(Tasks.TITLE) shouldBe true
+            get(Tasks.TITLE).shouldBeNull()
+        }
     }
 
     @Test
@@ -40,8 +42,10 @@ class TitleBuilderTest {
             from = VToDoUtil.build(Summary("")),
             to = result
         )
-        assertTrue(result.entityValues.containsKey(Tasks.TITLE))
-        assertNull(result.entityValues.get(Tasks.TITLE))
+        assertSoftly(result.entityValues) {
+            containsKey(Tasks.TITLE) shouldBe true
+            get(Tasks.TITLE).shouldBeNull()
+        }
     }
 
     @Test
@@ -51,7 +55,7 @@ class TitleBuilderTest {
             from = VToDoUtil.build(Summary("Task Summary")),
             to = result
         )
-        assertEquals("Task Summary", result.entityValues.getAsString(Tasks.TITLE))
+        result.entityValues.getAsString(Tasks.TITLE) shouldBe "Task Summary"
     }
 
 }

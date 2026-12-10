@@ -9,12 +9,12 @@ import android.content.Entity
 import at.bitfire.synctools.icalendar.propertyListOf
 import at.bitfire.synctools.mapping.jtx.JtxProperty
 import at.techbee.jtx.JtxContract
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VToDo
 import net.fortuna.ical4j.model.property.Geo
 import net.fortuna.ical4j.model.property.XProperty
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -31,10 +31,12 @@ class GeoBuilderTest {
 
         builder.build(from = task, main = task, to = output)
 
-        assertTrue(output.entityValues.containsKey(JtxContract.JtxICalObject.GEO_LAT))
-        assertNull(output.entityValues.get(JtxContract.JtxICalObject.GEO_LAT))
-        assertTrue(output.entityValues.containsKey(JtxContract.JtxICalObject.GEO_LONG))
-        assertNull(output.entityValues.get(JtxContract.JtxICalObject.GEO_LONG))
+        assertSoftly(output.entityValues) {
+            containsKey(JtxContract.JtxICalObject.GEO_LAT) shouldBe true
+            get(JtxContract.JtxICalObject.GEO_LAT).shouldBeNull()
+            containsKey(JtxContract.JtxICalObject.GEO_LONG) shouldBe true
+            get(JtxContract.JtxICalObject.GEO_LONG).shouldBeNull()
+        }
     }
 
     @Test
@@ -45,8 +47,10 @@ class GeoBuilderTest {
 
         builder.build(from = task, main = main, to = output)
 
-        assertEquals(48.2, output.entityValues.getAsDouble(JtxContract.JtxICalObject.GEO_LAT), 0.0)
-        assertEquals(16.3, output.entityValues.getAsDouble(JtxContract.JtxICalObject.GEO_LONG), 0.0)
+        assertSoftly(output.entityValues) {
+            getAsDouble(JtxContract.JtxICalObject.GEO_LAT) shouldBe 48.2
+            getAsDouble(JtxContract.JtxICalObject.GEO_LONG) shouldBe 16.3
+        }
     }
 
     @Test
@@ -56,8 +60,10 @@ class GeoBuilderTest {
 
         builder.build(from = task, main = task, to = output)
 
-        assertTrue(output.entityValues.containsKey(JtxContract.JtxICalObject.GEOFENCE_RADIUS))
-        assertNull(output.entityValues.get(JtxContract.JtxICalObject.GEOFENCE_RADIUS))
+        assertSoftly(output.entityValues) {
+            containsKey(JtxContract.JtxICalObject.GEOFENCE_RADIUS) shouldBe true
+            get(JtxContract.JtxICalObject.GEOFENCE_RADIUS).shouldBeNull()
+        }
     }
 
     @Test
@@ -68,7 +74,7 @@ class GeoBuilderTest {
 
         builder.build(from = task, main = main, to = output)
 
-        assertEquals(500, output.entityValues.getAsInteger(JtxContract.JtxICalObject.GEOFENCE_RADIUS))
+        output.entityValues.getAsInteger(JtxContract.JtxICalObject.GEOFENCE_RADIUS) shouldBe 500
     }
 
     @Test
@@ -79,7 +85,9 @@ class GeoBuilderTest {
 
         builder.build(from = task, main = main, to = output)
 
-        assertTrue(output.entityValues.containsKey(JtxContract.JtxICalObject.GEOFENCE_RADIUS))
-        assertNull(output.entityValues.get(JtxContract.JtxICalObject.GEOFENCE_RADIUS))
+        assertSoftly(output.entityValues) {
+            containsKey(JtxContract.JtxICalObject.GEOFENCE_RADIUS) shouldBe true
+            get(JtxContract.JtxICalObject.GEOFENCE_RADIUS).shouldBeNull()
+        }
     }
 }

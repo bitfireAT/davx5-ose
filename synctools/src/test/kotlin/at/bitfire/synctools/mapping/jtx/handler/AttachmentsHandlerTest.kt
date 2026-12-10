@@ -10,12 +10,13 @@ import androidx.core.content.contentValuesOf
 import at.bitfire.parameterListOf
 import at.bitfire.synctools.mapping.jtx.FakeAttachmentFetcher
 import at.techbee.jtx.JtxContract
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.Property
 import net.fortuna.ical4j.model.component.VToDo
 import net.fortuna.ical4j.model.parameter.FmtType
 import net.fortuna.ical4j.model.parameter.XParameter
 import net.fortuna.ical4j.model.property.Attach
-import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -34,7 +35,7 @@ class AttachmentsHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals(0, output.getProperties<Attach>(Property.ATTACH).size)
+        output.getProperties<Attach>(Property.ATTACH).shouldBeEmpty()
     }
 
     @Test
@@ -53,17 +54,14 @@ class AttachmentsHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals(
-            Attach(
-                parameterListOf(
-                    FmtType("text/plain"),
-                    XParameter("FILENAME", "file.txt"),
-                    XParameter("X-LABEL", "file.txt"),
-                    XParameter("key", "value")
-                ),
-                URI.create("https://domain.example/file.txt")
+        output.getRequiredProperty<Attach>(Property.ATTACH) shouldBe Attach(
+            parameterListOf(
+                FmtType("text/plain"),
+                XParameter("FILENAME", "file.txt"),
+                XParameter("X-LABEL", "file.txt"),
+                XParameter("key", "value")
             ),
-            output.getRequiredProperty<Attach>(Property.ATTACH)
+            URI.create("https://domain.example/file.txt")
         )
     }
 
@@ -84,12 +82,9 @@ class AttachmentsHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals(
-            "ATTACH;ENCODING=BASE64;VALUE=BINARY;FMTTYPE=text/plain;FILENAME=file.txt;X-LABEL=file.txt:" +
-                    "QmluYXJ5IGF0dGFjaG1lbnQgZGF0YQ==\r\n",
-            output.getRequiredProperty<Attach>(Property.ATTACH).toString()
-        )
-        assertEquals(2L, attachmentFetcher.lastAttachmentId)
+        output.getRequiredProperty<Attach>(Property.ATTACH).toString() shouldBe "ATTACH;ENCODING=BASE64;VALUE=BINARY;FMTTYPE=text/plain;FILENAME=file.txt;X-LABEL=file.txt:" +
+                "QmluYXJ5IGF0dGFjaG1lbnQgZGF0YQ==\r\n"
+        attachmentFetcher.lastAttachmentId shouldBe 2L
     }
 
     @Test
@@ -108,8 +103,8 @@ class AttachmentsHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals(0, output.getProperties<Attach>(Property.ATTACH).size)
-        assertEquals(42L, attachmentFetcher.lastAttachmentId)
+        output.getProperties<Attach>(Property.ATTACH).shouldBeEmpty()
+        attachmentFetcher.lastAttachmentId shouldBe 42L
     }
 
     @Test
@@ -126,6 +121,6 @@ class AttachmentsHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals(0, output.getProperties<Attach>(Property.ATTACH).size)
+        output.getProperties<Attach>(Property.ATTACH).shouldBeEmpty()
     }
 }

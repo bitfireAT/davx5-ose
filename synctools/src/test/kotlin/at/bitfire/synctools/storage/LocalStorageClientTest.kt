@@ -9,17 +9,17 @@ import android.content.ContentValues
 import android.net.Uri
 import android.os.DeadObjectException
 import android.os.RemoteException
+import io.kotest.assertions.assertSoftly
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.assertions.throwables.shouldThrowAny
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeSameInstanceAs
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.CancellationException
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import kotlin.test.assertFails
-import kotlin.test.assertFailsWith
-import kotlin.test.assertSame
 
 private val URI = Uri.parse("dummy:")
 private val CONTENT_VALUES = ContentValues()
@@ -35,12 +35,14 @@ class LocalStorageClientTest {
         val remoteException = RemoteException()
         every { provider.insert(any(), any()) } throws remoteException
 
-        val exception = assertFailsWith<LocalStorageException> {
+        val exception = shouldThrow<LocalStorageException> {
             client.insert(URI, CONTENT_VALUES)
         }
 
-        assertSame(remoteException, exception.cause)
-        assertFalse(exception.softError)
+        assertSoftly(exception) {
+            cause shouldBeSameInstanceAs remoteException
+            softError shouldBe false
+        }
     }
 
     @Test
@@ -48,12 +50,14 @@ class LocalStorageClientTest {
         val deadObjectException = DeadObjectException()
         every { provider.insert(any(), any()) } throws deadObjectException
 
-        val exception = assertFailsWith<LocalStorageException> {
+        val exception = shouldThrow<LocalStorageException> {
             client.insert(URI, CONTENT_VALUES)
         }
 
-        assertSame(deadObjectException, exception.cause)
-        assertTrue(exception.softError)
+        assertSoftly(exception) {
+            cause shouldBeSameInstanceAs deadObjectException
+            softError shouldBe true
+        }
     }
 
     @Test
@@ -61,12 +65,14 @@ class LocalStorageClientTest {
         val runtimeException = RuntimeException(RemoteException())
         every { provider.insert(any(), any()) } throws runtimeException
 
-        val exception = assertFailsWith<LocalStorageException> {
+        val exception = shouldThrow<LocalStorageException> {
             client.insert(URI, CONTENT_VALUES)
         }
 
-        assertSame(runtimeException, exception.cause)
-        assertFalse(exception.softError)
+        assertSoftly(exception) {
+            cause shouldBeSameInstanceAs runtimeException
+            softError shouldBe false
+        }
     }
 
     @Test
@@ -74,12 +80,14 @@ class LocalStorageClientTest {
         val runtimeException = RuntimeException(DeadObjectException())
         every { provider.insert(any(), any()) } throws runtimeException
 
-        val exception = assertFailsWith<LocalStorageException> {
+        val exception = shouldThrow<LocalStorageException> {
             client.insert(URI, CONTENT_VALUES)
         }
 
-        assertSame(runtimeException, exception.cause)
-        assertTrue(exception.softError)
+        assertSoftly(exception) {
+            cause shouldBeSameInstanceAs runtimeException
+            softError shouldBe true
+        }
     }
 
     @Test
@@ -87,11 +95,11 @@ class LocalStorageClientTest {
         val cancellationException = CancellationException()
         every { provider.insert(any(), any()) } throws cancellationException
 
-        val exception = assertFails {
+        val exception = shouldThrowAny {
             client.insert(URI, CONTENT_VALUES)
         }
 
-        assertSame(cancellationException, exception)
+        exception shouldBeSameInstanceAs cancellationException
     }
 
     @Test
@@ -99,10 +107,10 @@ class LocalStorageClientTest {
         val runtimeException = RuntimeException()
         every { provider.insert(any(), any()) } throws runtimeException
 
-        val exception = assertFails {
+        val exception = shouldThrowAny {
             client.insert(URI, CONTENT_VALUES)
         }
 
-        assertSame(runtimeException, exception)
+        exception shouldBeSameInstanceAs runtimeException
     }
 }

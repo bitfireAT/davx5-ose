@@ -10,11 +10,11 @@ import android.provider.CalendarContract.Events
 import android.provider.CalendarContract.ExtendedProperties
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.mapping.UnknownProperty
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VEvent
 import net.fortuna.ical4j.model.property.Clazz
 import net.fortuna.ical4j.model.property.immutable.ImmutableClazz
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -29,7 +29,7 @@ class AccessLevelHandlerTest {
         val result = VEvent()
         val entity = Entity(ContentValues())
         handler.process(entity, entity, result)
-        assertNull(result.classification)
+        result.classification.shouldBeNull()
     }
 
     @Test
@@ -41,7 +41,7 @@ class AccessLevelHandlerTest {
             ExtendedProperties.VALUE to "[\"CLASS\",\"x-other\"]"
         ))
         handler.process(entity, entity, result)
-        assertEquals(Clazz("x-other"), result.classification)
+        result.classification shouldBe Clazz("x-other")
     }
 
     @Test
@@ -51,7 +51,7 @@ class AccessLevelHandlerTest {
             Events.ACCESS_LEVEL to Events.ACCESS_DEFAULT
         ))
         handler.process(entity, entity, result)
-        assertNull(result.classification)
+        result.classification.shouldBeNull()
     }
 
     @Test
@@ -65,7 +65,7 @@ class AccessLevelHandlerTest {
             ExtendedProperties.VALUE to "[\"CLASS\",\"x-other\"]"
         ))
         handler.process(entity, entity, result)
-        assertEquals(Clazz("x-other"), result.classification)
+        result.classification shouldBe Clazz("x-other")
     }
 
     @Test
@@ -75,7 +75,7 @@ class AccessLevelHandlerTest {
             Events.ACCESS_LEVEL to Events.ACCESS_PUBLIC
         ))
         handler.process(entity, entity, result)
-        assertEquals(ImmutableClazz.PUBLIC, result.classification)
+        result.classification shouldBe ImmutableClazz.PUBLIC
     }
 
     @Test
@@ -85,7 +85,7 @@ class AccessLevelHandlerTest {
             Events.ACCESS_LEVEL to Events.ACCESS_PRIVATE
         ))
         handler.process(entity, entity, result)
-        assertEquals(ImmutableClazz.PRIVATE, result.classification)
+        result.classification shouldBe ImmutableClazz.PRIVATE
     }
 
     @Test
@@ -95,7 +95,7 @@ class AccessLevelHandlerTest {
             Events.ACCESS_LEVEL to Events.ACCESS_CONFIDENTIAL
         ))
         handler.process(entity, entity, result)
-        assertEquals(ImmutableClazz.CONFIDENTIAL, result.classification)
+        result.classification shouldBe ImmutableClazz.CONFIDENTIAL
     }
 
 }

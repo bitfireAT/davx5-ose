@@ -12,15 +12,15 @@ import at.bitfire.dateTimeValue
 import at.bitfire.dateValue
 import at.bitfire.synctools.icalendar.propertyListOf
 import at.bitfire.synctools.util.getTimeZoneOrThrow
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.TimeZoneRegistryFactory
 import net.fortuna.ical4j.model.component.VEvent
 import net.fortuna.ical4j.model.property.DtEnd
 import net.fortuna.ical4j.model.property.DtStart
 import net.fortuna.ical4j.model.property.Duration
 import net.fortuna.ical4j.model.property.RRule
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -48,8 +48,10 @@ class EndTimeBuilderTest {
             RRule<Temporal>("FREQ=DAILY;COUNT=5")
         ))
         builder.build(event, event, result)
-        assertTrue(result.entityValues.containsKey(Events.DTEND))
-        assertNull(result.entityValues.get(Events.DTEND))
+        assertSoftly(result.entityValues) {
+            containsKey(Events.DTEND) shouldBe true
+            get(Events.DTEND).shouldBeNull()
+        }
     }
 
 
@@ -61,8 +63,10 @@ class EndTimeBuilderTest {
             DtEnd(dateValue("20251011"))
         ))
         builder.build(event, event, result)
-        assertEquals(1760140800000, result.entityValues.get(Events.DTEND))
-        assertEquals("UTC", result.entityValues.get(Events.EVENT_END_TIMEZONE))
+        assertSoftly(result.entityValues) {
+            get(Events.DTEND) shouldBe 1760140800000
+            get(Events.EVENT_END_TIMEZONE) shouldBe "UTC"
+        }
     }
 
     @Test
@@ -74,8 +78,10 @@ class EndTimeBuilderTest {
         ))
         builder.build(event, event, result)
         // default duration: one day → 20251011
-        assertEquals(1760140800000, result.entityValues.get(Events.DTEND))
-        assertEquals("UTC", result.entityValues.get(Events.EVENT_END_TIMEZONE))
+        assertSoftly(result.entityValues) {
+            get(Events.DTEND) shouldBe 1760140800000
+            get(Events.EVENT_END_TIMEZONE) shouldBe "UTC"
+        }
     }
 
     @Test
@@ -87,8 +93,10 @@ class EndTimeBuilderTest {
         ))
         builder.build(event, event, result)
         // default duration: one day → 20251011
-        assertEquals(1760140800000, result.entityValues.get(Events.DTEND))
-        assertEquals("UTC", result.entityValues.get(Events.EVENT_END_TIMEZONE))
+        assertSoftly(result.entityValues) {
+            get(Events.DTEND) shouldBe 1760140800000
+            get(Events.EVENT_END_TIMEZONE) shouldBe "UTC"
+        }
     }
 
     @Test
@@ -99,8 +107,10 @@ class EndTimeBuilderTest {
             DtEnd(dateTimeValue("20251011T040506"))
         ))
         builder.build(event, event, result)
-        assertEquals(1760148306000L, result.entityValues.get(Events.DTEND))
-        assertEquals(tzRule.defaultZoneId.id, result.entityValues.get(Events.EVENT_END_TIMEZONE))
+        assertSoftly(result.entityValues) {
+            get(Events.DTEND) shouldBe 1760148306000L
+            get(Events.EVENT_END_TIMEZONE) shouldBe tzRule.defaultZoneId.id
+        }
     }
 
     @Test
@@ -111,8 +121,10 @@ class EndTimeBuilderTest {
             DtEnd(dateTimeValue("20251011T040506Z"))
         ))
         builder.build(event, event, result)
-        assertEquals(1760155506000, result.entityValues.get(Events.DTEND))
-        assertEquals("UTC", result.entityValues.get(Events.EVENT_END_TIMEZONE))
+        assertSoftly(result.entityValues) {
+            get(Events.DTEND) shouldBe 1760155506000
+            get(Events.EVENT_END_TIMEZONE) shouldBe "UTC"
+        }
     }
 
     @Test
@@ -123,8 +135,10 @@ class EndTimeBuilderTest {
             DtEnd(dateTimeValue("20251011T040506", tzVienna))
         ))
         builder.build(event, event, result)
-        assertEquals(1760148306000, result.entityValues.get(Events.DTEND))
-        assertEquals("Europe/Vienna", result.entityValues.get(Events.EVENT_END_TIMEZONE))
+        assertSoftly(result.entityValues) {
+            get(Events.DTEND) shouldBe 1760148306000
+            get(Events.EVENT_END_TIMEZONE) shouldBe "Europe/Vienna"
+        }
     }
 
     @Test
@@ -136,8 +150,10 @@ class EndTimeBuilderTest {
         ))
         builder.build(event, event, result)
         // default duration: 0 sec -> DTEND == DTSTART in calendar provider
-        assertEquals(1760148306000, result.entityValues.get(Events.DTEND))
-        assertEquals("Europe/Vienna", result.entityValues.get(Events.EVENT_END_TIMEZONE))
+        assertSoftly(result.entityValues) {
+            get(Events.DTEND) shouldBe 1760148306000
+            get(Events.EVENT_END_TIMEZONE) shouldBe "Europe/Vienna"
+        }
     }
 
     @Test
@@ -149,8 +165,10 @@ class EndTimeBuilderTest {
         ))
         builder.build(event, event, result)
         // default duration: 0 sec -> DTEND == DTSTART in calendar provider
-        assertEquals(1760148306000, result.entityValues.get(Events.DTEND))
-        assertEquals("Europe/Vienna", result.entityValues.get(Events.EVENT_END_TIMEZONE))
+        assertSoftly(result.entityValues) {
+            get(Events.DTEND) shouldBe 1760148306000
+            get(Events.EVENT_END_TIMEZONE) shouldBe "Europe/Vienna"
+        }
     }
 
     @Test
@@ -161,8 +179,10 @@ class EndTimeBuilderTest {
             Duration(Period.ofDays(3))
         ))
         builder.build(event, event, result)
-        assertEquals(1760313600000, result.entityValues.get(Events.DTEND))
-        assertEquals("UTC", result.entityValues.get(Events.EVENT_END_TIMEZONE))
+        assertSoftly(result.entityValues) {
+            get(Events.DTEND) shouldBe 1760313600000
+            get(Events.EVENT_END_TIMEZONE) shouldBe "UTC"
+        }
     }
 
     @Test
@@ -173,8 +193,10 @@ class EndTimeBuilderTest {
             Duration(Period.ofDays(-3))     // invalid negative DURATION will be treated as positive
         ))
         builder.build(event, event, result)
-        assertEquals(1760313600000, result.entityValues.get(Events.DTEND))
-        assertEquals("UTC", result.entityValues.get(Events.EVENT_END_TIMEZONE))
+        assertSoftly(result.entityValues) {
+            get(Events.DTEND) shouldBe 1760313600000
+            get(Events.EVENT_END_TIMEZONE) shouldBe "UTC"
+        }
     }
 
     @Test
@@ -185,8 +207,10 @@ class EndTimeBuilderTest {
             Duration(java.time.Duration.ofMinutes(90))
         ))
         builder.build(event, event, result)
-        assertEquals(1760056323000, result.entityValues.get(Events.DTEND))
-        assertEquals("Europe/Vienna", result.entityValues.get(Events.EVENT_END_TIMEZONE))
+        assertSoftly(result.entityValues) {
+            get(Events.DTEND) shouldBe 1760056323000
+            get(Events.EVENT_END_TIMEZONE) shouldBe "Europe/Vienna"
+        }
     }
 
     @Test
@@ -197,8 +221,10 @@ class EndTimeBuilderTest {
             Duration(java.time.Duration.ofMinutes(-90))     // invalid negative DURATION will be treated as positive
         ))
         builder.build(event, event, result)
-        assertEquals(1760056323000, result.entityValues.get(Events.DTEND))
-        assertEquals("Europe/Vienna", result.entityValues.get(Events.EVENT_END_TIMEZONE))
+        assertSoftly(result.entityValues) {
+            get(Events.DTEND) shouldBe 1760056323000
+            get(Events.EVENT_END_TIMEZONE) shouldBe "Europe/Vienna"
+        }
     }
 
     @Test
@@ -209,8 +235,10 @@ class EndTimeBuilderTest {
         ))
         builder.build(event, event, result)
         // default duration 1 day
-        assertEquals(1760140800000, result.entityValues.get(Events.DTEND))
-        assertEquals("UTC", result.entityValues.get(Events.EVENT_END_TIMEZONE))
+        assertSoftly(result.entityValues) {
+            get(Events.DTEND) shouldBe 1760140800000
+            get(Events.EVENT_END_TIMEZONE) shouldBe "UTC"
+        }
     }
 
     @Test
@@ -221,8 +249,10 @@ class EndTimeBuilderTest {
         ))
         builder.build(event, event, result)
         // default duration 0 seconds
-        assertEquals(1760050923000, result.entityValues.get(Events.DTEND))
-        assertEquals("Europe/Vienna", result.entityValues.get(Events.EVENT_END_TIMEZONE))
+        assertSoftly(result.entityValues) {
+            get(Events.DTEND) shouldBe 1760050923000
+            get(Events.EVENT_END_TIMEZONE) shouldBe "Europe/Vienna"
+        }
     }
 
 
@@ -233,7 +263,7 @@ class EndTimeBuilderTest {
 
         val result = builder.alignWithDtStart(endDate, startDate)
 
-        assertEquals(endDate, result)
+        result shouldBe endDate
     }
 
     @Test
@@ -243,7 +273,7 @@ class EndTimeBuilderTest {
 
         val result = builder.alignWithDtStart(endDate, startDate)
 
-        assertEquals(dateTimeValue("20251007T005623", tzVienna), result)
+        result shouldBe dateTimeValue("20251007T005623", tzVienna)
     }
 
     @Test
@@ -253,7 +283,7 @@ class EndTimeBuilderTest {
 
         val result = builder.alignWithDtStart(endDate, startDate)
 
-        assertEquals(dateTimeValue("20251007T005623", tzRule.defaultZoneId), result)
+        result shouldBe dateTimeValue("20251007T005623", tzRule.defaultZoneId)
     }
 
     @Test
@@ -263,7 +293,7 @@ class EndTimeBuilderTest {
 
         val result = builder.alignWithDtStart(endDate, startDate)
 
-        assertEquals(dateValue("20251007"), result)
+        result shouldBe dateValue("20251007")
     }
 
     @Test
@@ -273,7 +303,7 @@ class EndTimeBuilderTest {
 
         val result = builder.alignWithDtStart(endDate, startDate)
 
-        assertEquals(endDate, result)
+        result shouldBe endDate
     }
 
 
@@ -283,7 +313,7 @@ class EndTimeBuilderTest {
 
         val result = builder.calculateFromDefault(startDate)
 
-        assertEquals(dateValue("20251101"), result)
+        result shouldBe dateValue("20251101")
     }
 
     @Test
@@ -292,7 +322,7 @@ class EndTimeBuilderTest {
 
         val result = builder.calculateFromDefault(startDate)
 
-        assertEquals(startDate, result)
+        result shouldBe startDate
     }
 
 
@@ -304,7 +334,7 @@ class EndTimeBuilderTest {
         val result = builder.calculateFromDuration(startDate, duration)
 
         // leap day
-        assertEquals(dateValue("20240229"), result)
+        result shouldBe dateValue("20240229")
     }
 
     @Test
@@ -314,7 +344,7 @@ class EndTimeBuilderTest {
 
         val result = builder.calculateFromDuration(startDate, duration)
 
-        assertEquals(dateValue("20250101"), result)
+        result shouldBe dateValue("20250101")
     }
 
     @Test
@@ -324,7 +354,7 @@ class EndTimeBuilderTest {
 
         val result = builder.calculateFromDuration(startDate, duration)
 
-        assertEquals(dateTimeValue("20250102T045623", tzVienna), result)
+        result shouldBe dateTimeValue("20250102T045623", tzVienna)
     }
 
     @Test
@@ -334,7 +364,7 @@ class EndTimeBuilderTest {
 
         val result = builder.calculateFromDuration(startDate, duration)
 
-        assertEquals(dateTimeValue("20250102T055623", tzVienna), result)
+        result shouldBe dateTimeValue("20250102T055623", tzVienna)
     }
 
     @Test
@@ -344,7 +374,7 @@ class EndTimeBuilderTest {
 
         val result = builder.calculateFromDuration(startDate, duration)
 
-        assertEquals(dateTimeValue("20250102T055623", tzVienna), result)
+        result shouldBe dateTimeValue("20250102T055623", tzVienna)
     }
 
 }

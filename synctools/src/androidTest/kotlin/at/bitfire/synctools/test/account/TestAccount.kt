@@ -10,7 +10,7 @@ import android.os.Build
 import androidx.test.platform.app.InstrumentationRegistry
 import at.bitfire.synctools.storage.TaskProvider
 import at.bitfire.synctools.test.R
-import org.junit.Assert.assertTrue
+import io.kotest.matchers.shouldBe
 
 object TestAccount {
 
@@ -29,7 +29,7 @@ object TestAccount {
     fun create(accountName: String = "Synctools Test Account"): Account {
         val account = Account(accountName, accountType)
         val manager = AccountManager.get(context)
-        assertTrue(manager.addAccountExplicitly(account, null, null))
+        manager.addAccountExplicitly(account, null, null) shouldBe true
 
         if (Build.VERSION.SDK_INT >= 26) {
             for (providerName in TaskProvider.ProviderName.entries)
@@ -42,7 +42,7 @@ object TestAccount {
 
     fun remove(account: Account) {
         val manager = AccountManager.get(context)
-        assertTrue(manager.removeAccountExplicitly(account))
+        manager.removeAccountExplicitly(account) shouldBe true
     }
 
 }

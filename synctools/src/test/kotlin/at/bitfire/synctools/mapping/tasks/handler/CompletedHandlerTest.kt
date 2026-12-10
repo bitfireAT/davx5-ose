@@ -7,17 +7,16 @@ package at.bitfire.synctools.mapping.tasks.handler
 import android.content.ContentValues
 import android.content.Entity
 import androidx.core.content.contentValuesOf
+import io.kotest.matchers.optional.shouldBeEmpty
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.Property
 import net.fortuna.ical4j.model.component.VToDo
 import net.fortuna.ical4j.model.property.Completed
 import org.dmfs.tasks.contract.TaskContract.Tasks
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.time.Instant
-import java.util.Optional
 
 @RunWith(RobolectricTestRunner::class)
 class CompletedHandlerTest {
@@ -32,7 +31,7 @@ class CompletedHandlerTest {
 
         handler.process(from = input, main = input, to = task)
 
-        assertEquals(Optional.empty<Completed>(), task.getProperty<Completed>(Property.COMPLETED))
+        task.getProperty<Completed>(Property.COMPLETED).shouldBeEmpty()
     }
 
     @Test
@@ -43,6 +42,6 @@ class CompletedHandlerTest {
 
         handler.process(from = input, main = input, to = task)
 
-        assertEquals(Instant.ofEpochMilli(epochMillis), task.getRequiredProperty<Completed>(Property.COMPLETED).date)
+        task.getRequiredProperty<Completed>(Property.COMPLETED).date shouldBe Instant.ofEpochMilli(epochMillis)
     }
 }

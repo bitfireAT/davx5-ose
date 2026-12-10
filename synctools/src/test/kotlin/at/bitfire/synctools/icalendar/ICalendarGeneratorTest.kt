@@ -5,6 +5,12 @@
 package at.bitfire.synctools.icalendar
 
 import at.bitfire.synctools.util.getTimeZoneOrThrow
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.types.shouldNotBeSameInstanceAs
 import net.fortuna.ical4j.model.ComponentList
 import net.fortuna.ical4j.model.TimeZoneRegistryFactory
 import net.fortuna.ical4j.model.component.VAlarm
@@ -17,9 +23,6 @@ import net.fortuna.ical4j.model.property.RRule
 import net.fortuna.ical4j.model.property.RecurrenceId
 import net.fortuna.ical4j.model.property.TzId
 import net.fortuna.ical4j.model.property.Uid
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotSame
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.StringWriter
 import java.time.Duration
@@ -28,7 +31,6 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.temporal.Temporal
-import kotlin.test.assertNotNull
 
 class ICalendarGeneratorTest {
 
@@ -65,7 +67,7 @@ class ICalendarGeneratorTest {
             prodId = userAgent
         ), iCal)
 
-        assertEquals("BEGIN:VCALENDAR\r\n" +
+        iCal.toString() shouldBe "BEGIN:VCALENDAR\r\n" +
                 "VERSION:2.0\r\n" +
                 "PRODID:TestUA/1.0\r\n" +
                 // time zone: Europe/Berlin
@@ -123,7 +125,7 @@ class ICalendarGeneratorTest {
                 "DTEND:20190101T170000Z\r\n" +
                 "DTSTAMP:20251028T185101Z\r\n" +
                 "END:VEVENT\r\n" +
-                "END:VCALENDAR\r\n", iCal.toString())
+                "END:VCALENDAR\r\n"
     }
 
     @Test
@@ -133,12 +135,12 @@ class ICalendarGeneratorTest {
 
         // We will provide Europe/Kiev for ICalendarGenerator
         val tzKiev = ZoneId.of("Europe/Kiev")
-        assertEquals("Europe/Kiev", tzKiev.id)
+        tzKiev.id shouldBe "Europe/Kiev"
 
         // Verify that ical4j returns a VTIMEZONE with the new Europe/Kyiv TZID (by alias)
         val tzReg = TimeZoneRegistryFactory.getInstance().createRegistry()
         // We call getTimeZone(Europe/Kiev), but we get VTIMEZONE(Europe/Kyiv):
-        assertEquals("Europe/Kyiv", tzReg.getTimeZoneOrThrow(tzKiev.id).id)
+        tzReg.getTimeZoneOrThrow(tzKiev.id).id shouldBe "Europe/Kyiv"
 
         // Generate the iCalendar (must NOT map Europe/Kiev to Europe/Kyiv silently)
         val iCal = StringWriter()
@@ -169,7 +171,7 @@ class ICalendarGeneratorTest {
                     "END:VEVENT",
             setOf(RegexOption.MULTILINE, RegexOption.DOT_MATCHES_ALL)
         )
-        assertTrue(iCal.toString().contains(pattern))
+        iCal.toString() shouldContain pattern
     }
 
 
@@ -180,16 +182,16 @@ class ICalendarGeneratorTest {
         val originalVTimeZone = tzReg.getTimeZoneOrThrow("Europe/Berlin").vTimeZone
         val originalVTZ = originalVTimeZone.toString()
 
-        assertNotNull(originalVTimeZone, "Failed to get VTIMEZONE for Europe/Berlin from registry")
+        withClue("Failed to get VTIMEZONE for Europe/Berlin from registry") { originalVTimeZone.shouldNotBeNull() }
 
         // Create a copy using the method
         val copiedVTimeZone = writer.copyVTimeZone(originalVTimeZone)
 
         // Verify that the copy uses new lists
-        assertEquals(originalVTimeZone.propertyList, copiedVTimeZone.propertyList)
-        assertNotSame(originalVTimeZone.propertyList, copiedVTimeZone.propertyList)
-        assertEquals(originalVTimeZone.observances, copiedVTimeZone.observances)
-        assertNotSame(originalVTimeZone.observances, copiedVTimeZone.observances)
+        copiedVTimeZone.propertyList shouldBe originalVTimeZone.propertyList
+        copiedVTimeZone.propertyList shouldNotBeSameInstanceAs originalVTimeZone.propertyList
+        copiedVTimeZone.observances shouldBe originalVTimeZone.observances
+        copiedVTimeZone.observances shouldNotBeSameInstanceAs originalVTimeZone.observances
 
         // Remove/add properties from/to the copy and ensure the original is not affected
         copiedVTimeZone.propertyList.replace(TzId("Something/Else"))
@@ -198,7 +200,7 @@ class ICalendarGeneratorTest {
         // copiedVTimeZone.timeZoneId.value = "Something/Else"
 
         // Verify original timezone is unmodified by checking string representation
-        assertEquals(originalVTZ, originalVTimeZone.toString())
+        originalVTimeZone.toString() shouldBe originalVTZ
     }
 
 
@@ -213,7 +215,7 @@ class ICalendarGeneratorTest {
         ))
         
         val result = writer.timeZonesOf(component)
-        assertEquals(setOf("Europe/Berlin", "Europe/London"), result)
+        result shouldBe setOf("Europe/Berlin", "Europe/London")
     }
 
     @Test
@@ -224,7 +226,7 @@ class ICalendarGeneratorTest {
         ))
         
         val result = writer.timeZonesOf(component)
-        assertTrue(result.isEmpty())
+        result.shouldBeEmpty()
     }
 
     @Test
@@ -241,13 +243,13 @@ class ICalendarGeneratorTest {
         )))
         
         val result = writer.timeZonesOf(component)
-        assertEquals(setOf("Europe/Berlin", "Europe/London"), result)
+        result shouldBe setOf("Europe/Berlin", "Europe/London")
     }
 
     @Test
     fun `timeZonesOf returns empty set for empty component`() {
         val result = writer.timeZonesOf(VEvent())
-        assertTrue(result.isEmpty())
+        result.shouldBeEmpty()
     }
 
 }

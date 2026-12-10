@@ -8,13 +8,15 @@ import android.content.ContentValues
 import android.content.Entity
 import androidx.core.content.contentValuesOf
 import at.techbee.jtx.JtxContract
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.Property
 import net.fortuna.ical4j.model.component.VToDo
 import net.fortuna.ical4j.model.parameter.XParameter
 import net.fortuna.ical4j.model.property.Clazz
 import net.fortuna.ical4j.model.property.XProperty
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -32,7 +34,7 @@ class UnknownPropertiesHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertNull(output.getProperty<XProperty>("X-UNKNOWN").getOrNull())
+        output.getProperty<XProperty>("X-UNKNOWN").getOrNull().shouldBeNull()
     }
 
     @Test
@@ -46,7 +48,7 @@ class UnknownPropertiesHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertNull(output.getProperty<XProperty>("X-UNKNOWN").getOrNull())
+        output.getProperty<XProperty>("X-UNKNOWN").getOrNull().shouldBeNull()
     }
 
     @Test
@@ -61,7 +63,7 @@ class UnknownPropertiesHandlerTest {
         handler.process(from = input, main = input, to = output)
 
         val property = output.getProperty<XProperty>("X-UNKNOWN").getOrNull()
-        assertEquals("value", property?.value)
+        property?.value shouldBe "value"
     }
 
     @Test
@@ -79,8 +81,10 @@ class UnknownPropertiesHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals("one", output.getProperty<XProperty>("X-UNKNOWN-1").getOrNull()?.value)
-        assertEquals("two", output.getProperty<XProperty>("X-UNKNOWN-2").getOrNull()?.value)
+        assertSoftly(output) {
+            getProperty<XProperty>("X-UNKNOWN-1").getOrNull()?.value shouldBe "one"
+            getProperty<XProperty>("X-UNKNOWN-2").getOrNull()?.value shouldBe "two"
+        }
     }
 
     @Test
@@ -96,9 +100,10 @@ class UnknownPropertiesHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        val property = output.getProperty<XProperty>("X-UNKNOWN").getOrNull()
-        assertEquals("value", property?.value)
-        assertEquals("custom-value", property?.getParameter<XParameter>("X-CUSTOM")?.getOrNull()?.value)
+        assertSoftly(output.getProperty<XProperty>("X-UNKNOWN").getOrNull().shouldNotBeNull()) {
+            value shouldBe "value"
+            getParameter<XParameter>("X-CUSTOM")?.getOrNull()?.value shouldBe "custom-value"
+        }
     }
 
     @Test
@@ -112,7 +117,7 @@ class UnknownPropertiesHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals("PRIVATE", output.getProperty<Clazz>(Property.CLASS).getOrNull()?.value)
+        output.getProperty<Clazz>(Property.CLASS).getOrNull()?.value shouldBe "PRIVATE"
     }
 
     @Test
@@ -130,6 +135,6 @@ class UnknownPropertiesHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals("value", output.getProperty<XProperty>("X-UNKNOWN").getOrNull()?.value)
+        output.getProperty<XProperty>("X-UNKNOWN").getOrNull()?.value shouldBe "value"
     }
 }

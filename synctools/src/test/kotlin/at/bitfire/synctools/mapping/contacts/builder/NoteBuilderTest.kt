@@ -7,7 +7,10 @@ package at.bitfire.synctools.mapping.contacts.builder
 import android.net.Uri
 import android.provider.ContactsContract.CommonDataKinds
 import at.bitfire.synctools.mapping.contacts.Contact
-import org.junit.Assert.assertEquals
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldBeSingle
+import io.kotest.matchers.shouldBe
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -16,29 +19,30 @@ import org.robolectric.RobolectricTestRunner
 class NoteBuilderTest {
 
     @Test
-    fun testNote_Empty() {
+    fun `build() without note returns no rows`() {
         NoteBuilder(Uri.EMPTY, null, Contact(), false).build().also { result ->
-            assertEquals(0, result.size)
+            result.shouldBeEmpty()
         }
     }
 
     @Test
-    fun testNote_Blank() {
+    fun `build() with blank note returns no rows`() {
         NoteBuilder(Uri.EMPTY, null, Contact().apply {
             note = ""
         }, false).build().also { result ->
-            assertEquals(0, result.size)
+            result.shouldBeEmpty()
         }
     }
 
     @Test
-    fun testNote_Value() {
+    fun `build() with note sets NOTE`() {
         NoteBuilder(Uri.EMPTY, null, Contact().apply {
             note = "Some Note"
         }, false).build().also { result ->
-            assertEquals(1, result.size)
-            assertEquals(CommonDataKinds.Note.CONTENT_ITEM_TYPE, result[0].values[CommonDataKinds.Note.MIMETYPE])
-            assertEquals("Some Note", result[0].values[CommonDataKinds.Note.NOTE])
+            assertSoftly(result.shouldBeSingle().values) {
+                get(CommonDataKinds.Note.MIMETYPE) shouldBe CommonDataKinds.Note.CONTENT_ITEM_TYPE
+                get(CommonDataKinds.Note.NOTE) shouldBe "Some Note"
+            }
         }
     }
 

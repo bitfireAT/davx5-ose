@@ -9,6 +9,10 @@ import android.content.Entity
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.storage.TaskProvider
 import at.bitfire.synctools.storage.tasks.TaskAndExceptions
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.optional.shouldBePresent
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.Parameter
 import net.fortuna.ical4j.model.Property
 import net.fortuna.ical4j.model.parameter.RelType
@@ -19,9 +23,6 @@ import net.fortuna.ical4j.model.property.Uid
 import org.dmfs.tasks.contract.TaskContract.Properties
 import org.dmfs.tasks.contract.TaskContract.Property.Relation
 import org.dmfs.tasks.contract.TaskContract.Tasks
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -48,9 +49,9 @@ class DmfsTaskHandlerTest {
 
         val result = handler.mapToVToDos(taskAndExceptions)
 
-        assertTrue(result.generatedUid)
-        assertNotNull(result.uid)
-        assertEquals(result.uid, result.associatedTasks.main?.uid?.getOrNull()?.value)
+        result.generatedUid shouldBe true
+        result.uid.shouldNotBeNull()
+        result.associatedTasks.main?.uid?.getOrNull()?.value shouldBe result.uid
     }
 
     @Test
@@ -66,7 +67,7 @@ class DmfsTaskHandlerTest {
 
         val result = handler.mapToVToDos(taskAndExceptions)
 
-        assertEquals("uid", result.associatedTasks.main!!.getRequiredProperty<Uid>(Property.UID).value)
+        result.associatedTasks.main!!.getRequiredProperty<Uid>(Property.UID).value shouldBe "uid"
     }
 
     @Test
@@ -78,7 +79,7 @@ class DmfsTaskHandlerTest {
 
         val result = handler.mapToVToDos(taskAndExceptions)
 
-        assertTrue(result.associatedTasks.main!!.getProperty<DtStamp>(Property.DTSTAMP).isPresent)
+        result.associatedTasks.main!!.getProperty<DtStamp>(Property.DTSTAMP).shouldBePresent()
     }
 
     @Test
@@ -90,10 +91,7 @@ class DmfsTaskHandlerTest {
 
         val result = handler.mapToVToDos(taskAndExceptions)
 
-        assertEquals(
-            ProdId("${javaClass.simpleName} (${TaskProvider.ProviderName.OpenTasks.packageName})"),
-            result.associatedTasks.prodId
-        )
+        result.associatedTasks.prodId shouldBe ProdId("${javaClass.simpleName} (${TaskProvider.ProviderName.OpenTasks.packageName})")
     }
 
     @Test
@@ -124,9 +122,13 @@ class DmfsTaskHandlerTest {
 
         val relatedToList = result.associatedTasks.main!!.getProperties<RelatedTo>(Property.RELATED_TO)
             .sortedBy { it.getParameter<RelType>(Parameter.RELTYPE).get().value }
-        assertEquals(RelType.CHILD, relatedToList[0].getRequiredParameter<RelType>(Parameter.RELTYPE))
-        assertEquals("child", relatedToList[0].value)
-        assertEquals(RelType.PARENT, relatedToList[1].getRequiredParameter<RelType>(Parameter.RELTYPE))
-        assertEquals("parent", relatedToList[1].value)
+        assertSoftly(relatedToList[0]) {
+            getRequiredParameter<RelType>(Parameter.RELTYPE) shouldBe RelType.CHILD
+            value shouldBe "child"
+        }
+        assertSoftly(relatedToList[1]) {
+            getRequiredParameter<RelType>(Parameter.RELTYPE) shouldBe RelType.PARENT
+            value shouldBe "parent"
+        }
     }
 }

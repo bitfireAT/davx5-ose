@@ -8,11 +8,11 @@ import android.content.ContentValues
 import android.content.Entity
 import at.bitfire.synctools.icalendar.propertyListOf
 import at.techbee.jtx.JtxContract
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VToDo
 import net.fortuna.ical4j.model.property.Summary
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -29,8 +29,10 @@ class SummaryBuilderTest {
 
         builder.build(from = task, main = task, to = output)
 
-        assertTrue(output.entityValues.containsKey(JtxContract.JtxICalObject.SUMMARY))
-        assertNull(output.entityValues.get(JtxContract.JtxICalObject.SUMMARY))
+        assertSoftly(output.entityValues) {
+            containsKey(JtxContract.JtxICalObject.SUMMARY) shouldBe true
+            get(JtxContract.JtxICalObject.SUMMARY).shouldBeNull()
+        }
     }
 
     @Test
@@ -41,6 +43,6 @@ class SummaryBuilderTest {
 
         builder.build(from = task, main = main, to = output)
 
-        assertEquals("text", output.entityValues.get(JtxContract.JtxICalObject.SUMMARY))
+        output.entityValues.get(JtxContract.JtxICalObject.SUMMARY) shouldBe "text"
     }
 }

@@ -13,6 +13,7 @@ import at.bitfire.synctools.icalendar.plusAssign
 import at.bitfire.synctools.icalendar.propertyListOf
 import at.bitfire.synctools.test.shouldMatchIgnoringExtraFields
 import at.bitfire.synctools.util.getTimeZoneOrThrow
+import io.kotest.matchers.collections.shouldHaveSize
 import net.fortuna.ical4j.model.ComponentList
 import net.fortuna.ical4j.model.Property
 import net.fortuna.ical4j.model.TimeZoneRegistryFactory
@@ -24,7 +25,6 @@ import net.fortuna.ical4j.model.property.DtEnd
 import net.fortuna.ical4j.model.property.DtStart
 import net.fortuna.ical4j.model.property.Trigger
 import net.fortuna.ical4j.model.property.immutable.ImmutableAction
-import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -266,7 +266,7 @@ class RemindersBuilderTest {
     // helpers
 
     private fun assertReminder(result: Entity, vararg values: Pair<String, Any?>) {
-        assertEquals(1, result.subValues.size)
+        result.subValues shouldHaveSize 1
         result.subValues.first { it.uri == Reminders.CONTENT_URI }.values shouldMatchIgnoringExtraFields contentValuesOf(*values)
     }
 

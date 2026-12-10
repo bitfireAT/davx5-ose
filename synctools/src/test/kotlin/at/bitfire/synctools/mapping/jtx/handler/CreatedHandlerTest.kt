@@ -8,10 +8,10 @@ import android.content.ContentValues
 import android.content.Entity
 import androidx.core.content.contentValuesOf
 import at.techbee.jtx.JtxContract
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VToDo
 import net.fortuna.ical4j.model.property.Created
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -29,7 +29,7 @@ class CreatedHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertNull(output.created)
+        output.created.shouldBeNull()
     }
 
     @Test
@@ -40,6 +40,6 @@ class CreatedHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals(Created(Instant.ofEpochMilli(epochMillis)), output.created)
+        output.created shouldBe Created(Instant.ofEpochMilli(epochMillis))
     }
 }

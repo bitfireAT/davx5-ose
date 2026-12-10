@@ -9,11 +9,11 @@ import android.content.Entity
 import at.bitfire.synctools.icalendar.plusAssign
 import at.bitfire.synctools.mapping.jtx.JtxProperty
 import at.techbee.jtx.JtxContract
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VToDo
 import net.fortuna.ical4j.model.property.XProperty
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -30,8 +30,10 @@ class ExtendedStatusBuilderTest {
 
         builder.build(from = task, main = task, to = output)
 
-        assertTrue(output.entityValues.containsKey(JtxContract.JtxICalObject.EXTENDED_STATUS))
-        assertNull(output.entityValues.get(JtxContract.JtxICalObject.EXTENDED_STATUS))
+        assertSoftly(output.entityValues) {
+            containsKey(JtxContract.JtxICalObject.EXTENDED_STATUS) shouldBe true
+            get(JtxContract.JtxICalObject.EXTENDED_STATUS).shouldBeNull()
+        }
     }
 
     @Test
@@ -44,6 +46,6 @@ class ExtendedStatusBuilderTest {
 
         builder.build(from = task, main = main, to = output)
 
-        assertEquals("Bla", output.entityValues.get(JtxContract.JtxICalObject.EXTENDED_STATUS))
+        output.entityValues.get(JtxContract.JtxICalObject.EXTENDED_STATUS) shouldBe "Bla"
     }
 }

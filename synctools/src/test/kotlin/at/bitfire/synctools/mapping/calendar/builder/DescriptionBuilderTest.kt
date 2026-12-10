@@ -8,11 +8,11 @@ import android.content.ContentValues
 import android.content.Entity
 import android.provider.CalendarContract.Events
 import at.bitfire.synctools.icalendar.propertyListOf
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VEvent
 import net.fortuna.ical4j.model.property.Description
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -30,8 +30,10 @@ class DescriptionBuilderTest {
             main = VEvent(),
             to = result
         )
-        assertTrue(result.entityValues.containsKey(Events.DESCRIPTION))
-        assertNull(result.entityValues.get(Events.DESCRIPTION))
+        assertSoftly(result.entityValues) {
+            containsKey(Events.DESCRIPTION) shouldBe true
+            get(Events.DESCRIPTION).shouldBeNull()
+        }
     }
 
     @Test
@@ -42,8 +44,10 @@ class DescriptionBuilderTest {
             main = VEvent(),
             to = result
         )
-        assertTrue(result.entityValues.containsKey(Events.DESCRIPTION))
-        assertNull(result.entityValues.get(Events.DESCRIPTION))
+        assertSoftly(result.entityValues) {
+            containsKey(Events.DESCRIPTION) shouldBe true
+            get(Events.DESCRIPTION).shouldBeNull()
+        }
     }
 
     @Test
@@ -54,7 +58,7 @@ class DescriptionBuilderTest {
             main = VEvent(),
             to = result
         )
-        assertEquals("Event Details", result.entityValues.getAsString(Events.DESCRIPTION))
+        result.entityValues.getAsString(Events.DESCRIPTION) shouldBe "Event Details"
     }
 
 }

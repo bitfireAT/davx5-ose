@@ -10,7 +10,10 @@ import at.bitfire.synctools.mapping.contacts.Contact
 import at.bitfire.synctools.mapping.contacts.LabeledProperty
 import ezvcard.parameter.AddressType
 import ezvcard.property.Address
-import org.junit.Assert.assertEquals
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldBeSingle
+import io.kotest.matchers.shouldBe
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -19,29 +22,31 @@ import org.robolectric.RobolectricTestRunner
 class StructuredPostalBuilderTest {
 
     @Test
-    fun testEmpty() {
+    fun `build() without addresses returns no rows`() {
         StructuredPostalBuilder(Uri.EMPTY, null, Contact(), false).build().also { result ->
-            assertEquals(0, result.size)
+            result.shouldBeEmpty()
         }
     }
 
 
     @Test
-    fun testLabel() {
+    fun `build() with label sets TYPE_CUSTOM and LABEL`() {
         val c = Contact().apply {
             addresses += LabeledProperty(Address().apply {
                 streetAddress = "Street"
             }, "Label")
         }
         StructuredPostalBuilder(Uri.EMPTY, null, c, false).build().also { result ->
-            assertEquals(StructuredPostal.TYPE_CUSTOM, result[0].values[StructuredPostal.TYPE])
-            assertEquals("Label", result[0].values[StructuredPostal.LABEL])
+            assertSoftly(result[0].values) {
+                get(StructuredPostal.TYPE) shouldBe StructuredPostal.TYPE_CUSTOM
+                get(StructuredPostal.LABEL) shouldBe "Label"
+            }
         }
     }
 
 
     @Test
-    fun testValues() {
+    fun `build() with address parts sets all values and formatted address`() {
         StructuredPostalBuilder(Uri.EMPTY, null, Contact().apply {
             addresses += LabeledProperty(Address().apply {
                 streetAddresses += "Street 1"
@@ -54,29 +59,31 @@ class StructuredPostalBuilderTest {
                 country = "Country"
             })
         }, false).build().also { result ->
-            assertEquals(1, result.size)
-            assertEquals(StructuredPostal.CONTENT_ITEM_TYPE, result[0].values[StructuredPostal.MIMETYPE])
+            assertSoftly(result.shouldBeSingle().values) {
+                get(StructuredPostal.MIMETYPE) shouldBe StructuredPostal.CONTENT_ITEM_TYPE
 
-            assertEquals("Street 1\n(Corner Street 2)", result[0].values[StructuredPostal.STREET])
-            assertEquals("PO Box 123", result[0].values[StructuredPostal.POBOX])
-            assertEquals("Hood", result[0].values[StructuredPostal.NEIGHBORHOOD])
-            assertEquals("City", result[0].values[StructuredPostal.CITY])
-            assertEquals("Region", result[0].values[StructuredPostal.REGION])
-            assertEquals("ZIP", result[0].values[StructuredPostal.POSTCODE])
-            assertEquals("Country", result[0].values[StructuredPostal.COUNTRY])
+                get(StructuredPostal.STREET) shouldBe "Street 1\n(Corner Street 2)"
+                get(StructuredPostal.POBOX) shouldBe "PO Box 123"
+                get(StructuredPostal.NEIGHBORHOOD) shouldBe "Hood"
+                get(StructuredPostal.CITY) shouldBe "City"
+                get(StructuredPostal.REGION) shouldBe "Region"
+                get(StructuredPostal.POSTCODE) shouldBe "ZIP"
+                get(StructuredPostal.COUNTRY) shouldBe "Country"
 
-            assertEquals("Street 1\n" +     // European format
-                    "(Corner Street 2)\n" +
-                    "PO Box 123\n" +
-                    "Hood\n" +
-                    "ZIP City\n" +
-                    "Country (Region)", result[0].values[StructuredPostal.FORMATTED_ADDRESS])
+                get(StructuredPostal.FORMATTED_ADDRESS) shouldBe "Street 1\n" +     // European format
+                        "(Corner Street 2)\n" +
+                        "PO Box 123\n" +
+                        "Hood\n" +
+                        "ZIP City\n" +
+                        "Country (Region)"
+            }
         }
+
     }
 
 
     @Test
-    fun testType_Home() {
+    fun `build() with HOME type sets TYPE_HOME`() {
         val c = Contact().apply {
             addresses += LabeledProperty(Address().apply {
                 streetAddress = "Street"
@@ -84,24 +91,24 @@ class StructuredPostalBuilderTest {
             })
         }
         StructuredPostalBuilder(Uri.EMPTY, null, c, false).build().also { result ->
-            assertEquals(StructuredPostal.TYPE_HOME, result[0].values[StructuredPostal.TYPE])
+            result[0].values[StructuredPostal.TYPE] shouldBe StructuredPostal.TYPE_HOME
         }
     }
 
     @Test
-    fun testType_None() {
+    fun `build() without type sets TYPE_OTHER`() {
         val c = Contact().apply {
             addresses += LabeledProperty(Address().apply {
                 streetAddress = "Street"
             })
         }
         StructuredPostalBuilder(Uri.EMPTY, null, c, false).build().also { result ->
-            assertEquals(StructuredPostal.TYPE_OTHER, result[0].values[StructuredPostal.TYPE])
+            result[0].values[StructuredPostal.TYPE] shouldBe StructuredPostal.TYPE_OTHER
         }
     }
 
     @Test
-    fun testType_Work() {
+    fun `build() with WORK type sets TYPE_WORK`() {
         val c = Contact().apply {
             addresses += LabeledProperty(Address().apply {
                 streetAddress = "Street"
@@ -109,7 +116,7 @@ class StructuredPostalBuilderTest {
             })
         }
         StructuredPostalBuilder(Uri.EMPTY, null, c, false).build().also { result ->
-            assertEquals(StructuredPostal.TYPE_WORK, result[0].values[StructuredPostal.TYPE])
+            result[0].values[StructuredPostal.TYPE] shouldBe StructuredPostal.TYPE_WORK
         }
     }
 

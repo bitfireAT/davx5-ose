@@ -10,10 +10,14 @@ import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.icalendar.plusAssign
 import at.bitfire.synctools.test.shouldMatch
 import at.techbee.jtx.JtxContract
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldBeSingle
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VJournal
 import net.fortuna.ical4j.model.component.VToDo
 import net.fortuna.ical4j.model.property.Resources
-import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -30,7 +34,7 @@ class ResourcesBuilderTest {
 
         builder.build(from = task, main = task, output)
 
-        assertEquals(0, output.subValues.size)
+        output.subValues.shouldBeEmpty()
     }
 
     @Test
@@ -43,15 +47,15 @@ class ResourcesBuilderTest {
 
         builder.build(from = task, main = main, output)
 
-        assertEquals(1, output.subValues.size)
-        val subValue = output.subValues.first()
-        assertEquals(JtxContract.JtxResource.CONTENT_URI, subValue.uri)
-        subValue.values shouldMatch contentValuesOf(
-            JtxContract.JtxResource.TEXT to "resource",
-            JtxContract.JtxResource.ID to 0L,
-            JtxContract.JtxResource.LANGUAGE to null,
-            JtxContract.JtxResource.OTHER to null
-        )
+        assertSoftly(output.subValues.shouldBeSingle()) {
+            uri shouldBe JtxContract.JtxResource.CONTENT_URI
+            values shouldMatch contentValuesOf(
+                JtxContract.JtxResource.TEXT to "resource",
+                JtxContract.JtxResource.ID to 0L,
+                JtxContract.JtxResource.LANGUAGE to null,
+                JtxContract.JtxResource.OTHER to null
+            )
+        }
     }
 
     @Test
@@ -64,16 +68,19 @@ class ResourcesBuilderTest {
 
         builder.build(from = task, main = task, output)
 
-        assertEquals(3, output.subValues.size)
-        val first = output.subValues[0]
-        assertEquals(JtxContract.JtxResource.CONTENT_URI, first.uri)
-        assertEquals("one", first.values.getAsString(JtxContract.JtxResource.TEXT))
-        val second = output.subValues[1]
-        assertEquals(JtxContract.JtxResource.CONTENT_URI, second.uri)
-        assertEquals("two", second.values.getAsString(JtxContract.JtxResource.TEXT))
-        val third = output.subValues[2]
-        assertEquals(JtxContract.JtxResource.CONTENT_URI, third.uri)
-        assertEquals("three", third.values.getAsString(JtxContract.JtxResource.TEXT))
+        output.subValues shouldHaveSize 3
+        assertSoftly(output.subValues[0]) {
+            uri shouldBe JtxContract.JtxResource.CONTENT_URI
+            values.getAsString(JtxContract.JtxResource.TEXT) shouldBe "one"
+        }
+        assertSoftly(output.subValues[1]) {
+            uri shouldBe JtxContract.JtxResource.CONTENT_URI
+            values.getAsString(JtxContract.JtxResource.TEXT) shouldBe "two"
+        }
+        assertSoftly(output.subValues[2]) {
+            uri shouldBe JtxContract.JtxResource.CONTENT_URI
+            values.getAsString(JtxContract.JtxResource.TEXT) shouldBe "three"
+        }
     }
 
     @Test
@@ -85,6 +92,6 @@ class ResourcesBuilderTest {
 
         builder.build(from = journal, main = journal, output)
 
-        assertEquals(0, output.subValues.size)
+        output.subValues.shouldBeEmpty()
     }
 }

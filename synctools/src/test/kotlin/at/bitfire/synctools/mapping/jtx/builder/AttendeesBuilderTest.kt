@@ -11,6 +11,11 @@ import at.bitfire.parameterListOf
 import at.bitfire.synctools.icalendar.propertyListOf
 import at.bitfire.synctools.test.shouldMatch
 import at.techbee.jtx.JtxContract
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldBeSingle
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VJournal
 import net.fortuna.ical4j.model.component.VToDo
 import net.fortuna.ical4j.model.parameter.Cn
@@ -26,11 +31,9 @@ import net.fortuna.ical4j.model.parameter.Rsvp
 import net.fortuna.ical4j.model.parameter.SentBy
 import net.fortuna.ical4j.model.parameter.XParameter
 import net.fortuna.ical4j.model.property.Attendee
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import kotlin.test.assertEquals
 
 @RunWith(RobolectricTestRunner::class)
 class AttendeesBuilderTest {
@@ -44,8 +47,8 @@ class AttendeesBuilderTest {
 
         builder.build(from = journal, main = journal, to = output)
 
-        assertTrue(output.entityValues.isEmpty)
-        assertTrue(output.subValues.isEmpty())
+        output.entityValues.isEmpty shouldBe true
+        output.subValues.shouldBeEmpty()
     }
 
     @Test
@@ -77,25 +80,25 @@ class AttendeesBuilderTest {
 
         builder.build(from = task, main = main, to = output)
 
-        assertTrue(output.entityValues.isEmpty)
-        assertEquals(1, output.subValues.size)
-        val subValue = output.subValues.first()
-        assertEquals(JtxContract.JtxAttendee.CONTENT_URI, subValue.uri)
-        subValue.values shouldMatch contentValuesOf(
-            JtxContract.JtxAttendee.CALADDRESS to "mailto:attendee@domain.example",
-            JtxContract.JtxAttendee.CN to "Jane Attendee",
-            JtxContract.JtxAttendee.DELEGATEDTO to "\"mailto:delegated-to@domain.example\"",
-            JtxContract.JtxAttendee.DELEGATEDFROM to "\"mailto:delegated-from@domain.example\"",
-            JtxContract.JtxAttendee.CUTYPE to "INDIVIDUAL",
-            JtxContract.JtxAttendee.DIR to "ldap://ldap.domain.example/something",
-            JtxContract.JtxAttendee.LANGUAGE to "en-US",
-            JtxContract.JtxAttendee.MEMBER to "\"mailto:list@domain.example\"",
-            JtxContract.JtxAttendee.PARTSTAT to "ACCEPTED",
-            JtxContract.JtxAttendee.ROLE to "REQ-PARTICIPANT",
-            JtxContract.JtxAttendee.RSVP to false,
-            JtxContract.JtxAttendee.SENTBY to "mailto:sent-by@domain.example",
-            JtxContract.JtxAttendee.OTHER to """{"key1":"value","key2":"value"}"""
-        )
+        output.entityValues.isEmpty shouldBe true
+        assertSoftly(output.subValues.shouldBeSingle()) {
+            uri shouldBe JtxContract.JtxAttendee.CONTENT_URI
+            values shouldMatch contentValuesOf(
+                JtxContract.JtxAttendee.CALADDRESS to "mailto:attendee@domain.example",
+                JtxContract.JtxAttendee.CN to "Jane Attendee",
+                JtxContract.JtxAttendee.DELEGATEDTO to "\"mailto:delegated-to@domain.example\"",
+                JtxContract.JtxAttendee.DELEGATEDFROM to "\"mailto:delegated-from@domain.example\"",
+                JtxContract.JtxAttendee.CUTYPE to "INDIVIDUAL",
+                JtxContract.JtxAttendee.DIR to "ldap://ldap.domain.example/something",
+                JtxContract.JtxAttendee.LANGUAGE to "en-US",
+                JtxContract.JtxAttendee.MEMBER to "\"mailto:list@domain.example\"",
+                JtxContract.JtxAttendee.PARTSTAT to "ACCEPTED",
+                JtxContract.JtxAttendee.ROLE to "REQ-PARTICIPANT",
+                JtxContract.JtxAttendee.RSVP to false,
+                JtxContract.JtxAttendee.SENTBY to "mailto:sent-by@domain.example",
+                JtxContract.JtxAttendee.OTHER to """{"key1":"value","key2":"value"}"""
+            )
+        }
     }
 
     @Test
@@ -110,8 +113,8 @@ class AttendeesBuilderTest {
 
         builder.build(from = task, main = task, to = output)
 
-        assertTrue(output.entityValues.isEmpty)
-        assertEquals(2, output.subValues.size)
+        output.entityValues.isEmpty shouldBe true
+        output.subValues shouldHaveSize 2
         val subValueOne = output.subValues.first { "one" in it.values.getAsString(JtxContract.JtxAttendee.CALADDRESS) }
         subValueOne.values shouldMatch contentValuesOf(
             JtxContract.JtxAttendee.CALADDRESS to "mailto:one@domain.example",

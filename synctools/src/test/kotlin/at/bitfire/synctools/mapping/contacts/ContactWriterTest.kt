@@ -31,9 +31,12 @@ import ezvcard.property.StructuredName
 import ezvcard.property.Telephone
 import ezvcard.property.Url
 import ezvcard.util.PartialDate
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import org.junit.Test
 import java.io.StringWriter
 import java.net.URI
@@ -42,16 +45,16 @@ import java.time.LocalDate
 class ContactWriterTest {
 
     @Test
-    fun testGenerate_SetsProductId() {
+    fun `vCard sets PRODID`() {
         val vCard = generate { }
-        assertEquals(testProductId, vCard.productId.value)
+        vCard.productId.value shouldBe testProductId
     }
 
 
     // test specific fields
 
     @Test
-    fun testAddress() {
+    fun `address is written as ADR`() {
         val address = Address().apply {
             streetAddress = "Test Street"
             country = "XX"
@@ -59,11 +62,11 @@ class ContactWriterTest {
         val vCard = generate {
             addresses.add(LabeledProperty(address))
         }
-        assertEquals(address, vCard.addresses.first())
+        vCard.addresses.first() shouldBe address
     }
 
     @Test
-    fun testAddressCaretEncoding() {
+    fun `ADR label uses caret encoding`() {
         val address = Address()
         address.label = "My \"Label\"\nLine 2"
         address.streetAddress = "Street \"Address\""
@@ -86,78 +89,78 @@ class ContactWriterTest {
 
         val writer = StringWriter()
         ContactWriter(contact, VCardVersion.V4_0, testProductId).writeVCard(writer)
-        assertTrue(writer.toString().contains("ADR;LABEL=My ^'Label^'\\nLine 2:;;Street \"Address\";;;;"))
+        writer.toString() shouldContain "ADR;LABEL=My ^'Label^'\\nLine 2:;;Street \"Address\";;;;"
     }
 
 
     @Test
-    fun testAnniversary_vCard3() {
+    fun `anniversary in vCard3 is written as X-ABDATE`() {
         val date = LocalDate.of(121, 6, 30)
         val vCard = generate(version = VCardVersion.V3_0) {
             anniversary = Anniversary(date)
         }
-        assertNull(vCard.anniversary)
-        assertEquals(date, vCard.getProperty(XAbDate::class.java).date)
+        vCard.anniversary.shouldBeNull()
+        vCard.getProperty(XAbDate::class.java).date shouldBe date
     }
 
     @Test
-    fun testAnniversary_vCard4() {
+    fun `anniversary in vCard4 is written as ANNIVERSARY`() {
         val ann = Anniversary(LocalDate.of(121, 6, 30))
         val vCard = generate(version = VCardVersion.V4_0) {
             anniversary = ann
         }
-        assertEquals(ann, vCard.anniversary)
+        vCard.anniversary shouldBe ann
     }
 
 
     @Test
-    fun testBirthday() {
+    fun `birthday is written as BDAY`() {
         val bday = Birthday(LocalDate.of(121, 6, 30))
         val vCard = generate {
             birthDay = bday
         }
-        assertEquals(bday, vCard.birthday)
+        vCard.birthday shouldBe bday
     }
 
 
     @Test
-    fun testCustomDate() {
+    fun `custom date is written as X-ABDATE`() {
         val date = XAbDate(LocalDate.of(121, 6, 30))
         val vCard = generate {
             customDates += LabeledProperty(date)
         }
-        assertEquals(date, vCard.getProperty(XAbDate::class.java))
+        vCard.getProperty(XAbDate::class.java) shouldBe date
     }
 
 
     @Test
-    fun testCategories_Some() {
+    fun `categories are written as CATEGORIES`() {
         val vCard = generate {
             categories += "cat1"
             categories += "cat2"
         }
-        assertEquals("cat1", vCard.categories.values[0])
-        assertEquals("cat2", vCard.categories.values[1])
+        vCard.categories.values[0] shouldBe "cat1"
+        vCard.categories.values[1] shouldBe "cat2"
     }
 
     @Test
-    fun testCategories_None() {
+    fun `no categories writes no CATEGORIES`() {
         val vCard = generate { }
-        assertNull(vCard.categories)
+        vCard.categories.shouldBeNull()
     }
 
 
     @Test
-    fun testEmail() {
+    fun `email is written as EMAIL`() {
         val vCard = generate {
             emails.add(LabeledProperty(Email("test@example.com")))
         }
-        assertEquals("test@example.com", vCard.emails.first().value)
+        vCard.emails.first().value shouldBe "test@example.com"
     }
 
 
     @Test
-    fun testFn_vCard3_NoFn_Organization() {
+    fun `vCard3 without FN uses organization as FN`() {
         val vCard = generate(version = VCardVersion.V3_0) {
             organization = Organization().apply {
                 values.add("org")
@@ -168,11 +171,11 @@ class ContactWriterTest {
                 values.add("nick1")
             })
         }
-        assertEquals("org / dept", vCard.formattedName.value)
+        vCard.formattedName.value shouldBe "org / dept"
     }
 
     @Test
-    fun testFn_vCard3_NoFn_NickName() {
+    fun `vCard3 without FN uses nickname as FN`() {
         val vCard = generate(version = VCardVersion.V3_0) {
             nickName = LabeledProperty(Nickname().apply {
                 values.add("nick1")
@@ -180,118 +183,122 @@ class ContactWriterTest {
             // other values should be ignored because nickname is available
             emails += LabeledProperty(Email("test@example.com"))
         }
-        assertEquals("nick1", vCard.formattedName.value)
+        vCard.formattedName.value shouldBe "nick1"
     }
 
     @Test
-    fun testFn_vCard3_NoFn_Email() {
+    fun `vCard3 without FN uses email as FN`() {
         val vCard = generate(version = VCardVersion.V3_0) {
             emails += LabeledProperty(Email("test@example.com"))
             // other values should be ignored because email is available
             phoneNumbers += LabeledProperty(Telephone("+1 555 12345"))
         }
-        assertEquals("test@example.com", vCard.formattedName.value)
+        vCard.formattedName.value shouldBe "test@example.com"
     }
 
     @Test
-    fun testFn_vCard3_NoFn_Phone() {
+    fun `vCard3 without FN uses phone number as FN`() {
         val vCard = generate(version = VCardVersion.V3_0) {
             phoneNumbers += LabeledProperty(Telephone("+1 555 12345"))
             // other values should be ignored because phone is available
             uid = "uid"
         }
-        assertEquals("+1 555 12345", vCard.formattedName.value)
+        vCard.formattedName.value shouldBe "+1 555 12345"
     }
 
     @Test
-    fun testFn_vCard3_NoFn_Uid() {
+    fun `vCard3 without FN uses UID as FN`() {
         val vCard = generate(version = VCardVersion.V3_0) {
             uid = "uid"
         }
-        assertEquals("uid", vCard.formattedName.value)
+        vCard.formattedName.value shouldBe "uid"
     }
 
     @Test
-    fun testFn_vCard3_NoFn_Nothing() {
+    fun `vCard3 without FN and fallback values writes empty FN`() {
         val vCard = generate(version = VCardVersion.V3_0) { }
-        assertEquals("", vCard.formattedName.value)
+        vCard.formattedName.value shouldBe ""
     }
 
     @Test
-    fun testFn_vCard3_Fn() {
+    fun `vCard3 with display name writes FN`() {
         val vCard = generate(version = VCardVersion.V3_0) {
             displayName = "Display Name"
         }
-        assertEquals("Display Name", vCard.formattedName.value)
+        vCard.formattedName.value shouldBe "Display Name"
     }
 
     @Test
-    fun testFn_vCard4_NoFn() {
+    fun `vCard4 without FN writes empty FN`() {
         val vCard = generate(version = VCardVersion.V4_0) { }
-        assertEquals("", vCard.formattedName.value)
+        vCard.formattedName.value shouldBe ""
     }
 
     @Test
-    fun testFn_vCard4_Fn() {
+    fun `vCard4 with display name writes FN`() {
         val vCard = generate(version = VCardVersion.V4_0) {
             displayName = "Display Name"
         }
-        assertEquals("Display Name", vCard.formattedName.value)
+        vCard.formattedName.value shouldBe "Display Name"
     }
 
 
     @Test
-    fun testGroup_vCard3() {
+    fun `group in vCard3 is written with X-ADDRESSBOOKSERVER properties`() {
         val vCard = generate(VCardVersion.V3_0) {
             group = true
             members += "member1"
             displayName = "Sample vCard3 Group"
         }
-        assertEquals(Kind.GROUP, vCard.getProperty(XAddressBookServerKind::class.java).value)
-        assertEquals("urn:uuid:member1", vCard.getProperty(XAddressBookServerMember::class.java).value)
-        assertEquals("Sample vCard3 Group", vCard.formattedName.value)
-        assertEquals(StructuredName().apply {
-            family = "Sample vCard3 Group"
-        }, vCard.structuredName)
+        assertSoftly(vCard) {
+            getProperty(XAddressBookServerKind::class.java).value shouldBe Kind.GROUP
+            getProperty(XAddressBookServerMember::class.java).value shouldBe "urn:uuid:member1"
+            formattedName.value shouldBe "Sample vCard3 Group"
+            structuredName shouldBe StructuredName().apply {
+                family = "Sample vCard3 Group"
+            }
+        }
     }
 
     @Test
-    fun testGroup_vCard4() {
+    fun `group in vCard4 is written with KIND and MEMBER`() {
         val vCard = generate(VCardVersion.V4_0) {
             group = true
             members += "member1"
             displayName = "Sample vCard4 Group"
         }
-        assertEquals(Kind.GROUP, vCard.getProperty(Kind::class.java).value)
-        assertEquals("urn:uuid:member1", vCard.members.first().value)
-        assertEquals("Sample vCard4 Group", vCard.formattedName.value)
-        assertNull(vCard.structuredName)
+        assertSoftly(vCard) {
+            getProperty(Kind::class.java).value shouldBe Kind.GROUP
+            members.first().value shouldBe "urn:uuid:member1"
+            formattedName.value shouldBe "Sample vCard4 Group"
+            structuredName.shouldBeNull()
+        }
     }
 
 
     @Test
-    fun testImpp() {
+    fun `IMPP is written as IMPP`() {
         val vCard = generate {
             impps.add(LabeledProperty(Impp.xmpp("test@example.com")))
         }
-        assertEquals(URI("xmpp:test@example.com"), vCard.impps.first().uri)
+        vCard.impps.first().uri shouldBe URI("xmpp:test@example.com")
     }
 
 
     @Test
-    fun testN_vCard3_NoN() {
+    fun `vCard3 without name writes empty N`() {
         val vCard = generate(version = VCardVersion.V3_0) { }
-        assertEquals(StructuredName(), vCard.structuredName)
+        vCard.structuredName shouldBe StructuredName()
     }
 
     @Test
-    fun testN_vCard4_NoN() {
+    fun `vCard4 without name writes no N`() {
         val vCard = generate(version = VCardVersion.V4_0) { }
-        assertNull(vCard.structuredName)
+        vCard.structuredName.shouldBeNull()
     }
 
     @Test
-    fun testN() {
+    fun `name parts are written as N`() {
         val vCard = generate(version = VCardVersion.V4_0) {
             prefix = "P1. P2."
             givenName = "Given"
@@ -299,7 +306,7 @@ class ContactWriterTest {
             familyName = "Family"
             suffix = "S1 S2"
         }
-        assertEquals(StructuredName().apply {
+        vCard.structuredName shouldBe StructuredName().apply {
             prefixes += "P1."
             prefixes += "P2."
             given = "Given"
@@ -308,19 +315,19 @@ class ContactWriterTest {
             family = "Family"
             suffixes += "S1"
             suffixes += "S2"
-        }, vCard.structuredName)
+        }
     }
 
 
     @Test
-    fun testNote() {
+    fun `note is written as NOTE`() {
         val vCard = generate { note = "Some Note" }
-        assertEquals("Some Note", vCard.notes.first().value)
+        vCard.notes.first().value shouldBe "Some Note"
     }
 
 
     @Test
-    fun testOrganization() {
+    fun `organization, job title and description are written as ORG, TITLE and ROLE`() {
         val org = Organization().apply {
             values.add("Org")
             values.add("Dept")
@@ -330,22 +337,24 @@ class ContactWriterTest {
             jobTitle = "CEO"
             jobDescription = "Executive"
         }
-        assertEquals(org, vCard.organization)
-        assertEquals("CEO", vCard.titles.first().value)
-        assertEquals("Executive", vCard.roles.first().value)
+        assertSoftly(vCard) {
+            organization shouldBe org
+            titles.first().value shouldBe "CEO"
+            roles.first().value shouldBe "Executive"
+        }
     }
 
 
     @Test
-    fun testPhoto() {
+    fun `photo is written as PHOTO`() {
         val testPhoto = ByteArray(128)
         val vCard = generate { photo = testPhoto }
-        assertEquals(Photo(testPhoto, ImageType.JPEG), vCard.photos.first())
+        vCard.photos.first() shouldBe Photo(testPhoto, ImageType.JPEG)
     }
 
 
     @Test
-    fun testRelation_vCard3_Assistant() {   // combination of custom type (assistant) and vCard4 standard type (co-worker)
+    fun `relation in vCard3 with ASSISTANT and CO_WORKER types is written as X-ABRELATEDNAMES`() {   // combination of custom type (assistant) and vCard4 standard type (co-worker)
         val vCard = generate(version = VCardVersion.V3_0) {
             relations += Related().apply {
                 text = "My Assistant"
@@ -353,139 +362,143 @@ class ContactWriterTest {
                 types.add(RelatedType.CO_WORKER)
             }
         }
-        vCard.getProperty(XAbRelatedNames::class.java).apply {
-            assertEquals("My Assistant", value)
-            assertEquals("item1", group)
+        assertSoftly(vCard.getProperty(XAbRelatedNames::class.java)) {
+            value shouldBe "My Assistant"
+            group shouldBe "item1"
         }
-        vCard.getProperty(XAbLabel::class.java).apply {
-            assertEquals(XAbRelatedNames.APPLE_ASSISTANT, value)
-            assertEquals("item1", group)
+        assertSoftly(vCard.getProperty(XAbLabel::class.java)) {
+            value shouldBe XAbRelatedNames.APPLE_ASSISTANT
+            group shouldBe "item1"
         }
-        assertTrue(vCard.relations.isEmpty())
+        vCard.relations.shouldBeEmpty()
     }
 
     @Test
-    fun testRelation_vCard3_Child() {       // vCard4 standard type
+    fun `relation in vCard3 with CHILD type is written as X-ABRELATEDNAMES`() {       // vCard4 standard type
         val vCard = generate(version = VCardVersion.V3_0) {
             relations += Related().apply {
                 text = "My Child"
                 types.add(RelatedType.CHILD)
             }
         }
-        vCard.getProperty(XAbRelatedNames::class.java).apply {
-            assertEquals("My Child", value)
-            assertEquals("item1", group)
+        assertSoftly(vCard.getProperty(XAbRelatedNames::class.java)) {
+            value shouldBe "My Child"
+            group shouldBe "item1"
         }
-        vCard.getProperty(XAbLabel::class.java).apply {
-            assertEquals(XAbRelatedNames.APPLE_CHILD, value)
-            assertEquals("item1", group)
+        assertSoftly(vCard.getProperty(XAbLabel::class.java)) {
+            value shouldBe XAbRelatedNames.APPLE_CHILD
+            group shouldBe "item1"
         }
-        assertTrue(vCard.relations.isEmpty())
+        vCard.relations.shouldBeEmpty()
     }
 
     @Test
-    fun testRelation_vCard3_Custom() {
+    fun `relation in vCard3 with custom type is written as X-ABRELATEDNAMES with label`() {
         val vCard = generate(version = VCardVersion.V3_0) {
             relations += Related().apply {
                 text = "Someone"
                 types.add(RelatedType.get("Custom Relationship"))
             }
         }
-        vCard.getProperty(XAbRelatedNames::class.java).apply {
-            assertEquals("Someone", value)
-            assertEquals("item1", group)
+        assertSoftly(vCard.getProperty(XAbRelatedNames::class.java)) {
+            value shouldBe "Someone"
+            group shouldBe "item1"
         }
-        vCard.getProperty(XAbLabel::class.java).apply {
-            assertEquals("Custom Relationship", value)
-            assertEquals("item1", group)
+        assertSoftly(vCard.getProperty(XAbLabel::class.java)) {
+            value shouldBe "Custom Relationship"
+            group shouldBe "item1"
         }
-        assertTrue(vCard.relations.isEmpty())
+        vCard.relations.shouldBeEmpty()
     }
 
     @Test
-    fun testRelation_vCard3_Other() {
+    fun `relation in vCard3 without type is written as X-ABRELATEDNAMES with TYPE=other`() {
         val rel = Related.email("bigbrother@example.com")
         val vCard = generate(version = VCardVersion.V3_0) { relations += rel }
-        vCard.getProperty(XAbRelatedNames::class.java).apply {
-            assertEquals("mailto:bigbrother@example.com", value)
-            assertEquals("other", getParameter("TYPE"))
-            assertNull(group)
+        assertSoftly(vCard.getProperty(XAbRelatedNames::class.java)) {
+            value shouldBe "mailto:bigbrother@example.com"
+            getParameter("TYPE") shouldBe "other"
+            group.shouldBeNull()
         }
-        assertTrue(vCard.relations.isEmpty())
+        vCard.relations.shouldBeEmpty()
     }
 
     @Test
-    fun testRelation_vCard3_Partner() {       // custom type
+    fun `relation in vCard3 with PARTNER type is written as X-ABRELATEDNAMES`() {       // custom type
         val vCard = generate(version = VCardVersion.V3_0) {
             relations += Related().apply {
                 text = "My Partner"
                 types.add(CustomType.Related.PARTNER)
             }
         }
-        vCard.getProperty(XAbRelatedNames::class.java).apply {
-            assertEquals("My Partner", value)
-            assertEquals("item1", group)
+        assertSoftly(vCard.getProperty(XAbRelatedNames::class.java)) {
+            value shouldBe "My Partner"
+            group shouldBe "item1"
         }
-        vCard.getProperty(XAbLabel::class.java).apply {
-            assertEquals(XAbRelatedNames.APPLE_PARTNER, value)
-            assertEquals("item1", group)
+        assertSoftly(vCard.getProperty(XAbLabel::class.java)) {
+            value shouldBe XAbRelatedNames.APPLE_PARTNER
+            group shouldBe "item1"
         }
-        assertTrue(vCard.relations.isEmpty())
+        vCard.relations.shouldBeEmpty()
     }
 
     @Test
-    fun testRelation_vCard4() {
+    fun `relation in vCard4 is written as RELATED`() {
         val rel = Related.email("bigbrother@example.com")
         val vCard = generate(version = VCardVersion.V4_0) { relations += rel }
-        assertEquals(rel, vCard.relations.first())
+        vCard.relations.first() shouldBe rel
     }
 
 
     @Test
-    fun testTel() {
+    fun `phone number is written as TEL`() {
         val vCard = generate {
             phoneNumbers.add(LabeledProperty(Telephone("+1 555 12345")))
         }
-        assertEquals("+1 555 12345", vCard.telephoneNumbers.first().text)
+        vCard.telephoneNumbers.first().text shouldBe "+1 555 12345"
     }
 
 
     @Test
-    fun testUid() {
+    fun `UID is written as UID`() {
         val vCard = generate { uid = "12345" }
-        assertEquals("12345", vCard.uid.value)
+        vCard.uid.value shouldBe "12345"
     }
 
 
     @Test
-    fun testUnknownProperty() {
+    fun `unknown properties are written`() {
         val vCard = generate {
             unknownProperties = "BEGIN:VCARD\r\n" +
                     "FUTURE-PROPERTY;X-TEST=test1;TYPE=uri:12345\r\n" +
                     "END:VCARD\r\n"
         }
-        assertEquals("12345", vCard.getExtendedProperty("FUTURE-PROPERTY").value)
-        assertEquals("test1", vCard.getExtendedProperty("FUTURE-PROPERTY").getParameter("X-TEST"))
+        assertSoftly(vCard) {
+            getExtendedProperty("FUTURE-PROPERTY").value shouldBe "12345"
+            getExtendedProperty("FUTURE-PROPERTY").getParameter("X-TEST") shouldBe "test1"
+        }
     }
 
 
     @Test
-    fun testUrl() {
+    fun `URL is written as URL`() {
         val vCard = generate { urls += LabeledProperty(Url("https://example.com")) }
-        assertEquals("https://example.com", vCard.urls.first().value)
+        vCard.urls.first().value shouldBe "https://example.com"
     }
 
 
     @Test
-    fun testXPhoneticName() {
+    fun `phonetic names are written as X-PHONETIC properties`() {
         val vCard = generate {
             phoneticGivenName = "Given"
             phoneticMiddleName = "Middle"
             phoneticFamilyName = "Family"
         }
-        assertEquals("Given", vCard.getProperty(XPhoneticFirstName::class.java).value)
-        assertEquals("Middle", vCard.getProperty(XPhoneticMiddleName::class.java).value)
-        assertEquals("Family", vCard.getProperty(XPhoneticLastName::class.java).value)
+        assertSoftly(vCard) {
+            getProperty(XPhoneticFirstName::class.java).value shouldBe "Given"
+            getProperty(XPhoneticMiddleName::class.java).value shouldBe "Middle"
+            getProperty(XPhoneticLastName::class.java).value shouldBe "Family"
+        }
     }
 
 
@@ -493,36 +506,39 @@ class ContactWriterTest {
     // test generator helpers
 
     @Test
-    fun testAddLabeledProperty_NoLabel() {
+    fun `addLabeledProperty() without label writes property without group`() {
         val vCard = generate {
             nickName = LabeledProperty(Nickname().apply {
                 values.add("nick1")
             })
         }
-        assertEquals(4 /* PRODID + NICK + REV + FN */, vCard.properties.size)
-        assertEquals("nick1", vCard.nickname.values.first())
+        assertSoftly(vCard) {
+            properties shouldHaveSize 4 /* PRODID + NICK + REV + FN */
+            nickname.values.first() shouldBe "nick1"
+        }
+
     }
 
     @Test
-    fun testAddLabeledProperty_Label() {
+    fun `addLabeledProperty() with label writes property and X-ABLABEL in same group`() {
         val vCard = generate {
             nickName = LabeledProperty(Nickname().apply {
                 values.add("nick1")
             }, "label1")
         }
-        assertEquals(5 /* PRODID + NICK + X-ABLABEL + FN + REV */, vCard.properties.size)
-        vCard.nickname.apply {
-            assertEquals("nick1", values.first())
-            assertEquals("item1", group)
+        vCard.properties shouldHaveSize 5 /* PRODID + NICK + X-ABLABEL + FN + REV */
+        assertSoftly(vCard.nickname) {
+            values.first() shouldBe "nick1"
+            group shouldBe "item1"
         }
-        vCard.getProperty(XAbLabel::class.java).apply {
-            assertEquals("label1", value)
-            assertEquals("item1", group)
+        assertSoftly(vCard.getProperty(XAbLabel::class.java)) {
+            value shouldBe "label1"
+            group shouldBe "item1"
         }
     }
 
     @Test
-    fun testAddLabeledProperty_Label_CollisionWithUnknownProperty() {
+    fun `addLabeledProperty() with label skips group used by unknown property`() {
         val vCard = generate {
             unknownProperties = "BEGIN:VCARD\n" +
                     "item1.X-TEST:This property is blocking the first item ID\n" +
@@ -531,76 +547,76 @@ class ContactWriterTest {
                 values.add("nick1")
             }, "label1")
         }
-        assertEquals(6 /* PRODID + X-TEST + NICK + X-ABLABEL + FN + REV */, vCard.properties.size)
-        vCard.nickname.apply {
-            assertEquals("nick1", values.first())
-            assertEquals("item2", group)
+        vCard.properties shouldHaveSize 6 /* PRODID + X-TEST + NICK + X-ABLABEL + FN + REV */
+        assertSoftly(vCard.nickname) {
+            values.first() shouldBe "nick1"
+            group shouldBe "item2"
         }
-        vCard.getProperty(XAbLabel::class.java).apply {
-            assertEquals("label1", value)
-            assertEquals("item2", group)
+        assertSoftly(vCard.getProperty(XAbLabel::class.java)) {
+            value shouldBe "label1"
+            group shouldBe "item2"
         }
     }
 
 
     @Test
-    fun testRewritePartialDate_vCard3_Date() {
+    fun `rewritePartialDate() in vCard3 keeps date`() {
         val generator = ContactWriter(Contact(), VCardVersion.V3_0, testProductId)
         val date = Birthday(LocalDate.of(121, 6, 30))
         generator.rewritePartialDate(date)
-        assertEquals(LocalDate.of(121, 6, 30), date.date)
-        assertNull(date.partialDate)
+        date.date shouldBe LocalDate.of(121, 6, 30)
+        date.partialDate.shouldBeNull()
     }
 
     @Test
-    fun testRewritePartialDate_vCard4_Date() {
+    fun `rewritePartialDate() in vCard4 keeps date`() {
         val generator = ContactWriter(Contact(), VCardVersion.V4_0, testProductId)
         val date = Birthday(LocalDate.of(121, 6, 30))
         generator.rewritePartialDate(date)
-        assertEquals(LocalDate.of(121, 6, 30), date.date)
-        assertNull(date.partialDate)
-        assertEquals(0, date.parameters.size())
+        date.date shouldBe LocalDate.of(121, 6, 30)
+        date.partialDate.shouldBeNull()
+        date.parameters.size() shouldBe 0
     }
 
     @Test
-    fun testRewritePartialDate_vCard3_PartialDateWithYear() {
+    fun `rewritePartialDate() in vCard3 converts partial date with year to date`() {
         val generator = ContactWriter(Contact(), VCardVersion.V3_0, testProductId)
         val date = Birthday(PartialDate.parse("20210730"))
         generator.rewritePartialDate(date)
-        assertEquals(LocalDate.of(2021, 7, 30), date.date)
-        assertNull(date.partialDate)
-        assertEquals(0, date.parameters.size())
+        date.date shouldBe LocalDate.of(2021, 7, 30)
+        date.partialDate.shouldBeNull()
+        date.parameters.size() shouldBe 0
     }
 
     @Test
-    fun testRewritePartialDate_vCard4_PartialDateWithYear() {
+    fun `rewritePartialDate() in vCard4 keeps partial date with year`() {
         val generator = ContactWriter(Contact(), VCardVersion.V4_0, testProductId)
         val date = Birthday(PartialDate.parse("20210730"))
         generator.rewritePartialDate(date)
-        assertNull(date.date)
-        assertEquals(PartialDate.parse("20210730"), date.partialDate)
-        assertEquals(0, date.parameters.size())
+        date.date.shouldBeNull()
+        date.partialDate shouldBe PartialDate.parse("20210730")
+        date.parameters.size() shouldBe 0
     }
 
     @Test
-    fun testRewritePartialDate_vCard3_PartialDateWithoutYear() {
+    fun `rewritePartialDate() in vCard3 converts partial date without year to date with omit-year parameter`() {
         val generator = ContactWriter(Contact(), VCardVersion.V3_0, testProductId)
         val date = Birthday(PartialDate.parse("--0730"))
         generator.rewritePartialDate(date)
-        assertEquals(LocalDate.of(1604, 7, 30), date.date)
-        assertNull(date.partialDate)
-        assertEquals(1, date.parameters.size())
-        assertEquals("1604", date.getParameter(Contact.DATE_PARAMETER_OMIT_YEAR))
+        date.date shouldBe LocalDate.of(1604, 7, 30)
+        date.partialDate.shouldBeNull()
+        date.parameters.size() shouldBe 1
+        date.getParameter(Contact.DATE_PARAMETER_OMIT_YEAR) shouldBe "1604"
     }
 
     @Test
-    fun testRewritePartialDate_vCard4_PartialDateWithoutYear() {
+    fun `rewritePartialDate() in vCard4 keeps partial date without year`() {
         val generator = ContactWriter(Contact(), VCardVersion.V4_0, testProductId)
         val date = Birthday(PartialDate.parse("--0730"))
         generator.rewritePartialDate(date)
-        assertNull(date.date)
-        assertEquals(PartialDate.parse("--0730"), date.partialDate)
-        assertEquals(0, date.parameters.size())
+        date.date.shouldBeNull()
+        date.partialDate shouldBe PartialDate.parse("--0730")
+        date.parameters.size() shouldBe 0
     }
 
 

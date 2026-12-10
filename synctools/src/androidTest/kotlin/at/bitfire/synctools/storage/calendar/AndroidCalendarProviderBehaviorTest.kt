@@ -16,12 +16,11 @@ import at.bitfire.synctools.storage.LocalStorageClient
 import at.bitfire.synctools.storage.LocalStorageException
 import at.bitfire.synctools.storage.calendar.EventsContract.asSyncAdapter
 import at.bitfire.synctools.test.shouldMatchIgnoringExtraFields
-import junit.framework.TestCase.assertEquals
+import io.kotest.assertions.withClue
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import org.junit.After
 import org.junit.AfterClass
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
 import org.junit.BeforeClass
 import org.junit.ClassRule
 import org.junit.Test
@@ -127,35 +126,31 @@ class AndroidCalendarProviderBehaviorTest {
 
     @Test
     fun testInsertEventWithInfiniteRRule() {
-        assertNotNull(
-            client.insert(
-                Events.CONTENT_URI.asSyncAdapter(testAccount), contentValuesOf(
-                    Events.CALENDAR_ID to calendar.id,
-                    Events.DTSTART to 1643192678000,
-                    Events.DURATION to "P1H",
-                    Events.RRULE to "FREQ=YEARLY",
-                    Events.TITLE to "Test event with infinite RRULE"
-                )
+        client.insert(
+            Events.CONTENT_URI.asSyncAdapter(testAccount), contentValuesOf(
+                Events.CALENDAR_ID to calendar.id,
+                Events.DTSTART to 1643192678000,
+                Events.DURATION to "P1H",
+                Events.RRULE to "FREQ=YEARLY",
+                Events.TITLE to "Test event with infinite RRULE"
             )
-        )
+        ).shouldNotBeNull()
     }
 
     @Test(expected = AssertionError::class)
     fun testInsertEventWithInfiniteRRulePlusRDate() {
         // see https://issuetracker.google.com/issues/37116691
 
-        assertNotNull(
-            client.insert(
-                Events.CONTENT_URI.asSyncAdapter(testAccount), contentValuesOf(
-                    Events.CALENDAR_ID to calendar.id,
-                    Events.DTSTART to 1643192678000,
-                    Events.DURATION to "PT1H",
-                    Events.RRULE to "FREQ=YEARLY",
-                    Events.RDATE to "20230101T000000Z",
-                    Events.TITLE to "Test event with infinite RRULE and RDATE"
-                )
+        client.insert(
+            Events.CONTENT_URI.asSyncAdapter(testAccount), contentValuesOf(
+                Events.CALENDAR_ID to calendar.id,
+                Events.DTSTART to 1643192678000,
+                Events.DURATION to "PT1H",
+                Events.RRULE to "FREQ=YEARLY",
+                Events.RDATE to "20230101T000000Z",
+                Events.TITLE to "Test event with infinite RRULE and RDATE"
             )
-        )
+        ).shouldNotBeNull()
 
         /** FAILS:
         W RecurrenceProcessor: DateException with r=FREQ=YEARLY;WKST=MO rangeStart=135697573414 rangeEnd=9223372036854775807
@@ -246,7 +241,7 @@ class AndroidCalendarProviderBehaviorTest {
 
             // When SYNC_EVENTS=0, numInstances should return 0
             val numInstances = calendar.numInstances(id, checkSyncEvents = false)
-            assertEquals(0, numInstances)
+            numInstances shouldBe 0
         } finally {
             calendar.update(contentValuesOf(CalendarContract.Calendars.SYNC_EVENTS to 1))
         }
@@ -255,8 +250,7 @@ class AndroidCalendarProviderBehaviorTest {
     @Test
     fun testInstancesExpansionNeedsSyncEvents_syncEventsSet() {
         // Ensure SYNC_EVENTS is set to 1 to enable instance expansion
-        assertEquals("Test calendars are expected to have SYNC_EVENTS=1",
-            1, calendar.values.getAsInteger(CalendarContract.Calendars.SYNC_EVENTS))
+        withClue("Test calendars are expected to have SYNC_EVENTS=1") { calendar.values.getAsInteger(CalendarContract.Calendars.SYNC_EVENTS) shouldBe 1 }
 
         val id = calendar.addEvent(Entity(contentValuesOf(
             Events.CALENDAR_ID to calendar.id,
@@ -268,7 +262,7 @@ class AndroidCalendarProviderBehaviorTest {
         
         // When SYNC_EVENTS=1, numInstances should return 5
         val numInstances = calendar.numInstances(id, checkSyncEvents = false)
-        assertEquals(5, numInstances)
+        numInstances shouldBe 5
     }
 
     @Test
@@ -295,7 +289,7 @@ class AndroidCalendarProviderBehaviorTest {
             )
         ))
         // Works on every API level because it doesn't set milliseconds
-        assertEquals(5 - /* one canceled */ 1, calendar.numInstances(id))
+        calendar.numInstances(id) shouldBe 5 - /* one canceled */ 1
     }
 
     @Test
@@ -327,7 +321,7 @@ class AndroidCalendarProviderBehaviorTest {
                 5 - /* one canceled */ 1
             else
                 5 // ORIGINAL_INSTANCE_TIME doesn't match DTSTART with millisecond resolution
-        assertEquals(expectedInstances, calendar.numInstances(id))
+        calendar.numInstances(id) shouldBe expectedInstances
     }
 
 

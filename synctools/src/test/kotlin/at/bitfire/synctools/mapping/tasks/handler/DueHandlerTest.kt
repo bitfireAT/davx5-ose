@@ -8,11 +8,11 @@ import android.content.ContentValues
 import android.content.Entity
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.icalendar.due
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VToDo
 import net.fortuna.ical4j.model.property.Due
 import org.dmfs.tasks.contract.TaskContract.Tasks
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -35,7 +35,7 @@ class DueHandlerTest {
 
         handler.process(from = input, main = input, to = task)
 
-        assertNull(task.due<Temporal>())
+        task.due<Temporal>().shouldBeNull()
     }
 
     @Test
@@ -50,7 +50,7 @@ class DueHandlerTest {
 
         handler.process(from = input, main = input, to = task)
 
-        assertEquals(Due(LocalDate.of(2020, 6, 21)), task.due<LocalDate>())
+        task.due<LocalDate>() shouldBe Due(LocalDate.of(2020, 6, 21))
     }
 
     @Test
@@ -66,7 +66,7 @@ class DueHandlerTest {
         handler.process(from = input, main = input, to = task)
 
         val expected = ZonedDateTime.of(2020, 6, 21, 12, 0, 0, 0, ZoneId.of("Europe/Vienna"))
-        assertEquals(Due(expected), task.due<ZonedDateTime>())
+        task.due<ZonedDateTime>() shouldBe Due(expected)
     }
 
     @Test
@@ -80,6 +80,6 @@ class DueHandlerTest {
 
         handler.process(from = input, main = input, to = task)
 
-        assertEquals(Due(Instant.ofEpochMilli(1592733600000L)), task.due<Instant>())
+        task.due<Instant>() shouldBe Due(Instant.ofEpochMilli(1592733600000L))
     }
 }

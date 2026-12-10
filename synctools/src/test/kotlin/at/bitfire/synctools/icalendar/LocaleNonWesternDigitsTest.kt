@@ -4,9 +4,9 @@
 
 package at.bitfire.synctools.icalendar
 
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.property.TzOffsetFrom
 import org.junit.AfterClass
-import org.junit.Assert.assertEquals
 import org.junit.Assume
 import org.junit.BeforeClass
 import org.junit.Test
@@ -35,21 +35,21 @@ class LocaleNonWesternDigitsTest {
     }
 
     @Test
-    fun testLocale_StringFormat() {
+    fun `String format() with Persian locale uses Persian digits`() {
         // does not fail if the Locale with Persian digits is available
-        assertEquals("۲۰۲۰", String.format("%d", 2020))
+        String.format("%d", 2020) shouldBe "۲۰۲۰"
     }
 
     @Test
-    fun testLocale_StringFormat_Root() {
-        assertEquals("2020", String.format(Locale.ROOT, "%d", 2020))
+    fun `String format() with root locale uses Western digits`() {
+        String.format(Locale.ROOT, "%d", 2020) shouldBe "2020"
     }
 
     @Test()
-    fun testLocale_ical4j() {
+    fun `ical4j with Persian locale uses Western digits`() {
         val offset = TzOffsetFrom(ZoneOffset.ofHours(1))
         val iCal = offset.toString()
-        assertEquals("TZOFFSETFROM:+0100\r\n", iCal)        // fails: is "TZOFFSETFROM:+۰۱۰۰\r\n" instead
+        iCal shouldBe "TZOFFSETFROM:+0100\r\n"        // fails: is "TZOFFSETFROM:+۰۱۰۰\r\n" instead
     }
 
 }

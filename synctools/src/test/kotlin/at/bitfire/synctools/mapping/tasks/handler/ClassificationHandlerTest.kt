@@ -7,12 +7,12 @@ package at.bitfire.synctools.mapping.tasks.handler
 import android.content.ContentValues
 import android.content.Entity
 import androidx.core.content.contentValuesOf
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VToDo
 import net.fortuna.ical4j.model.property.Clazz
 import net.fortuna.ical4j.model.property.immutable.ImmutableClazz
 import org.dmfs.tasks.contract.TaskContract.Tasks
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -30,7 +30,7 @@ class ClassificationHandlerTest {
 
         handler.process(from = input, main = input, to = task)
 
-        assertNull(task.classification)
+        task.classification.shouldBeNull()
     }
 
     @Test
@@ -40,7 +40,7 @@ class ClassificationHandlerTest {
 
         handler.process(from = input, main = input, to = task)
 
-        assertEquals(ImmutableClazz.PUBLIC, task.classification)
+        task.classification shouldBe ImmutableClazz.PUBLIC
     }
 
     @Test
@@ -50,7 +50,7 @@ class ClassificationHandlerTest {
 
         handler.process(from = input, main = input, to = task)
 
-        assertEquals(ImmutableClazz.PRIVATE, task.classification)
+        task.classification shouldBe ImmutableClazz.PRIVATE
     }
 
     @Test
@@ -60,7 +60,7 @@ class ClassificationHandlerTest {
 
         handler.process(from = input, main = input, to = task)
 
-        assertEquals(ImmutableClazz.CONFIDENTIAL, task.classification)
+        task.classification shouldBe ImmutableClazz.CONFIDENTIAL
     }
 
     @Test
@@ -70,6 +70,6 @@ class ClassificationHandlerTest {
 
         handler.process(from = input, main = input, to = task)
 
-        assertNull(task.classification)
+        task.classification.shouldBeNull()
     }
 }

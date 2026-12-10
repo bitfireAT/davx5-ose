@@ -4,6 +4,9 @@
 
 package at.bitfire.synctools.icalendar
 
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.maps.shouldBeEmpty
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.Calendar
 import net.fortuna.ical4j.model.Component
 import net.fortuna.ical4j.model.ComponentList
@@ -11,8 +14,6 @@ import net.fortuna.ical4j.model.component.VEvent
 import net.fortuna.ical4j.model.property.RecurrenceId
 import net.fortuna.ical4j.model.property.Sequence
 import net.fortuna.ical4j.model.property.Uid
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 import java.time.LocalDate
@@ -20,64 +21,55 @@ import java.time.LocalDate
 class CalendarUidSplitterTest {
 
     @Test
-    fun testAssociatedVEventsByUid_Empty() {
+    fun `associateByUid() with empty calendar returns empty map`() {
         val calendar = Calendar(ComponentList())
         val result = CalendarUidSplitter<VEvent>().associateByUid(calendar, Component.VEVENT)
-        assertTrue(result.isEmpty())
+        result.shouldBeEmpty()
     }
 
     @Test
-    fun testAssociatedVEventsByUid_ExceptionOnly_NoUid() {
+    fun `associateByUid() with only exception without UID`() {
         val exception = VEvent(propertyListOf(
             RecurrenceId<Instant>("20250629T000000Z")
         ))
         val calendar = Calendar(componentListOf(exception))
         val result = CalendarUidSplitter<VEvent>().associateByUid(calendar, Component.VEVENT)
-        assertEquals(
-            mapOf(
-                null to AssociatedEvents(null, listOf(exception))
-            ),
-            result
+        result shouldBe mapOf(
+            null to AssociatedEvents(null, listOf(exception))
         )
     }
 
     @Test
-    fun testAssociatedVEventsByUid_MainOnly_NoUid() {
+    fun `associateByUid() with only main event without UID`() {
         val mainEvent = VEvent()
         val calendar = Calendar(componentListOf(mainEvent))
         val result = CalendarUidSplitter<VEvent>().associateByUid(calendar, Component.VEVENT)
-        assertEquals(
-            mapOf(
-                null to AssociatedEvents(mainEvent, emptyList())
-            ),
-            result
+        result shouldBe mapOf(
+            null to AssociatedEvents(mainEvent, emptyList())
         )
     }
 
     @Test
-    fun testAssociatedVEventsByUid_MainOnly_WithUid() {
+    fun `associateByUid() with only main event with UID`() {
         val mainEvent = VEvent(propertyListOf(
             Uid("main")
         ))
         val calendar = Calendar(componentListOf(mainEvent))
         val result = CalendarUidSplitter<VEvent>().associateByUid(calendar, Component.VEVENT)
-        assertEquals(
-            mapOf(
-                "main" to AssociatedEvents(mainEvent, emptyList())
-            ),
-            result
+        result shouldBe mapOf(
+            "main" to AssociatedEvents(mainEvent, emptyList())
         )
     }
 
 
     @Test
-    fun testFilterBySequence_Empty() {
+    fun `filterBySequence() with empty list returns empty list`() {
         val result = CalendarUidSplitter<VEvent>().filterBySequence(emptyList())
-        assertEquals(emptyList<VEvent>(), result)
+        result shouldBe emptyList<VEvent>()
     }
 
     @Test
-    fun testFilterBySequence_MainAndExceptions_MultipleSequences() {
+    fun `filterBySequence() with main event and exceptions with multiple sequences keeps highest sequences`() {
         val mainEvent1a = VEvent(propertyListOf(Sequence(1)))
         val mainEvent1b = VEvent(propertyListOf(Sequence(2)))
         val exception1a = VEvent(propertyListOf(
@@ -103,11 +95,11 @@ class CalendarUidSplitterTest {
         val result = CalendarUidSplitter<VEvent>().filterBySequence(
             listOf(mainEvent1a, mainEvent1b, exception1a, exception1c, exception1b, exception2a, exception2b)
         )
-        assertEquals(listOf(mainEvent1b, exception1c, exception2b), result)
+        result shouldBe listOf(mainEvent1b, exception1c, exception2b)
     }
 
     @Test
-    fun testFilterBySequence_MainAndExceptions_SingleSequence() {
+    fun `filterBySequence() with main event and exceptions with single sequence keeps all`() {
         val mainEvent = VEvent(propertyListOf(Sequence(1)))
         val exception1 = VEvent(propertyListOf(
             RecurrenceId<Instant>("20250629T000000Z"),
@@ -120,20 +112,20 @@ class CalendarUidSplitterTest {
         val result = CalendarUidSplitter<VEvent>().filterBySequence(
             listOf(mainEvent, exception1, exception2)
         )
-        assertEquals(listOf(mainEvent, exception1, exception2), result)
+        result shouldBe listOf(mainEvent, exception1, exception2)
     }
 
     @Test
-    fun testFilterBySequence_OnlyException_SingleSequence() {
+    fun `filterBySequence() with only exception with single sequence keeps it`() {
         val exception = VEvent(propertyListOf(
             RecurrenceId<Instant>("20250629T000000Z")
         ))
         val result = CalendarUidSplitter<VEvent>().filterBySequence(listOf(exception))
-        assertEquals(listOf(exception), result)
+        result shouldBe listOf(exception)
     }
 
     @Test
-    fun testFilterBySequence_OnlyExceptions_MultipleSequences() {
+    fun `filterBySequence() with only exceptions with multiple sequences keeps highest sequences`() {
         val exception1a = VEvent(propertyListOf(
             RecurrenceId<Instant>("20250629T000000Z"),
             Sequence(1)
@@ -157,23 +149,23 @@ class CalendarUidSplitterTest {
         val result = CalendarUidSplitter<VEvent>().filterBySequence(
             listOf(exception1a, exception1c, exception1b, exception2a, exception2b)
         )
-        assertEquals(listOf(exception1c, exception2b), result)
+        result shouldBe listOf(exception1c, exception2b)
     }
 
     @Test
-    fun testFilterBySequence_OnlyMain_SingleSequence() {
+    fun `filterBySequence() with only main event with single sequence keeps it`() {
         val mainEvent = VEvent()
         val result = CalendarUidSplitter<VEvent>().filterBySequence(listOf(mainEvent))
-        assertEquals(listOf(mainEvent), result)
+        result shouldBe listOf(mainEvent)
     }
 
     @Test
-    fun testFilterBySequence_OnlyMain_MultipleSequences() {
+    fun `filterBySequence() with only main events with multiple sequences keeps highest sequence`() {
         val mainEvent1a = VEvent(propertyListOf(Sequence(1)))
         val mainEvent1b = VEvent(propertyListOf(Sequence(2)))
         val mainEvent1c = VEvent(propertyListOf(Sequence(2)))
         val result = CalendarUidSplitter<VEvent>().filterBySequence(listOf(mainEvent1a, mainEvent1c, mainEvent1b))
-        assertEquals(listOf(mainEvent1c), result)
+        result shouldBe listOf(mainEvent1c)
     }
 
 }

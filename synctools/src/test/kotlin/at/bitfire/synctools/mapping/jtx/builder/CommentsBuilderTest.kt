@@ -10,6 +10,11 @@ import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.icalendar.plusAssign
 import at.bitfire.synctools.test.shouldMatch
 import at.techbee.jtx.JtxContract
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldBeSingle
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.ParameterList
 import net.fortuna.ical4j.model.component.VJournal
 import net.fortuna.ical4j.model.component.VToDo
@@ -17,7 +22,6 @@ import net.fortuna.ical4j.model.parameter.AltRep
 import net.fortuna.ical4j.model.parameter.Language
 import net.fortuna.ical4j.model.parameter.XParameter
 import net.fortuna.ical4j.model.property.Comment
-import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -34,7 +38,7 @@ class CommentsBuilderTest {
 
         builder.build(from = journal, main = journal, output)
 
-        assertEquals(0, output.subValues.size)
+        output.subValues.shouldBeEmpty()
     }
 
     @Test
@@ -56,16 +60,16 @@ class CommentsBuilderTest {
 
         builder.build(from = task, main = main, output)
 
-        assertEquals(1, output.subValues.size)
-        val subValue = output.subValues.first()
-        assertEquals(JtxContract.JtxComment.CONTENT_URI, subValue.uri)
-        subValue.values shouldMatch contentValuesOf(
-            JtxContract.JtxComment.TEXT to "comment",
-            JtxContract.JtxComment.ALTREP to "https://domain.example/comment.txt",
-            JtxContract.JtxComment.LANGUAGE to "en",
-            JtxContract.JtxComment.OTHER to """{"X-PARAM":"x-value"}""",
-            JtxContract.JtxComment.ID to 0L
-        )
+        assertSoftly(output.subValues.shouldBeSingle()) {
+            uri shouldBe JtxContract.JtxComment.CONTENT_URI
+            values shouldMatch contentValuesOf(
+                JtxContract.JtxComment.TEXT to "comment",
+                JtxContract.JtxComment.ALTREP to "https://domain.example/comment.txt",
+                JtxContract.JtxComment.LANGUAGE to "en",
+                JtxContract.JtxComment.OTHER to """{"X-PARAM":"x-value"}""",
+                JtxContract.JtxComment.ID to 0L
+            )
+        }
     }
 
     @Test
@@ -78,12 +82,14 @@ class CommentsBuilderTest {
 
         builder.build(from = task, main = task, output)
 
-        assertEquals(2, output.subValues.size)
-        val first = output.subValues[0]
-        assertEquals(JtxContract.JtxComment.CONTENT_URI, first.uri)
-        assertEquals("one", first.values.getAsString(JtxContract.JtxComment.TEXT))
-        val second = output.subValues[1]
-        assertEquals(JtxContract.JtxComment.CONTENT_URI, second.uri)
-        assertEquals("two", second.values.getAsString(JtxContract.JtxComment.TEXT))
+        output.subValues shouldHaveSize 2
+        assertSoftly(output.subValues[0]) {
+            uri shouldBe JtxContract.JtxComment.CONTENT_URI
+            values.getAsString(JtxContract.JtxComment.TEXT) shouldBe "one"
+        }
+        assertSoftly(output.subValues[1]) {
+            uri shouldBe JtxContract.JtxComment.CONTENT_URI
+            values.getAsString(JtxContract.JtxComment.TEXT) shouldBe "two"
+        }
     }
 }

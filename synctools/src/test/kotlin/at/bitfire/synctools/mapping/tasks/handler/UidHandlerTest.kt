@@ -7,11 +7,11 @@ package at.bitfire.synctools.mapping.tasks.handler
 import android.content.ContentValues
 import android.content.Entity
 import androidx.core.content.contentValuesOf
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VToDo
 import net.fortuna.ical4j.model.property.Uid
 import org.dmfs.tasks.contract.TaskContract.Tasks
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -30,7 +30,7 @@ class UidHandlerTest {
 
         handler.process(from = input, main = input, to = task)
 
-        assertNull(task.uid.getOrNull())
+        task.uid.getOrNull().shouldBeNull()
     }
 
     @Test
@@ -40,7 +40,7 @@ class UidHandlerTest {
 
         handler.process(from = input, main = input, to = task)
 
-        assertEquals("test-uid-123", task.uid.getOrNull()?.value)
+        task.uid.getOrNull()?.value shouldBe "test-uid-123"
     }
 
     @Test
@@ -51,6 +51,6 @@ class UidHandlerTest {
 
         handler.process(from = from, main = main, to = output)
 
-        assertEquals(Uid("test-uid-123"), output.uid.getOrNull())
+        output.uid.getOrNull() shouldBe Uid("test-uid-123")
     }
 }

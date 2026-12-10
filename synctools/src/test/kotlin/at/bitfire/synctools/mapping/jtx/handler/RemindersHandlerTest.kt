@@ -9,6 +9,13 @@ import android.content.Entity
 import android.net.Uri
 import androidx.core.content.contentValuesOf
 import at.techbee.jtx.JtxContract
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldBeSingle
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.Parameter
 import net.fortuna.ical4j.model.Property
 import net.fortuna.ical4j.model.component.VAlarm
@@ -21,9 +28,6 @@ import net.fortuna.ical4j.model.property.Duration
 import net.fortuna.ical4j.model.property.Repeat
 import net.fortuna.ical4j.model.property.Summary
 import net.fortuna.ical4j.model.property.Trigger
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -42,7 +46,7 @@ class RemindersHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals(0, output.alarms.size)
+        output.alarms.shouldBeEmpty()
     }
 
     @Test
@@ -56,7 +60,7 @@ class RemindersHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals(0, output.alarms.size)
+        output.alarms.shouldBeEmpty()
     }
 
     @Test
@@ -74,7 +78,7 @@ class RemindersHandlerTest {
         handler.process(from = input, main = input, to = output)
 
         val alarm = output.alarms.first()
-        assertEquals("DISPLAY", alarm.actionProperty?.value)
+        alarm.actionProperty?.value shouldBe "DISPLAY"
     }
 
     @Test
@@ -93,7 +97,7 @@ class RemindersHandlerTest {
 
         val alarm = output.alarms.first()
         val attach = alarm.getProperty<Attach>(Property.ATTACH).getOrNull()
-        assertEquals("https://example.com/sound.wav", attach?.uri?.toString())
+        attach?.uri?.toString() shouldBe "https://example.com/sound.wav"
     }
 
     @Test
@@ -111,7 +115,7 @@ class RemindersHandlerTest {
         handler.process(from = input, main = input, to = output)
 
         val alarm = output.alarms.first()
-        assertNull(alarm.getProperty<Attach>(Property.ATTACH).getOrNull())
+        alarm.getProperty<Attach>(Property.ATTACH).getOrNull().shouldBeNull()
     }
 
     @Test
@@ -129,7 +133,7 @@ class RemindersHandlerTest {
         handler.process(from = input, main = input, to = output)
 
         val alarm = output.alarms.first()
-        assertEquals("Don't forget!", alarm.getProperty<Description>(Property.DESCRIPTION).getOrNull()?.value)
+        alarm.getProperty<Description>(Property.DESCRIPTION).getOrNull()?.value shouldBe "Don't forget!"
     }
 
     @Test
@@ -147,7 +151,7 @@ class RemindersHandlerTest {
         handler.process(from = input, main = input, to = output)
 
         val alarm = output.alarms.first()
-        assertNotNull(alarm.getProperty<Duration>(Property.DURATION).getOrNull())
+        alarm.getProperty<Duration>(Property.DURATION).getOrNull().shouldNotBeNull()
     }
 
     @Test
@@ -165,7 +169,7 @@ class RemindersHandlerTest {
         handler.process(from = input, main = input, to = output)
 
         val alarm = output.alarms.first()
-        assertEquals("3", alarm.getProperty<Repeat>(Property.REPEAT).getOrNull()?.value)
+        alarm.getProperty<Repeat>(Property.REPEAT).getOrNull()?.value shouldBe "3"
     }
 
     @Test
@@ -183,7 +187,7 @@ class RemindersHandlerTest {
         handler.process(from = input, main = input, to = output)
 
         val alarm = output.alarms.first()
-        assertEquals("Reminder", alarm.getProperty<Summary>(Property.SUMMARY).getOrNull()?.value)
+        alarm.getProperty<Summary>(Property.SUMMARY).getOrNull()?.value shouldBe "Reminder"
     }
 
     @Test
@@ -201,7 +205,7 @@ class RemindersHandlerTest {
         handler.process(from = input, main = input, to = output)
 
         val alarm = output.alarms.first()
-        assertNotNull(alarm.getProperty<net.fortuna.ical4j.model.property.XProperty>("X-CUSTOM-PROP").getOrNull())
+        alarm.getProperty<net.fortuna.ical4j.model.property.XProperty>("X-CUSTOM-PROP").getOrNull().shouldNotBeNull()
     }
 
     @Test
@@ -221,16 +225,12 @@ class RemindersHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        val alarm = output.alarms.first()
-        assertEquals(listOf("DISPLAY"), alarm.getProperties<Action>(Property.ACTION).map { it.value })
-        assertEquals(
-            listOf("Default Tasks.org description"),
-            alarm.getProperties<Description>(Property.DESCRIPTION).map { it.value }
-        )
-        val triggers = alarm.getProperties<Trigger>(Property.TRIGGER)
-        assertEquals(1, triggers.size)
-        assertEquals(java.time.Duration.ofSeconds(0), triggers.first().duration)
-        assertNotNull(alarm.getProperty<net.fortuna.ical4j.model.property.XProperty>("X-CUSTOM-PROP").getOrNull())
+        assertSoftly(output.alarms.first()) {
+            getProperties<Action>(Property.ACTION).map { it.value } shouldBe listOf("DISPLAY")
+            getProperties<Description>(Property.DESCRIPTION).map { it.value } shouldBe listOf("Default Tasks.org description")
+            getProperties<Trigger>(Property.TRIGGER).shouldBeSingle().duration shouldBe java.time.Duration.ofSeconds(0)
+            getProperty<net.fortuna.ical4j.model.property.XProperty>("X-CUSTOM-PROP").getOrNull().shouldNotBeNull()
+        }
     }
 
     @Test
@@ -244,9 +244,10 @@ class RemindersHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        val trigger = output.alarms.first().triggerProperty!!
-        assertEquals(java.time.Duration.ofMinutes(-15), trigger.duration)
-        assertNull(trigger.getParameter<Related>(Parameter.RELATED).getOrNull())
+        assertSoftly(output.alarms.first().triggerProperty.shouldNotBeNull()) {
+            duration shouldBe java.time.Duration.ofMinutes(-15)
+            getParameter<Related>(Parameter.RELATED).getOrNull().shouldBeNull()
+        }
     }
 
     @Test
@@ -263,9 +264,10 @@ class RemindersHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        val trigger = output.alarms.first().triggerProperty!!
-        assertEquals(java.time.Duration.ofMinutes(-5), trigger.duration)
-        assertEquals("END", trigger.getParameter<Related>(Parameter.RELATED).getOrNull()?.value)
+        assertSoftly(output.alarms.first().triggerProperty.shouldNotBeNull()) {
+            duration shouldBe java.time.Duration.ofMinutes(-5)
+            getParameter<Related>(Parameter.RELATED).getOrNull()?.value shouldBe "END"
+        }
     }
 
     @Test
@@ -280,8 +282,7 @@ class RemindersHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        val trigger = output.alarms.first().triggerProperty!!
-        assertEquals(Instant.ofEpochMilli(epochMs), trigger.date)
+        output.alarms.first().triggerProperty.shouldNotBeNull().date shouldBe Instant.ofEpochMilli(epochMs)
     }
 
     @Test
@@ -300,8 +301,7 @@ class RemindersHandlerTest {
         handler.process(from = input, main = input, to = output)
 
         // TRIGGER is always UTC per RFC 5545; timezone field has no effect
-        val trigger = output.alarms.first().triggerProperty!!
-        assertEquals(Instant.ofEpochMilli(epochMs), trigger.date)
+        output.alarms.first().triggerProperty.shouldNotBeNull().date shouldBe Instant.ofEpochMilli(epochMs)
     }
 
     @Test
@@ -315,7 +315,7 @@ class RemindersHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertNull(output.alarms.first().triggerProperty)
+        output.alarms.first().triggerProperty.shouldBeNull()
     }
 
     @Test
@@ -333,7 +333,7 @@ class RemindersHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals(2, output.alarms.size)
+        output.alarms shouldHaveSize 2
     }
 }
 

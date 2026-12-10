@@ -9,11 +9,11 @@ import android.content.Entity
 import android.provider.CalendarContract.ExtendedProperties
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.mapping.UnknownProperty
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VEvent
 import net.fortuna.ical4j.model.parameter.XParameter
 import net.fortuna.ical4j.model.property.XProperty
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -28,7 +28,7 @@ class UnknownPropertiesHandlerTest {
         val result = VEvent(/* initialise = */ false)
         val entity = Entity(ContentValues())
         handler.process(entity, entity, result)
-        assertTrue(result.propertyList.all.isEmpty())
+        result.propertyList.all.shouldBeEmpty()
     }
 
     @Test
@@ -48,11 +48,11 @@ class UnknownPropertiesHandlerTest {
             ExtendedProperties.VALUE to "[\"X-PROP2\", \"value 2\", {\"arg1\": \"arg-value\"}]"
         ))
         handler.process(entity, entity, result)
-        assertEquals(listOf(
+        result.propertyList.all shouldBe listOf(
             XProperty("X-PROP1", "value 1"),
             XProperty("X-PROP2", "value 2")
                 .add(XParameter("ARG1", "arg-value")),
-        ), result.propertyList.all)
+        )
     }
 
 }

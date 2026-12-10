@@ -6,14 +6,15 @@ package at.bitfire.synctools.mapping
 
 import at.bitfire.synctools.icalendar.plusAssign
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import net.fortuna.ical4j.model.Parameter
 import net.fortuna.ical4j.model.parameter.Rsvp
 import net.fortuna.ical4j.model.parameter.XParameter
 import net.fortuna.ical4j.model.property.Attendee
 import net.fortuna.ical4j.model.property.Uid
 import org.json.JSONException
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -22,28 +23,28 @@ import org.robolectric.RobolectricTestRunner
 class UnknownPropertyTest {
 
     @Test
-    fun testFromJsonString() {
+    fun `fromJsonString() returns property with name and value`() {
         val prop = UnknownProperty.fromJsonString("[ \"UID\", \"PropValue\" ]")
 
-        assertTrue(prop is Uid)
-        assertEquals("UID", prop.name)
-        assertEquals("PropValue", prop.value)
+        prop.shouldBeInstanceOf<Uid>()
+        prop.name shouldBe "UID"
+        prop.value shouldBe "PropValue"
     }
 
     @Test
-    fun testFromJsonStringWithParameters() {
+    fun `fromJsonString() with parameters returns property with parameters`() {
         val prop = UnknownProperty.fromJsonString("[ \"ATTENDEE\", \"PropValue\", { \"x-param1\": \"value1\", \"x-param2\": \"value2\" } ]")
 
-        assertTrue(prop is Attendee)
-        assertEquals("ATTENDEE", prop.name)
-        assertEquals("PropValue", prop.value)
-        assertEquals(2, prop.parameterList.all.size)
-        assertEquals("value1", prop.getRequiredParameter<Parameter>("x-param1").value)
-        assertEquals("value2", prop.getRequiredParameter<Parameter>("x-param2").value)
+        prop.shouldBeInstanceOf<Attendee>()
+        prop.name shouldBe "ATTENDEE"
+        prop.value shouldBe "PropValue"
+        prop.parameterList.all shouldHaveSize 2
+        prop.getRequiredParameter<Parameter>("x-param1").value shouldBe "value1"
+        prop.getRequiredParameter<Parameter>("x-param2").value shouldBe "value2"
     }
 
     @Test
-    fun testFromInvalidJsonString() {
+    fun `fromJsonString() with invalid JSON throws JSONException`() {
         shouldThrow<JSONException> {
             UnknownProperty.fromJsonString("This isn't JSON")
         }
@@ -51,19 +52,13 @@ class UnknownPropertyTest {
 
 
     @Test
-    fun testToJsonString() {
+    fun `toString() includes added parameters`() {
         val attendee = Attendee("mailto:test@test.at")
-        assertEquals(
-            "ATTENDEE:mailto:test@test.at",
-            attendee.toString().trim()
-        )
+        attendee.toString().trim() shouldBe "ATTENDEE:mailto:test@test.at"
 
         attendee += Rsvp(true)
         attendee += XParameter("X-My-Param", "SomeValue")
-        assertEquals(
-            "ATTENDEE;RSVP=TRUE;X-My-Param=SomeValue:mailto:test@test.at",
-            attendee.toString().trim()
-        )
+        attendee.toString().trim() shouldBe "ATTENDEE;RSVP=TRUE;X-My-Param=SomeValue:mailto:test@test.at"
     }
 
 }

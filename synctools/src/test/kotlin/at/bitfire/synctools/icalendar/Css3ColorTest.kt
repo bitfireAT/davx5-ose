@@ -4,8 +4,8 @@
 
 package at.bitfire.synctools.icalendar
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -14,40 +14,40 @@ import org.robolectric.RobolectricTestRunner
 class Css3ColorTest {
 
     @Test
-    fun testColorFromString() {
+    fun `colorFromString() with color names and RGB values`() {
         // color name
-        assertEquals(0xffffff00.toInt(), Css3Color.colorFromString("yellow"))
+        Css3Color.colorFromString("yellow") shouldBe 0xffffff00.toInt()
 
         // RGB value
-        assertEquals(0xffffff00.toInt(), Css3Color.colorFromString("#ffff00"))
+        Css3Color.colorFromString("#ffff00") shouldBe 0xffffff00.toInt()
 
         // ARGB value
-        assertEquals(0xffffff00.toInt(), Css3Color.colorFromString("#ffffff00"))
+        Css3Color.colorFromString("#ffffff00") shouldBe 0xffffff00.toInt()
 
         // empty value
-        assertNull(Css3Color.colorFromString(""))
+        Css3Color.colorFromString("").shouldBeNull()
 
         // invalid value
-        assertNull(Css3Color.colorFromString("DoesNotExist"))
+        Css3Color.colorFromString("DoesNotExist").shouldBeNull()
     }
 
     @Test
-    fun testFromString() {
+    fun `fromString() is case-insensitive`() {
         // lower case
-        assertEquals(0xffffff00.toInt(), Css3Color.fromString("yellow")?.argb)
+        Css3Color.fromString("yellow")?.argb shouldBe 0xffffff00.toInt()
 
         // capitalized
-        assertEquals(0xffffff00.toInt(), Css3Color.fromString("Yellow")?.argb)
+        Css3Color.fromString("Yellow")?.argb shouldBe 0xffffff00.toInt()
 
         // not-existing color
-        assertNull(Css3Color.fromString("DoesNotExist"))
+        Css3Color.fromString("DoesNotExist").shouldBeNull()
     }
 
     @Test
-    fun testNearestMatch() {
+    fun `nearestMatch() of every color is the color itself`() {
         // every color is its own nearest match
         Css3Color.entries.forEach {
-            assertEquals(it.argb, Css3Color.nearestMatch(it.argb).argb)
+            Css3Color.nearestMatch(it.argb).argb shouldBe it.argb
         }
     }
 

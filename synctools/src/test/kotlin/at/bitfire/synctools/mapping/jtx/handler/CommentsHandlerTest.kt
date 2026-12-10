@@ -9,6 +9,12 @@ import android.content.Entity
 import android.net.Uri
 import androidx.core.content.contentValuesOf
 import at.techbee.jtx.JtxContract
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldBeSingle
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.Parameter
 import net.fortuna.ical4j.model.Property
 import net.fortuna.ical4j.model.component.VToDo
@@ -16,8 +22,6 @@ import net.fortuna.ical4j.model.parameter.AltRep
 import net.fortuna.ical4j.model.parameter.Language
 import net.fortuna.ical4j.model.parameter.XParameter
 import net.fortuna.ical4j.model.property.Comment
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -35,7 +39,7 @@ class CommentsHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals(0, output.getProperties<Comment>(Property.COMMENT).size)
+        output.getProperties<Comment>(Property.COMMENT).shouldBeEmpty()
     }
 
     @Test
@@ -49,7 +53,7 @@ class CommentsHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals(0, output.getProperties<Comment>(Property.COMMENT).size)
+        output.getProperties<Comment>(Property.COMMENT).shouldBeEmpty()
     }
 
     @Test
@@ -63,11 +67,11 @@ class CommentsHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        val comments = output.getProperties<Comment>(Property.COMMENT)
-        assertEquals(1, comments.size)
-        assertEquals("meeting notes", comments.first().value)
-        assertNull(comments.first().getParameter<AltRep>(Parameter.ALTREP).getOrNull())
-        assertNull(comments.first().getParameter<Language>(Parameter.LANGUAGE).getOrNull())
+        assertSoftly(output.getProperties<Comment>(Property.COMMENT).shouldBeSingle()) {
+            value shouldBe "meeting notes"
+            getParameter<AltRep>(Parameter.ALTREP).getOrNull().shouldBeNull()
+            getParameter<Language>(Parameter.LANGUAGE).getOrNull().shouldBeNull()
+        }
     }
 
     @Test
@@ -85,10 +89,10 @@ class CommentsHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        val comments = output.getProperties<Comment>(Property.COMMENT)
-        assertEquals(1, comments.size)
-        assertEquals("see link", comments.first().value)
-        assertEquals(altRepUri, comments.first().getParameter<AltRep>(Parameter.ALTREP).getOrNull()?.value)
+        assertSoftly(output.getProperties<Comment>(Property.COMMENT).shouldBeSingle()) {
+            value shouldBe "see link"
+            getParameter<AltRep>(Parameter.ALTREP).getOrNull()?.value shouldBe altRepUri
+        }
     }
 
     @Test
@@ -105,10 +109,10 @@ class CommentsHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        val comments = output.getProperties<Comment>(Property.COMMENT)
-        assertEquals(1, comments.size)
-        assertEquals("Bemerkung", comments.first().value)
-        assertEquals("de", comments.first().getParameter<Language>(Parameter.LANGUAGE).getOrNull()?.value)
+        assertSoftly(output.getProperties<Comment>(Property.COMMENT).shouldBeSingle()) {
+            value shouldBe "Bemerkung"
+            getParameter<Language>(Parameter.LANGUAGE).getOrNull()?.value shouldBe "de"
+        }
     }
 
     @Test
@@ -125,13 +129,10 @@ class CommentsHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        val comments = output.getProperties<Comment>(Property.COMMENT)
-        assertEquals(1, comments.size)
-        assertEquals("annotated", comments.first().value)
-        assertEquals(
-            "custom-value",
-            comments.first().getParameter<XParameter>("X-CUSTOM").getOrNull()?.value
-        )
+        assertSoftly(output.getProperties<Comment>(Property.COMMENT).shouldBeSingle()) {
+            value shouldBe "annotated"
+            getParameter<XParameter>("X-CUSTOM").getOrNull()?.value shouldBe "custom-value"
+        }
     }
 
     @Test
@@ -151,13 +152,12 @@ class CommentsHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        val comments = output.getProperties<Comment>(Property.COMMENT)
-        assertEquals(1, comments.size)
-        val comment = comments.first()
-        assertEquals("full comment", comment.value)
-        assertEquals(altRepUri, comment.getParameter<AltRep>(Parameter.ALTREP).getOrNull()?.value)
-        assertEquals("en", comment.getParameter<Language>(Parameter.LANGUAGE).getOrNull()?.value)
-        assertEquals("extra-value", comment.getParameter<XParameter>("X-EXTRA").getOrNull()?.value)
+        assertSoftly(output.getProperties<Comment>(Property.COMMENT).shouldBeSingle()) {
+            value shouldBe "full comment"
+            getParameter<AltRep>(Parameter.ALTREP).getOrNull()?.value shouldBe altRepUri
+            getParameter<Language>(Parameter.LANGUAGE).getOrNull()?.value shouldBe "en"
+            getParameter<XParameter>("X-EXTRA").getOrNull()?.value shouldBe "extra-value"
+        }
     }
 
     @Test
@@ -176,9 +176,9 @@ class CommentsHandlerTest {
         handler.process(from = input, main = input, to = output)
 
         val comments = output.getProperties<Comment>(Property.COMMENT)
-        assertEquals(2, comments.size)
-        assertEquals("first", comments[0].value)
-        assertEquals("second", comments[1].value)
+        comments shouldHaveSize 2
+        comments[0].value shouldBe "first"
+        comments[1].value shouldBe "second"
     }
 
     @Test
@@ -192,6 +192,6 @@ class CommentsHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals(0, output.getProperties<Comment>(Property.COMMENT).size)
+        output.getProperties<Comment>(Property.COMMENT).shouldBeEmpty()
     }
 }

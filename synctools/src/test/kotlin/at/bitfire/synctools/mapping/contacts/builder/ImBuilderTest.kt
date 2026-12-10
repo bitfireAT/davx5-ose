@@ -10,7 +10,10 @@ import at.bitfire.synctools.mapping.contacts.Contact
 import at.bitfire.synctools.mapping.contacts.LabeledProperty
 import ezvcard.parameter.ImppType
 import ezvcard.property.Impp
-import org.junit.Assert.assertEquals
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldBeSingle
+import io.kotest.matchers.shouldBe
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -19,117 +22,120 @@ import org.robolectric.RobolectricTestRunner
 class ImBuilderTest {
 
     @Test
-    fun testEmpty() {
+    fun `build() without IMPPs returns no rows`() {
         ImBuilder(Uri.EMPTY, null, Contact(), false).build().also { result ->
-            assertEquals(0, result.size)
+            result.shouldBeEmpty()
         }
     }
 
 
     @Test
-    fun testHandle_Empty() {
+    fun `build() with empty handle returns no rows`() {
         ImBuilder(Uri.EMPTY, null, Contact().apply {
             impps += LabeledProperty(Impp(""))
         }, false).build().also { result ->
-            assertEquals(0, result.size)
+            result.shouldBeEmpty()
         }
     }
 
     @Test
-    fun testHandle_WithoutProtocol() {
+    fun `build() with handle without protocol returns no rows`() {
         ImBuilder(Uri.EMPTY, null, Contact().apply {
             impps += LabeledProperty(Impp("test@example.com"))
         }, false).build().also { result ->
-            assertEquals(0, result.size)
+            result.shouldBeEmpty()
         }
     }
 
     @Test
-    fun testHandle_WithProtocol() {
+    fun `build() with handle with protocol sets PROTOCOL and DATA`() {
         ImBuilder(Uri.EMPTY, null, Contact().apply {
             impps += LabeledProperty(Impp.xmpp("jabber@example.com"))
         }, false).build().also { result ->
-            assertEquals(1, result.size)
-            assertEquals(CommonDataKinds.Im.PROTOCOL_CUSTOM, result[0].values[CommonDataKinds.Im.PROTOCOL])
-            assertEquals("xmpp", result[0].values[CommonDataKinds.Im.CUSTOM_PROTOCOL])
-            assertEquals("jabber@example.com", result[0].values[CommonDataKinds.Im.DATA])
+            assertSoftly(result.shouldBeSingle().values) {
+                get(CommonDataKinds.Im.PROTOCOL) shouldBe CommonDataKinds.Im.PROTOCOL_CUSTOM
+                get(CommonDataKinds.Im.CUSTOM_PROTOCOL) shouldBe "xmpp"
+                get(CommonDataKinds.Im.DATA) shouldBe "jabber@example.com"
+            }
         }
     }
 
 
     @Test
-    fun testIgnoreSip() {
+    fun `build() with sip URI returns no rows`() {
         ImBuilder(Uri.EMPTY, null, Contact().apply {
             impps += LabeledProperty(Impp("sip:voip@example.com"))
         }, false).build().also { result ->
-            assertEquals(0, result.size)
+            result.shouldBeEmpty()
         }
     }
 
 
     @Test
-    fun testLabel() {
+    fun `build() with label sets TYPE_CUSTOM and LABEL`() {
         ImBuilder(Uri.EMPTY, null, Contact().apply {
             impps += LabeledProperty(Impp.xmpp("jabber@example.com"), "Label")
         }, false).build().also { result ->
-            assertEquals(CommonDataKinds.Im.TYPE_CUSTOM, result[0].values[CommonDataKinds.Im.TYPE])
-            assertEquals("Label", result[0].values[CommonDataKinds.Im.LABEL])
+            assertSoftly(result[0].values) {
+                get(CommonDataKinds.Im.TYPE) shouldBe CommonDataKinds.Im.TYPE_CUSTOM
+                get(CommonDataKinds.Im.LABEL) shouldBe "Label"
+            }
         }
     }
 
 
     @Test
-    fun testMimeType() {
+    fun `build() sets MIMETYPE`() {
         ImBuilder(Uri.EMPTY, null, Contact().apply {
             impps += LabeledProperty(Impp.xmpp("jabber@example.com"))
         }, false).build().also { result ->
-            assertEquals(CommonDataKinds.Im.CONTENT_ITEM_TYPE, result[0].values[CommonDataKinds.Im.MIMETYPE])
+            result[0].values[CommonDataKinds.Im.MIMETYPE] shouldBe CommonDataKinds.Im.CONTENT_ITEM_TYPE
         }
     }
 
 
     @Test
-    fun testProtocol_Sip() {
+    fun `build() with sip protocol returns no rows`() {
         ImBuilder(Uri.EMPTY, null, Contact().apply {
             impps += LabeledProperty(Impp.sip("voip@example.com"))
         }, false).build().also { result ->
             // handled by SipAddressHandler
-            assertEquals(0, result.size)
+            result.shouldBeEmpty()
         }
     }
 
 
     @Test
-    fun testType_Home() {
+    fun `build() with HOME type sets TYPE_HOME`() {
         ImBuilder(Uri.EMPTY, null, Contact().apply {
             impps += LabeledProperty(Impp.xmpp("jabber@example.com").apply {
                 types.add(ImppType.HOME)
             })
         }, false).build().also { result ->
-            assertEquals(CommonDataKinds.Im.TYPE_HOME, result[0].values[CommonDataKinds.Im.TYPE])
+            result[0].values[CommonDataKinds.Im.TYPE] shouldBe CommonDataKinds.Im.TYPE_HOME
         }
     }
 
     @Test
-    fun testType_NotInAndroid() {
+    fun `build() with type not in Android sets TYPE_OTHER`() {
         // some vCard type that is not supported by Android
         ImBuilder(Uri.EMPTY, null, Contact().apply {
             impps += LabeledProperty(Impp.xmpp("jabber@example.com").apply {
                 types.add(ImppType.MOBILE)
             })
         }, false).build().also { result ->
-            assertEquals(CommonDataKinds.Im.TYPE_OTHER, result[0].values[CommonDataKinds.Im.TYPE])
+            result[0].values[CommonDataKinds.Im.TYPE] shouldBe CommonDataKinds.Im.TYPE_OTHER
         }
     }
 
     @Test
-    fun testType_Work() {
+    fun `build() with WORK type sets TYPE_WORK`() {
         ImBuilder(Uri.EMPTY, null, Contact().apply {
             impps += LabeledProperty(Impp.xmpp("jabber@example.com").apply {
                 types.add(ImppType.WORK)
             })
         }, false).build().also { result ->
-            assertEquals(CommonDataKinds.Im.TYPE_WORK, result[0].values[CommonDataKinds.Im.TYPE])
+            result[0].values[CommonDataKinds.Im.TYPE] shouldBe CommonDataKinds.Im.TYPE_WORK
         }
     }
 

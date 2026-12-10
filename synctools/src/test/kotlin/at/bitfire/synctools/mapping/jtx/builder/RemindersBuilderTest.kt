@@ -10,6 +10,10 @@ import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.icalendar.plusAssign
 import at.bitfire.synctools.test.shouldMatch
 import at.techbee.jtx.JtxContract
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.collections.shouldBeSingle
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.ParameterList
 import net.fortuna.ical4j.model.component.VAlarm
 import net.fortuna.ical4j.model.component.VToDo
@@ -22,7 +26,6 @@ import net.fortuna.ical4j.model.property.Summary
 import net.fortuna.ical4j.model.property.Trigger
 import net.fortuna.ical4j.model.property.XProperty
 import net.fortuna.ical4j.model.property.immutable.ImmutableAction
-import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -52,22 +55,22 @@ class RemindersBuilderTest {
 
         builder.build(from = task, main = main, to = output)
 
-        assertEquals(1, output.subValues.size)
-        val alarmSubValue = output.subValues.first()
-        assertEquals(JtxContract.JtxAlarm.CONTENT_URI, alarmSubValue.uri)
-        alarmSubValue.values shouldMatch contentValuesOf(
-            JtxContract.JtxAlarm.ACTION to "AUDIO",
-            JtxContract.JtxAlarm.ATTACH to "https://domain.example/alarm.mp3",
-            JtxContract.JtxAlarm.DESCRIPTION to "description",
-            JtxContract.JtxAlarm.DURATION to "PT5M",
-            JtxContract.JtxAlarm.REPEAT to 3,
-            JtxContract.JtxAlarm.SUMMARY to "summary",
-            JtxContract.JtxAlarm.TRIGGER_RELATIVE_TO to "START",
-            JtxContract.JtxAlarm.TRIGGER_RELATIVE_DURATION to "PT-1H",
-            JtxContract.JtxAlarm.TRIGGER_TIME to null,
-            JtxContract.JtxAlarm.TRIGGER_TIMEZONE to null,
-            JtxContract.JtxAlarm.OTHER to null,
-        )
+        assertSoftly(output.subValues.shouldBeSingle()) {
+            uri shouldBe JtxContract.JtxAlarm.CONTENT_URI
+            values shouldMatch contentValuesOf(
+                JtxContract.JtxAlarm.ACTION to "AUDIO",
+                JtxContract.JtxAlarm.ATTACH to "https://domain.example/alarm.mp3",
+                JtxContract.JtxAlarm.DESCRIPTION to "description",
+                JtxContract.JtxAlarm.DURATION to "PT5M",
+                JtxContract.JtxAlarm.REPEAT to 3,
+                JtxContract.JtxAlarm.SUMMARY to "summary",
+                JtxContract.JtxAlarm.TRIGGER_RELATIVE_TO to "START",
+                JtxContract.JtxAlarm.TRIGGER_RELATIVE_DURATION to "PT-1H",
+                JtxContract.JtxAlarm.TRIGGER_TIME to null,
+                JtxContract.JtxAlarm.TRIGGER_TIMEZONE to null,
+                JtxContract.JtxAlarm.OTHER to null,
+            )
+        }
     }
 
     @Test
@@ -84,11 +87,13 @@ class RemindersBuilderTest {
         builder.build(from = task, main = task, to = output)
 
         val alarmSubValue = output.subValues.first()
-        assertEquals(JtxContract.JtxAlarm.CONTENT_URI, alarmSubValue.uri)
-        assertEquals("DISPLAY", alarmSubValue.values.getAsString(JtxContract.JtxAlarm.ACTION))
-        assertEquals("description", alarmSubValue.values.getAsString(JtxContract.JtxAlarm.DESCRIPTION))
-        assertEquals(1779192000000L, alarmSubValue.values.getAsLong(JtxContract.JtxAlarm.TRIGGER_TIME))
-        assertEquals("Z", alarmSubValue.values.getAsString(JtxContract.JtxAlarm.TRIGGER_TIMEZONE))
+        alarmSubValue.uri shouldBe JtxContract.JtxAlarm.CONTENT_URI
+        assertSoftly(alarmSubValue.values) {
+            getAsString(JtxContract.JtxAlarm.ACTION) shouldBe "DISPLAY"
+            getAsString(JtxContract.JtxAlarm.DESCRIPTION) shouldBe "description"
+            getAsLong(JtxContract.JtxAlarm.TRIGGER_TIME) shouldBe 1779192000000L
+            getAsString(JtxContract.JtxAlarm.TRIGGER_TIMEZONE) shouldBe "Z"
+        }
     }
 
     @Test
@@ -109,19 +114,23 @@ class RemindersBuilderTest {
 
         builder.build(from = task, main = task, to = output)
 
-        assertEquals(2, output.subValues.size)
+        output.subValues shouldHaveSize 2
         val first = output.subValues[0]
-        assertEquals(JtxContract.JtxAlarm.CONTENT_URI, first.uri)
-        assertEquals("DISPLAY", first.values.getAsString(JtxContract.JtxAlarm.ACTION))
-        assertEquals("description 1", first.values.getAsString(JtxContract.JtxAlarm.DESCRIPTION))
-        assertEquals(1779192000000L, first.values.getAsLong(JtxContract.JtxAlarm.TRIGGER_TIME))
-        assertEquals("Z", first.values.getAsString(JtxContract.JtxAlarm.TRIGGER_TIMEZONE))
+        first.uri shouldBe JtxContract.JtxAlarm.CONTENT_URI
+        assertSoftly(first.values) {
+            getAsString(JtxContract.JtxAlarm.ACTION) shouldBe "DISPLAY"
+            getAsString(JtxContract.JtxAlarm.DESCRIPTION) shouldBe "description 1"
+            getAsLong(JtxContract.JtxAlarm.TRIGGER_TIME) shouldBe 1779192000000L
+            getAsString(JtxContract.JtxAlarm.TRIGGER_TIMEZONE) shouldBe "Z"
+        }
         val second = output.subValues[1]
-        assertEquals(JtxContract.JtxAlarm.CONTENT_URI, second.uri)
-        assertEquals("DISPLAY", second.values.getAsString(JtxContract.JtxAlarm.ACTION))
-        assertEquals("description 2", second.values.getAsString(JtxContract.JtxAlarm.DESCRIPTION))
-        assertEquals("PT-1H", second.values.getAsString(JtxContract.JtxAlarm.TRIGGER_RELATIVE_DURATION))
-        assertEquals("START", second.values.getAsString(JtxContract.JtxAlarm.TRIGGER_RELATIVE_TO))
+        second.uri shouldBe JtxContract.JtxAlarm.CONTENT_URI
+        assertSoftly(second.values) {
+            getAsString(JtxContract.JtxAlarm.ACTION) shouldBe "DISPLAY"
+            getAsString(JtxContract.JtxAlarm.DESCRIPTION) shouldBe "description 2"
+            getAsString(JtxContract.JtxAlarm.TRIGGER_RELATIVE_DURATION) shouldBe "PT-1H"
+            getAsString(JtxContract.JtxAlarm.TRIGGER_RELATIVE_TO) shouldBe "START"
+        }
     }
 
     @Test
@@ -139,11 +148,9 @@ class RemindersBuilderTest {
 
         builder.build(from = task, main = task, to = output)
 
-        val alarmSubValue = output.subValues.first()
-        assertEquals(JtxContract.JtxAlarm.CONTENT_URI, alarmSubValue.uri)
-        assertEquals(
-            """{"X-TEST-1":"test 1","X-TEST-2":"test 2"}""",
-            alarmSubValue.values.getAsString(JtxContract.JtxAlarm.OTHER)
-        )
+        assertSoftly(output.subValues.first()) {
+            uri shouldBe JtxContract.JtxAlarm.CONTENT_URI
+            values.getAsString(JtxContract.JtxAlarm.OTHER) shouldBe """{"X-TEST-1":"test 1","X-TEST-2":"test 2"}"""
+        }
     }
 }

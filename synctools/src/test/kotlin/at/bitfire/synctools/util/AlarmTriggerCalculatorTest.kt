@@ -8,6 +8,9 @@ import at.bitfire.dateTimeValue
 import at.bitfire.dateValue
 import at.bitfire.synctools.icalendar.requireDtStart
 import at.bitfire.synctools.util.AlarmTriggerCalculator.alarmTriggerToMinutes
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import net.fortuna.ical4j.data.CalendarBuilder
 import net.fortuna.ical4j.model.Component
 import net.fortuna.ical4j.model.Property.TRIGGER
@@ -22,9 +25,6 @@ import net.fortuna.ical4j.model.property.Due
 import net.fortuna.ical4j.model.property.Duration
 import net.fortuna.ical4j.model.property.Trigger
 import net.fortuna.ical4j.util.CompatibilityHints
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import java.io.StringReader
@@ -59,8 +59,8 @@ class AlarmTriggerCalculatorTest {
             allowRelEnd = false
         )!!
 
-        assertEquals(Related.START, ref)
-        assertEquals((1.days + 1.hours + 1.minutes).toMinutes(), min)
+        ref shouldBe Related.START
+        min shouldBe (1.days + 1.hours + 1.minutes).toMinutes()
     }
 
     @Test
@@ -75,8 +75,8 @@ class AlarmTriggerCalculatorTest {
             allowRelEnd = false
         )!!
 
-        assertEquals(Related.START, ref)
-        assertEquals(3600.seconds.toMinutes(), min)
+        ref shouldBe Related.START
+        min shouldBe 3600.seconds.toMinutes()
     }
 
     @Test
@@ -91,8 +91,8 @@ class AlarmTriggerCalculatorTest {
             allowRelEnd = false
         )!!
 
-        assertEquals(Related.START, ref)
-        assertEquals(-(1.days + 1.hours + 1.minutes).toMinutes(), min)
+        ref shouldBe Related.START
+        min shouldBe -(1.days + 1.hours + 1.minutes).toMinutes()
     }
 
     @Test
@@ -110,8 +110,8 @@ class AlarmTriggerCalculatorTest {
             allowRelEnd = allowRelEnd
         )!!
 
-        assertEquals(Related.END, ref)
-        assertEquals(60 * 24 + 60 + 1, min)
+        ref shouldBe Related.END
+        min shouldBe 60 * 24 + 60 + 1
     }
 
     @Test
@@ -130,9 +130,9 @@ class AlarmTriggerCalculatorTest {
             allowRelEnd = allowRelEnd
         )!!
 
-        assertEquals(Related.START, ref)
+        ref shouldBe Related.START
         // duration of event: 180 s (3 min), 65 s before that -> alarm 1:55 min before start
-        assertEquals(-1, min)
+        min shouldBe -1
     }
 
     @Test
@@ -151,7 +151,7 @@ class AlarmTriggerCalculatorTest {
             allowRelEnd = allowRelEnd
         )
 
-        assertNull(result)
+        result.shouldBeNull()
     }
 
     @Test
@@ -169,7 +169,7 @@ class AlarmTriggerCalculatorTest {
             allowRelEnd = allowRelEnd
         )
 
-        assertNull(result)
+        result.shouldBeNull()
     }
 
     @Test
@@ -189,8 +189,8 @@ class AlarmTriggerCalculatorTest {
             allowRelEnd = allowRelEnd
         )!!
 
-        assertEquals(Related.START, ref)
-        assertEquals(-(1.days.toMinutes() + 1.hours.toMinutes() + 1 + 1) /* duration of event: */ - 1, min)
+        ref shouldBe Related.START
+        min shouldBe -(1.days.toMinutes() + 1.hours.toMinutes() + 1 + 1) /* duration of event: */ - 1
     }
 
     @Test
@@ -205,8 +205,8 @@ class AlarmTriggerCalculatorTest {
             allowRelEnd = false
         )!!
 
-        assertEquals(Related.START, ref)
-        assertEquals(8.days.toMinutes(), min)
+        ref shouldBe Related.START
+        min shouldBe 8.days.toMinutes()
     }
 
     @Test
@@ -224,8 +224,8 @@ class AlarmTriggerCalculatorTest {
             allowRelEnd = true
         )!!
 
-        assertEquals(Related.START, ref)
-        assertEquals(1, min)
+        ref shouldBe Related.START
+        min shouldBe 1
     }
 
     @Test
@@ -249,7 +249,7 @@ class AlarmTriggerCalculatorTest {
         ).getComponent<VEvent>(Component.VEVENT).get()
         val alarm = event.alarms.first()
         val triggerDate = (alarm.getRequiredProperty<Trigger>(TRIGGER) as DateProperty<*>).date
-        assertTrue(triggerDate is Instant)
+        triggerDate.shouldBeInstanceOf<Instant>()
 
         val (ref, min) = alarmTriggerToMinutes(
             alarm = alarm,
@@ -258,8 +258,8 @@ class AlarmTriggerCalculatorTest {
             allowRelEnd = false
         )!!
 
-        assertEquals(Related.START, ref)
-        assertEquals(2, min)    // (2026/06/02) 12:00 minus 11:58
+        ref shouldBe Related.START
+        min shouldBe 2    // (2026/06/02) 12:00 minus 11:58
     }
 
     @Test
@@ -274,8 +274,8 @@ class AlarmTriggerCalculatorTest {
             allowRelEnd = true
         )!!
 
-        assertEquals(Related.START, ref)
-        assertEquals(5, min)
+        ref shouldBe Related.START
+        min shouldBe 5
     }
 
     @Test
@@ -294,8 +294,8 @@ class AlarmTriggerCalculatorTest {
             allowRelEnd = allowRelEnd
         )!!
 
-        assertEquals(Related.START, ref)
-        assertEquals(-(1.days - 5.minutes).toMinutes(), min)
+        ref shouldBe Related.START
+        min shouldBe -(1.days - 5.minutes).toMinutes()
     }
 
     @Test
@@ -310,8 +310,8 @@ class AlarmTriggerCalculatorTest {
             allowRelEnd = true
         )!!
 
-        assertEquals(Related.START, ref)
-        assertEquals(12.hours.toMinutes(), min)
+        ref shouldBe Related.START
+        min shouldBe 12.hours.toMinutes()
     }
 
     @Test
@@ -329,8 +329,8 @@ class AlarmTriggerCalculatorTest {
             allowRelEnd = false
         )!!
 
-        assertEquals(Related.START, ref)
-        assertEquals(23.hours.toMinutes(), min)
+        ref shouldBe Related.START
+        min shouldBe 23.hours.toMinutes()
     }
 
     @Test
@@ -350,8 +350,8 @@ class AlarmTriggerCalculatorTest {
             allowRelEnd = true
         )!!
 
-        assertEquals(Related.END, ref)
-        assertEquals(23.hours.toMinutes(), min)
+        ref shouldBe Related.END
+        min shouldBe 23.hours.toMinutes()
     }
 
     @Test
@@ -371,8 +371,8 @@ class AlarmTriggerCalculatorTest {
             allowRelEnd = false
         )!!
 
-        assertEquals(Related.START, ref)
-        assertEquals(22.hours.toMinutes(), min)
+        ref shouldBe Related.START
+        min shouldBe 22.hours.toMinutes()
     }
 }
 

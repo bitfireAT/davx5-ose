@@ -8,12 +8,12 @@ import android.content.ContentValues
 import android.content.Entity
 import androidx.core.content.contentValuesOf
 import at.techbee.jtx.JtxContract
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.Property
 import net.fortuna.ical4j.model.component.VJournal
 import net.fortuna.ical4j.model.component.VToDo
 import net.fortuna.ical4j.model.property.Priority
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -31,7 +31,7 @@ class PriorityHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertNull(output.getProperty<Priority>(Property.PRIORITY).getOrNull())
+        output.getProperty<Priority>(Property.PRIORITY).getOrNull().shouldBeNull()
     }
 
     @Test
@@ -41,10 +41,7 @@ class PriorityHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertEquals(
-            Priority(1),
-            output.getProperty<Priority>(Property.PRIORITY).getOrNull()
-        )
+        output.getProperty<Priority>(Property.PRIORITY).getOrNull() shouldBe Priority(1)
     }
 
     @Test
@@ -54,7 +51,7 @@ class PriorityHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertNull(output.getProperty<Priority>(Property.PRIORITY).getOrNull())
+        output.getProperty<Priority>(Property.PRIORITY).getOrNull().shouldBeNull()
     }
 
     @Test
@@ -64,7 +61,7 @@ class PriorityHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertNull(output.getProperty<Priority>(Property.PRIORITY).getOrNull())
+        output.getProperty<Priority>(Property.PRIORITY).getOrNull().shouldBeNull()
     }
 
     @Test
@@ -74,6 +71,6 @@ class PriorityHandlerTest {
 
         handler.process(from = input, main = input, to = output)
 
-        assertNull(output.getProperty<Priority>(Property.PRIORITY).getOrNull())
+        output.getProperty<Priority>(Property.PRIORITY).getOrNull().shouldBeNull()
     }
 }

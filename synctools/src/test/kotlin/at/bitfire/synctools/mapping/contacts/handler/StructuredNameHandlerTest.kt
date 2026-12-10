@@ -7,8 +7,9 @@ package at.bitfire.synctools.mapping.contacts.handler
 import android.content.ContentValues
 import android.provider.ContactsContract.CommonDataKinds.StructuredName
 import at.bitfire.synctools.mapping.contacts.Contact
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -17,23 +18,25 @@ import org.robolectric.RobolectricTestRunner
 class StructuredNameHandlerTest {
 
     @Test
-    fun testEmpty() {
+    fun `handle() with empty values sets no name parts`() {
         val contact = Contact()
         StructuredNameHandler.handle(ContentValues().apply {
             putNull(StructuredName.FAMILY_NAME)
         }, contact)
-        assertNull(contact.prefix)
-        assertNull(contact.givenName)
-        assertNull(contact.middleName)
-        assertNull(contact.familyName)
-        assertNull(contact.suffix)
-        assertNull(contact.phoneticGivenName)
-        assertNull(contact.phoneticMiddleName)
-        assertNull(contact.phoneticFamilyName)
+        assertSoftly(contact) {
+            prefix.shouldBeNull()
+            givenName.shouldBeNull()
+            middleName.shouldBeNull()
+            familyName.shouldBeNull()
+            suffix.shouldBeNull()
+            phoneticGivenName.shouldBeNull()
+            phoneticMiddleName.shouldBeNull()
+            phoneticFamilyName.shouldBeNull()
+        }
     }
 
     @Test
-    fun testValues() {
+    fun `handle() with values sets all name parts`() {
         val contact = Contact()
         StructuredNameHandler.handle(ContentValues().apply {
             put(StructuredName.PREFIX, "P.")
@@ -45,14 +48,16 @@ class StructuredNameHandlerTest {
             put(StructuredName.PHONETIC_MIDDLE_NAME, "PhoneticMiddle")
             put(StructuredName.PHONETIC_FAMILY_NAME, "PhoneticFamily")
         }, contact)
-        assertEquals("P.", contact.prefix)
-        assertEquals("Given", contact.givenName)
-        assertEquals("Middle", contact.middleName)
-        assertEquals("Family", contact.familyName)
-        assertEquals("S", contact.suffix)
-        assertEquals("PhoneticGiven", contact.phoneticGivenName)
-        assertEquals("PhoneticMiddle", contact.phoneticMiddleName)
-        assertEquals("PhoneticFamily", contact.phoneticFamilyName)
+        assertSoftly(contact) {
+            prefix shouldBe "P."
+            givenName shouldBe "Given"
+            middleName shouldBe "Middle"
+            familyName shouldBe "Family"
+            suffix shouldBe "S"
+            phoneticGivenName shouldBe "PhoneticGiven"
+            phoneticMiddleName shouldBe "PhoneticMiddle"
+            phoneticFamilyName shouldBe "PhoneticFamily"
+        }
     }
 
 }

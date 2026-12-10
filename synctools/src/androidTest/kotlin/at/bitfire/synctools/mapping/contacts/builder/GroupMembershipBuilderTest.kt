@@ -14,8 +14,11 @@ import at.bitfire.synctools.mapping.contacts.Contact
 import at.bitfire.synctools.storage.LocalStorageClient
 import at.bitfire.synctools.storage.contacts.TestAddressBook
 import at.bitfire.synctools.vcard.GroupMethod
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldBeSingle
+import io.kotest.matchers.shouldBe
 import org.junit.AfterClass
-import org.junit.Assert.assertEquals
 import org.junit.BeforeClass
 import org.junit.ClassRule
 import org.junit.Test
@@ -30,9 +33,10 @@ class GroupMembershipBuilderTest {
                 categories += "TEST GROUP"
             }
             GroupMembershipBuilder(Uri.EMPTY, null, contact, addressBook, GroupMethod.CATEGORIES, false).build().also { result ->
-                assertEquals(1, result.size)
-                assertEquals(GroupMembership.CONTENT_ITEM_TYPE, result[0].values[GroupMembership.MIMETYPE])
-                assertEquals(addressBook.findOrCreateGroup("TEST GROUP"), result[0].values[GroupMembership.GROUP_ROW_ID])
+                assertSoftly(result.shouldBeSingle()) {
+                    values[GroupMembership.MIMETYPE] shouldBe GroupMembership.CONTENT_ITEM_TYPE
+                    values[GroupMembership.GROUP_ROW_ID] shouldBe addressBook.findOrCreateGroup("TEST GROUP")
+                }
             }
         } finally {
             TestAddressBook.remove(addressBook)
@@ -48,7 +52,7 @@ class GroupMembershipBuilderTest {
             }
             GroupMembershipBuilder(Uri.EMPTY, null, contact, addressBook, GroupMethod.GROUP_VCARDS, false).build().also { result ->
                 // group membership is constructed during post-processing
-                assertEquals(0, result.size)
+                result.shouldBeEmpty()
             }
         } finally {
             TestAddressBook.remove(addressBook)
