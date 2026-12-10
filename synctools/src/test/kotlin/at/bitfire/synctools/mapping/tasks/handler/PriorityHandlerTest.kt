@@ -33,12 +33,13 @@ class PriorityHandlerTest {
     }
 
     @Test
-    fun `PRIORITY is 0 (undefined)`() {
+    fun `PRIORITY is 0 (undefined) doesn't add PRIORITY property`() {
         val input = Entity(contentValuesOf(Tasks.PRIORITY to 0))
         val task = VToDo()
 
         handler.process(from = input, main = input, to = task)
 
+        task.priority.shouldBeNull()
     }
 
     @Test
