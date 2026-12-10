@@ -10,10 +10,10 @@ import at.bitfire.synctools.mapping.contacts.Contact
 import at.bitfire.synctools.mapping.contacts.LabeledProperty
 import at.bitfire.synctools.vcard.property.CustomType
 import ezvcard.property.Nickname
-import io.kotest.assertions.assertSoftly
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldBeSingle
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.maps.shouldContainAll
 import io.kotest.matchers.shouldBe
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -24,9 +24,9 @@ class NicknameBuilderTest {
 
     @Test
     fun `build() without nickname returns no rows`() {
-        NicknameBuilder(Uri.EMPTY, null, Contact(), false).build().also { result ->
-            result.shouldBeEmpty()
-        }
+        val result = NicknameBuilder(Uri.EMPTY, null, Contact(), false).build()
+
+        result.shouldBeEmpty()
     }
 
 
@@ -38,13 +38,14 @@ class NicknameBuilderTest {
                 type = CustomType.Nickname.SHORT_NAME       // will be ignored because there's a label
             }, "Label 1")
         }
-        NicknameBuilder(Uri.EMPTY, null, c, false).build().also { result ->
-            assertSoftly(result.shouldBeSingle().values) {
-                get(CommonDataKinds.Nickname.NAME) shouldBe "Nick 1"
-                get(CommonDataKinds.Nickname.TYPE) shouldBe CommonDataKinds.Nickname.TYPE_CUSTOM
-                get(CommonDataKinds.Nickname.LABEL) shouldBe "Label 1"
-            }
-        }
+
+        val result = NicknameBuilder(Uri.EMPTY, null, c, false).build()
+
+        result.shouldBeSingle().values shouldContainAll mapOf(
+            CommonDataKinds.Nickname.NAME to "Nick 1",
+            CommonDataKinds.Nickname.TYPE to CommonDataKinds.Nickname.TYPE_CUSTOM,
+            CommonDataKinds.Nickname.LABEL to "Label 1"
+        )
     }
 
 
@@ -55,9 +56,10 @@ class NicknameBuilderTest {
                 values.add("Name 1")
             })
         }
-        NicknameBuilder(Uri.EMPTY, null, c, false).build().also { result ->
-            result[0].values[CommonDataKinds.Nickname.MIMETYPE] shouldBe CommonDataKinds.Nickname.CONTENT_ITEM_TYPE
-        }
+
+        val result = NicknameBuilder(Uri.EMPTY, null, c, false).build()
+
+        result[0].values[CommonDataKinds.Nickname.MIMETYPE] shouldBe CommonDataKinds.Nickname.CONTENT_ITEM_TYPE
     }
 
 
@@ -69,12 +71,13 @@ class NicknameBuilderTest {
                 type = CustomType.Nickname.INITIALS
             })
         }
-        NicknameBuilder(Uri.EMPTY, null, c, false).build().also { result ->
-            assertSoftly(result.shouldBeSingle().values) {
-                get(CommonDataKinds.Nickname.NAME) shouldBe "N1"
-                get(CommonDataKinds.Nickname.TYPE) shouldBe CommonDataKinds.Nickname.TYPE_INITIALS
-            }
-        }
+
+        val result = NicknameBuilder(Uri.EMPTY, null, c, false).build()
+
+        result.shouldBeSingle().values shouldContainAll mapOf(
+            CommonDataKinds.Nickname.NAME to "N1",
+            CommonDataKinds.Nickname.TYPE to CommonDataKinds.Nickname.TYPE_INITIALS
+        )
     }
 
     @Test
@@ -85,12 +88,13 @@ class NicknameBuilderTest {
                 type = CustomType.Nickname.MAIDEN_NAME
             })
         }
-        NicknameBuilder(Uri.EMPTY, null, c, false).build().also { result ->
-            assertSoftly(result.shouldBeSingle().values) {
-                get(CommonDataKinds.Nickname.NAME) shouldBe "Mai Den"
-                get(CommonDataKinds.Nickname.TYPE) shouldBe CommonDataKinds.Nickname.TYPE_MAIDEN_NAME
-            }
-        }
+
+        val result = NicknameBuilder(Uri.EMPTY, null, c, false).build()
+
+        result.shouldBeSingle().values shouldContainAll mapOf(
+            CommonDataKinds.Nickname.NAME to "Mai Den",
+            CommonDataKinds.Nickname.TYPE to CommonDataKinds.Nickname.TYPE_MAIDEN_NAME
+        )
     }
 
     @Test
@@ -101,12 +105,13 @@ class NicknameBuilderTest {
                 type = CustomType.Nickname.SHORT_NAME
             })
         }
-        NicknameBuilder(Uri.EMPTY, null, c, false).build().also { result ->
-            assertSoftly(result.shouldBeSingle().values) {
-                get(CommonDataKinds.Nickname.NAME) shouldBe "Short Name"
-                get(CommonDataKinds.Nickname.TYPE) shouldBe CommonDataKinds.Nickname.TYPE_SHORT_NAME
-            }
-        }
+
+        val result = NicknameBuilder(Uri.EMPTY, null, c, false).build()
+
+        result.shouldBeSingle().values shouldContainAll mapOf(
+            CommonDataKinds.Nickname.NAME to "Short Name",
+            CommonDataKinds.Nickname.TYPE to CommonDataKinds.Nickname.TYPE_SHORT_NAME
+        )
     }
 
 
@@ -118,11 +123,12 @@ class NicknameBuilderTest {
                 values.add("Nick 2")
             })
         }
-        NicknameBuilder(Uri.EMPTY, null, c, false).build().also { result ->
-            result shouldHaveSize 2
-            result[0].values[CommonDataKinds.Nickname.NAME] shouldBe "Nick 1"
-            result[1].values[CommonDataKinds.Nickname.NAME] shouldBe "Nick 2"
-        }
+
+        val result = NicknameBuilder(Uri.EMPTY, null, c, false).build()
+
+        result shouldHaveSize 2
+        result[0].values[CommonDataKinds.Nickname.NAME] shouldBe "Nick 1"
+        result[1].values[CommonDataKinds.Nickname.NAME] shouldBe "Nick 2"
     }
 
 }

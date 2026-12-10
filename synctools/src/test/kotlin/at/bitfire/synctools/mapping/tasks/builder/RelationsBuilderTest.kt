@@ -11,10 +11,10 @@ import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.mapping.tasks.VToDoUtil
 import at.bitfire.synctools.storage.tasks.DmfsTaskList
 import at.bitfire.synctools.test.shouldMatch
+import at.bitfire.synctools.test.shouldMatchIgnoringExtraFields
 import io.kotest.assertions.assertSoftly
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldBeSingle
-import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
@@ -38,24 +38,27 @@ class RelationsBuilderTest {
     @Test
     fun `No relations - PARENT_ID reset to null`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VToDoUtil.build(),
             to = result
         )
-        assertSoftly(result.entityValues) {
-            containsKey(Tasks.PARENT_ID) shouldBe true
-            get(Tasks.PARENT_ID).shouldBeNull()
+
+        assertSoftly(result) {
+            entityValues shouldMatchIgnoringExtraFields contentValuesOf(Tasks.PARENT_ID to null)
+            subValues.shouldBeEmpty()
         }
-        result.subValues.shouldBeEmpty()
     }
 
     @Test
     fun `RELATED-TO with PARENT type`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VToDoUtil.build(RelatedTo("parent-uid")),
             to = result
         )
+
         assertSoftly(result.subValues.shouldBeSingle()) {
             values shouldMatch contentValuesOf(
                 Relation.MIMETYPE to Relation.CONTENT_ITEM_TYPE,
@@ -70,10 +73,12 @@ class RelationsBuilderTest {
     fun `RELATED-TO with CHILD type`() {
         val result = Entity(ContentValues())
         val related = RelatedTo("child-uid").add<RelatedTo>(RelType.CHILD)
+
         builder.build(
             from = VToDoUtil.build(related),
             to = result
         )
+
         result.subValues.shouldBeSingle().values shouldMatch contentValuesOf(
             Relation.MIMETYPE to Relation.CONTENT_ITEM_TYPE,
             Relation.RELATED_UID to "child-uid",
@@ -85,10 +90,12 @@ class RelationsBuilderTest {
     fun `RELATED-TO with SIBLING type`() {
         val result = Entity(ContentValues())
         val related = RelatedTo("sibling-uid").add<RelatedTo>(RelType.SIBLING)
+
         builder.build(
             from = VToDoUtil.build(related),
             to = result
         )
+
         result.subValues.shouldBeSingle().values shouldMatch contentValuesOf(
             Relation.MIMETYPE to Relation.CONTENT_ITEM_TYPE,
             Relation.RELATED_UID to "sibling-uid",

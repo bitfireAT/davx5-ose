@@ -105,7 +105,9 @@ class DmfsRecurringTaskListTest(providerName: TaskProvider.ProviderName) :
     @Test
     fun testFindTaskAndExceptions() = runTest {
         val task = insertRecurring(syncId = "testFindTaskAndExceptions")
+
         val result = recurringTaskList.findTaskAndExceptions("${Tasks._SYNC_ID}=?", arrayOf("testFindTaskAndExceptions"))
+
         result!! shouldMatchIgnoringExtraFields task
     }
 
@@ -148,10 +150,12 @@ class DmfsRecurringTaskListTest(providerName: TaskProvider.ProviderName) :
     fun testIterateTaskAndExceptions() = runTest {
         val task1 = insertRecurring(syncId = "testIterateTaskAndExceptions1")
         val task2 = insertRecurring(syncId = "testIterateTaskAndExceptions2")
+
         val result = recurringTaskList.queryTasksAndExceptions(
             "${Tasks._SYNC_ID} IN (?, ?)",
             arrayOf("testIterateTaskAndExceptions1", "testIterateTaskAndExceptions2")
         ).toList()
+
         val orderedResult = result.sortedBy { it.main.entityValues.getAsInteger(Tasks._ID) }
         orderedResult shouldHaveSize 2
         orderedResult[0] shouldMatchIgnoringExtraFields task1
@@ -163,12 +167,14 @@ class DmfsRecurringTaskListTest(providerName: TaskProvider.ProviderName) :
         insertRecurring()
 
         val result = recurringTaskList.queryTasksAndExceptions("${Tasks.TITLE}=?", arrayOf("Exception")).toList()
+
         result.shouldBeEmpty()
     }
 
     @Test
     fun testIterateTaskAndExceptions_NotFound() = runTest {
         val result = recurringTaskList.queryTasksAndExceptions("${Tasks._SYNC_ID}=?", arrayOf("not-existent")).toList()
+
         result.shouldBeEmpty()
     }
 
@@ -202,10 +208,8 @@ class DmfsRecurringTaskListTest(providerName: TaskProvider.ProviderName) :
             )
         )
         val initialTaskAndExceptions = TaskAndExceptions(main = initialTask, exceptions = initialExceptions)
-
         // Add initial task
         val addedTaskId = recurringTaskList.addTaskAndExceptions(initialTaskAndExceptions)
-
         // Update task
         val updatedTask = Entity(
             contentValuesOf(
@@ -233,6 +237,7 @@ class DmfsRecurringTaskListTest(providerName: TaskProvider.ProviderName) :
             )
         )
         val updatedTaskAndExceptions = TaskAndExceptions(main = updatedTask, exceptions = updatedExceptions)
+
         recurringTaskList.updateTaskAndExceptions(addedTaskId, updatedTaskAndExceptions)
 
         // Verify update
@@ -301,6 +306,7 @@ class DmfsRecurringTaskListTest(providerName: TaskProvider.ProviderName) :
             main = mainTask,
             exceptions = listOf(exception)
         )
+
         val cleaned = recurringTaskList.cleanUp(original, mainId = 123L)
 
         // verify cleanup methods were called
@@ -308,7 +314,6 @@ class DmfsRecurringTaskListTest(providerName: TaskProvider.ProviderName) :
             recurringTaskList.cleanMainTask(any())
             recurringTaskList.cleanException(any(), 123L)
         }
-
         // verify result is not the same as original
         cleaned shouldNotBeSameInstanceAs original
     }
@@ -350,6 +355,7 @@ class DmfsRecurringTaskListTest(providerName: TaskProvider.ProviderName) :
                 )
             )
         )
+
         // all these fields should have been removed (they're for exceptions, not for a main task)
         result.entityValues.size() shouldBe 0
     }
@@ -373,13 +379,11 @@ class DmfsRecurringTaskListTest(providerName: TaskProvider.ProviderName) :
 
         // ORIGINAL_INSTANCE_ID should be reset to actual ID
         result.entityValues.getAsLong(Tasks.ORIGINAL_INSTANCE_ID) shouldBe 123L
-
         // references to original task should have been kept
-        assertSoftly(result.entityValues) {
-            getAsLong(Tasks.ORIGINAL_INSTANCE_TIME).toLong() shouldBe 456L
-            getAsInteger(Tasks.ORIGINAL_INSTANCE_ALLDAY).toInt() shouldBe 0
-        }
-
+        result.entityValues shouldMatchIgnoringExtraFields contentValuesOf(
+            Tasks.ORIGINAL_INSTANCE_TIME to 456L,
+            Tasks.ORIGINAL_INSTANCE_ALLDAY to 0
+        )
         // recurrence fields and ORIGINAL_INSTANCE_SYNC_ID should have been dropped
         assertSoftly(result.entityValues) {
             getAsString(Tasks.ORIGINAL_INSTANCE_SYNC_ID).shouldBeNull()
@@ -403,14 +407,11 @@ class DmfsRecurringTaskListTest(providerName: TaskProvider.ProviderName) :
         // Insert a recurring task with an exception
         val taskAndExceptions = insertRecurring()
         val mainTaskId = taskAndExceptions.main.entityValues.getAsLong(Tasks._ID)!!
-
         // Get the actual exception ID from the database
         val exceptionId = taskList.findTask("${Tasks.ORIGINAL_INSTANCE_ID}=?", arrayOf(mainTaskId.toString()))!!.entityValues.getAsLong(Tasks._ID)!!
-
         // Mark the exception as deleted (delete, but not "as sync adapter"!)
         val exceptionUri = ContentUris.withAppendedId(Tasks.getContentUri(providerName.authority), exceptionId)
         taskList.client.delete(exceptionUri, null, null)
-
         // Verify: exception should still be here, but with _DELETED flag
         val exception = taskList.getTaskRow(exceptionId)
         exception.shouldNotBeNull()
@@ -421,13 +422,12 @@ class DmfsRecurringTaskListTest(providerName: TaskProvider.ProviderName) :
         // Verify: exception should be deleted
         val deletedException = taskList.getTaskRow(exceptionId)
         withClue("Exception should be deleted") { deletedException.shouldBeNull() }
-
         // Verify: main task SYNC_VERSION should be increased by 1 (from 0 to 1)
         val mainTaskRow = taskList.getTaskRow(mainTaskId, arrayOf(Tasks.SYNC_VERSION, Tasks._DIRTY))
-        assertSoftly(mainTaskRow.shouldNotBeNull()) {
-            getAsString(Tasks.SYNC_VERSION) shouldBe "1"
-            getAsLong(Tasks._DIRTY) shouldBe 1L
-        }
+        mainTaskRow.shouldNotBeNull() shouldMatchIgnoringExtraFields contentValuesOf(
+            Tasks.SYNC_VERSION to "1",
+            Tasks._DIRTY to 1L
+        )
     }
 
     @Test
@@ -435,10 +435,8 @@ class DmfsRecurringTaskListTest(providerName: TaskProvider.ProviderName) :
         // Insert a recurring task with an exception
         val taskAndExceptions = insertRecurring()
         val mainTaskId = taskAndExceptions.main.entityValues.getAsLong(Tasks._ID)!!
-
         // Get the actual exception ID from the database
         val exceptionId = taskList.findTask("${Tasks.ORIGINAL_INSTANCE_ID}=?", arrayOf(mainTaskId.toString()))!!.entityValues.getAsLong(Tasks._ID)!!
-
         // Mark the exception as dirty (but not deleted)
         taskList.updateTaskRow(exceptionId, contentValuesOf(Tasks._DIRTY to 1, Tasks.SYNC_VERSION to 5))
 
@@ -447,11 +445,10 @@ class DmfsRecurringTaskListTest(providerName: TaskProvider.ProviderName) :
 
         // Verify: exception SYNC_VERSION should be increased by 1 (from 5 to 6)
         val exceptionRow = taskList.getTaskRow(exceptionId, arrayOf(Tasks.SYNC_VERSION, Tasks._DIRTY))
-        assertSoftly(exceptionRow.shouldNotBeNull()) {
-            getAsLong(Tasks.SYNC_VERSION) shouldBe 6L
-            getAsLong(Tasks._DIRTY) shouldBe 0L
-        }
-
+        exceptionRow.shouldNotBeNull() shouldMatchIgnoringExtraFields contentValuesOf(
+            Tasks.SYNC_VERSION to 6L,
+            Tasks._DIRTY to 0L
+        )
         // Verify: main task should be marked as dirty
         val mainTaskRow = taskList.getTaskRow(mainTaskId, arrayOf(Tasks._DIRTY))
         mainTaskRow?.getAsLong(Tasks._DIRTY) shouldBe 1L

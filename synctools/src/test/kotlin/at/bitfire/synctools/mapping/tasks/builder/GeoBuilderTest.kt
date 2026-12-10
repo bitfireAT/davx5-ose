@@ -6,9 +6,9 @@ package at.bitfire.synctools.mapping.tasks.builder
 
 import android.content.ContentValues
 import android.content.Entity
+import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.mapping.tasks.VToDoUtil
-import io.kotest.assertions.assertSoftly
-import io.kotest.matchers.nulls.shouldBeNull
+import at.bitfire.synctools.test.shouldMatchIgnoringExtraFields
 import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VToDo
 import net.fortuna.ical4j.model.property.Geo
@@ -27,23 +27,24 @@ class GeoBuilderTest {
     @Test
     fun `No GEO`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VToDo(),
             to = result
         )
-        assertSoftly(result.entityValues) {
-            containsKey(Tasks.GEO) shouldBe true
-            get(Tasks.GEO).shouldBeNull()
-        }
+
+        result.entityValues shouldMatchIgnoringExtraFields contentValuesOf(Tasks.GEO to null)
     }
 
     @Test
     fun `GEO is set`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VToDoUtil.build(Geo(48.2.toBigDecimal(), 16.3.toBigDecimal())),
             to = result
         )
+
         result.entityValues.getAsString(Tasks.GEO) shouldBe "16.3,48.2"
     }
 

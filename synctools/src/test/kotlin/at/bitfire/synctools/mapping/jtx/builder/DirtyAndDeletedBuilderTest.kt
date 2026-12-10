@@ -6,9 +6,9 @@ package at.bitfire.synctools.mapping.jtx.builder
 
 import android.content.ContentValues
 import android.content.Entity
+import androidx.core.content.contentValuesOf
+import at.bitfire.synctools.test.shouldMatchIgnoringExtraFields
 import at.techbee.jtx.JtxContract
-import io.kotest.assertions.assertSoftly
-import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VJournal
 import net.fortuna.ical4j.model.component.VToDo
 import org.junit.Test
@@ -27,10 +27,10 @@ class DirtyAndDeletedBuilderTest {
 
         builder.build(from = journal, main = journal, output)
 
-        assertSoftly(output.entityValues) {
-            get(JtxContract.JtxICalObject.DIRTY) shouldBe false
-            get(JtxContract.JtxICalObject.DELETED) shouldBe false
-        }
+        output.entityValues shouldMatchIgnoringExtraFields contentValuesOf(
+            JtxContract.JtxICalObject.DIRTY to false,
+            JtxContract.JtxICalObject.DELETED to false
+        )
     }
 
     @Test
@@ -40,9 +40,9 @@ class DirtyAndDeletedBuilderTest {
 
         builder.build(from = task, main = task, output)
 
-        assertSoftly(output.entityValues) {
-            get(JtxContract.JtxICalObject.DIRTY) shouldBe false
-            get(JtxContract.JtxICalObject.DELETED) shouldBe false
-        }
+        output.entityValues shouldMatchIgnoringExtraFields contentValuesOf(
+            JtxContract.JtxICalObject.DIRTY to false,
+            JtxContract.JtxICalObject.DELETED to false
+        )
     }
 }

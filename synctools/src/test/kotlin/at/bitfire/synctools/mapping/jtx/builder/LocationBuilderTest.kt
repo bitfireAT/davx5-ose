@@ -6,11 +6,10 @@ package at.bitfire.synctools.mapping.jtx.builder
 
 import android.content.ContentValues
 import android.content.Entity
+import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.icalendar.propertyListOf
+import at.bitfire.synctools.test.shouldMatchIgnoringExtraFields
 import at.techbee.jtx.JtxContract
-import io.kotest.assertions.assertSoftly
-import io.kotest.matchers.nulls.shouldBeNull
-import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.ParameterList
 import net.fortuna.ical4j.model.component.VToDo
 import net.fortuna.ical4j.model.parameter.AltRep
@@ -32,12 +31,10 @@ class LocationBuilderTest {
 
         builder.build(from = task, main = task, to = output)
 
-        assertSoftly(output.entityValues) {
-            containsKey(JtxContract.JtxICalObject.LOCATION) shouldBe true
-            get(JtxContract.JtxICalObject.LOCATION).shouldBeNull()
-            containsKey(JtxContract.JtxICalObject.LOCATION_ALTREP) shouldBe true
-            get(JtxContract.JtxICalObject.LOCATION_ALTREP).shouldBeNull()
-        }
+        output.entityValues shouldMatchIgnoringExtraFields contentValuesOf(
+            JtxContract.JtxICalObject.LOCATION to null,
+            JtxContract.JtxICalObject.LOCATION_ALTREP to null
+        )
     }
 
     @Test
@@ -48,11 +45,10 @@ class LocationBuilderTest {
 
         builder.build(from = task, main = main, to = output)
 
-        assertSoftly(output.entityValues) {
-            get(JtxContract.JtxICalObject.LOCATION) shouldBe "Office"
-            containsKey(JtxContract.JtxICalObject.LOCATION_ALTREP) shouldBe true
-            get(JtxContract.JtxICalObject.LOCATION_ALTREP).shouldBeNull()
-        }
+        output.entityValues shouldMatchIgnoringExtraFields contentValuesOf(
+            JtxContract.JtxICalObject.LOCATION to "Office",
+            JtxContract.JtxICalObject.LOCATION_ALTREP to null
+        )
     }
 
     @Test
@@ -70,9 +66,9 @@ class LocationBuilderTest {
 
         builder.build(from = task, main = main, to = output)
 
-        assertSoftly(output.entityValues) {
-            get(JtxContract.JtxICalObject.LOCATION) shouldBe "Office"
-            get(JtxContract.JtxICalObject.LOCATION_ALTREP) shouldBe "https://example.com/location"
-        }
+        output.entityValues shouldMatchIgnoringExtraFields contentValuesOf(
+            JtxContract.JtxICalObject.LOCATION to "Office",
+            JtxContract.JtxICalObject.LOCATION_ALTREP to "https://example.com/location"
+        )
     }
 }

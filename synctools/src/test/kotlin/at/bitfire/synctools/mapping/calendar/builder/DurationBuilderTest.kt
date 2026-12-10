@@ -7,11 +7,12 @@ package at.bitfire.synctools.mapping.calendar.builder
 import android.content.ContentValues
 import android.content.Entity
 import android.provider.CalendarContract.Events
+import androidx.core.content.contentValuesOf
 import at.bitfire.dateTimeValue
 import at.bitfire.dateValue
 import at.bitfire.synctools.icalendar.propertyListOf
+import at.bitfire.synctools.test.shouldMatchIgnoringExtraFields
 import at.bitfire.synctools.util.getTimeZoneOrThrow
-import io.kotest.assertions.assertSoftly
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.TimeZone
@@ -40,15 +41,14 @@ class DurationBuilderTest {
     @Test
     fun `Not a main event`() {
         val result = Entity(ContentValues())
+
         builder.build(VEvent(propertyListOf(
             DtStart(dateValue("20251010")),
             DtEnd(dateValue("20251011")),
             RRule<Temporal>("FREQ=DAILY;COUNT=5")
         )), VEvent(), result)
-        assertSoftly(result.entityValues) {
-            containsKey(Events.DURATION) shouldBe true
-            get(Events.DURATION).shouldBeNull()
-        }
+
+        result.entityValues shouldMatchIgnoringExtraFields contentValuesOf(Events.DURATION to null)
     }
 
     @Test
@@ -58,11 +58,10 @@ class DurationBuilderTest {
             DtStart(dateValue("20251010")),
             Duration(Period.ofDays(2))
         ))
+
         builder.build(event, event, result)
-        assertSoftly(result.entityValues) {
-            containsKey(Events.DURATION) shouldBe true
-            get(Events.DURATION).shouldBeNull()
-        }
+
+        result.entityValues shouldMatchIgnoringExtraFields contentValuesOf(Events.DURATION to null)
     }
 
 
@@ -74,7 +73,9 @@ class DurationBuilderTest {
             Duration(Period.ofDays(3)),
             RRule<Temporal>("FREQ=DAILY;COUNT=5")
         ))
+
         builder.build(event, event, result)
+
         result.entityValues.get(Events.DURATION) shouldBe "P3D"
     }
 
@@ -86,7 +87,9 @@ class DurationBuilderTest {
             Duration(Period.ofDays(-3)),    // invalid negative DURATION will be treated as positive
             RRule<Temporal>("FREQ=DAILY;COUNT=5")
         ))
+
         builder.build(event, event, result)
+
         result.entityValues.get(Events.DURATION) shouldBe "P3D"
     }
 
@@ -98,7 +101,9 @@ class DurationBuilderTest {
             Duration(java.time.Duration.ofSeconds(0)),
             RRule<Temporal>("FREQ=DAILY;COUNT=5")
         ))
+
         builder.build(event, event, result)
+
         result.entityValues.get(Events.DURATION) shouldBe "P0D"
     }
 
@@ -110,7 +115,9 @@ class DurationBuilderTest {
             Duration(java.time.Duration.ofMinutes(90)),
             RRule<Temporal>("FREQ=DAILY;COUNT=5")
         ))
+
         builder.build(event, event, result)
+
         result.entityValues.get(Events.DURATION) shouldBe "PT1H30M"
     }
 
@@ -122,7 +129,9 @@ class DurationBuilderTest {
             Duration(java.time.Duration.ofMinutes(-90)),    // invalid negative DURATION will be treated as positive
             RRule<Temporal>("FREQ=DAILY;COUNT=5")
         ))
+
         builder.build(event, event, result)
+
         result.entityValues.get(Events.DURATION) shouldBe "PT1H30M"
     }
 
@@ -134,7 +143,9 @@ class DurationBuilderTest {
             DtEnd(dateValue("20251017")),
             RRule<Temporal>("FREQ=DAILY;COUNT=5")
         ))
+
         builder.build(event, event, result)
+
         result.entityValues.get(Events.DURATION) shouldBe "P1W"
     }
 
@@ -146,7 +157,9 @@ class DurationBuilderTest {
             DtEnd(dateValue("20251010")),    // DTEND before DTSTART should be ignored
             RRule<Temporal>("FREQ=DAILY;COUNT=5")
         ))
+
         builder.build(event, event, result)
+
         // default duration for all-day events: one day
         result.entityValues.get(Events.DURATION) shouldBe "P1D"
     }
@@ -159,7 +172,9 @@ class DurationBuilderTest {
             DtEnd(dateValue("20251017")),    // DTEND equals DTSTART should be ignored
             RRule<Temporal>("FREQ=DAILY;COUNT=5")
         ))
+
         builder.build(event, event, result)
+
         // default duration for all-day events: one day
         result.entityValues.get(Events.DURATION) shouldBe "P1D"
     }
@@ -172,7 +187,9 @@ class DurationBuilderTest {
             DtEnd(dateTimeValue("20251011T020304", tzVienna)),
             RRule<Temporal>("FREQ=DAILY;COUNT=5")
         ))
+
         builder.build(event, event, result)
+
         result.entityValues.get(Events.DURATION) shouldBe "P1DT1H1M1S"
     }
 
@@ -184,7 +201,9 @@ class DurationBuilderTest {
             DtEnd(dateTimeValue("20251010T000203", tzVienna)),   // DTEND before DTSTART should be ignored
             RRule<Temporal>("FREQ=DAILY;COUNT=5")
         ))
+
         builder.build(event, event, result)
+
         // default duration for non-all-day events: zero seconds
         result.entityValues.get(Events.DURATION) shouldBe "PT0S"
     }
@@ -197,7 +216,9 @@ class DurationBuilderTest {
             DtEnd(dateTimeValue("20251010T010203", tzVienna)),   // DTEND equals DTSTART should be ignored
             RRule<Temporal>("FREQ=DAILY;COUNT=5")
         ))
+
         builder.build(event, event, result)
+
         // default duration for non-all-day events: zero seconds
         result.entityValues.get(Events.DURATION) shouldBe "PT0S"
     }
@@ -209,7 +230,9 @@ class DurationBuilderTest {
             DtStart(dateValue("20251010")),
             RRule<Temporal>("FREQ=DAILY;COUNT=5"))
         )
+
         builder.build(event, event, result)
+
         result.entityValues.get(Events.DURATION) shouldBe "P1D"
     }
 
@@ -220,7 +243,9 @@ class DurationBuilderTest {
             DtStart(dateTimeValue("20251010T010203", tzVienna)),
             RRule<Temporal>("FREQ=DAILY;COUNT=5")
         ))
+
         builder.build(event, event, result)
+
         result.entityValues.get(Events.DURATION) shouldBe "PT0S"
     }
 
@@ -260,6 +285,7 @@ class DurationBuilderTest {
             dateValue("20240328"),
             dateValue("20240330")
         )
+
         result shouldBe Period.ofDays(2)
     }
 
@@ -269,6 +295,7 @@ class DurationBuilderTest {
             dateValue("20240328"),
             dateValue("20240327")
         )
+
         result.shouldBeNull()
     }
 
@@ -278,6 +305,7 @@ class DurationBuilderTest {
             dateValue("20240328"),
             dateTimeValue("20240330T123412", tzVienna)
         )
+
         result shouldBe Period.ofDays(2)
     }
 
@@ -287,6 +315,7 @@ class DurationBuilderTest {
             dateTimeValue("20240328T010203", tzVienna),
             dateTimeValue("20240328T000000", tzVienna)
         )
+
         result.shouldBeNull()
     }
 
@@ -296,6 +325,7 @@ class DurationBuilderTest {
             dateTimeValue("20240328T010203", tzVienna),
             dateValue("20240330")
         )
+
         result shouldBe Period.ofDays(2)
     }
 
@@ -305,6 +335,7 @@ class DurationBuilderTest {
             dateTimeValue("20240728T010203", tzVienna),
             dateTimeValue("20240728T010203Z")     // GMT+1 with DST → 2 hours difference
         )
+
         result shouldBe java.time.Duration.ofHours(2)
     }
 

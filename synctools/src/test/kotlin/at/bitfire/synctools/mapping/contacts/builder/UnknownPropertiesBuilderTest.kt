@@ -7,10 +7,9 @@ package at.bitfire.synctools.mapping.contacts.builder
 import android.net.Uri
 import at.bitfire.synctools.mapping.contacts.Contact
 import at.bitfire.synctools.storage.contacts.AddressContract
-import io.kotest.assertions.assertSoftly
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldBeSingle
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.maps.shouldContainAll
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -20,21 +19,21 @@ class UnknownPropertiesBuilderTest {
 
     @Test
     fun `build() without unknown properties returns no rows`() {
-        UnknownPropertiesBuilder(Uri.EMPTY, null, Contact(), false).build().also { result ->
-            result.shouldBeEmpty()
-        }
+        val result = UnknownPropertiesBuilder(Uri.EMPTY, null, Contact(), false).build()
+
+        result.shouldBeEmpty()
     }
 
     @Test
     fun `build() with unknown properties sets UNKNOWN_PROPERTIES`() {
-        UnknownPropertiesBuilder(Uri.EMPTY, null, Contact().apply {
+        val result = UnknownPropertiesBuilder(Uri.EMPTY, null, Contact().apply {
             unknownProperties = "X-TEST:12345"
-        }, false).build().also { result ->
-            assertSoftly(result.shouldBeSingle().values) {
-                get(AddressContract.UnknownProperty.MIMETYPE) shouldBe AddressContract.UnknownProperty.CONTENT_ITEM_TYPE
-                get(AddressContract.UnknownProperty.UNKNOWN_PROPERTIES) shouldBe "X-TEST:12345"
-            }
-        }
+        }, false).build()
+
+        result.shouldBeSingle().values shouldContainAll mapOf(
+            AddressContract.UnknownProperty.MIMETYPE to AddressContract.UnknownProperty.CONTENT_ITEM_TYPE,
+            AddressContract.UnknownProperty.UNKNOWN_PROPERTIES to "X-TEST:12345"
+        )
     }
 
 }

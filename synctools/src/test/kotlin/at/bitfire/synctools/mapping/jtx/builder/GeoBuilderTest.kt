@@ -6,11 +6,11 @@ package at.bitfire.synctools.mapping.jtx.builder
 
 import android.content.ContentValues
 import android.content.Entity
+import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.icalendar.propertyListOf
 import at.bitfire.synctools.mapping.jtx.JtxProperty
+import at.bitfire.synctools.test.shouldMatchIgnoringExtraFields
 import at.techbee.jtx.JtxContract
-import io.kotest.assertions.assertSoftly
-import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VToDo
 import net.fortuna.ical4j.model.property.Geo
@@ -31,12 +31,10 @@ class GeoBuilderTest {
 
         builder.build(from = task, main = task, to = output)
 
-        assertSoftly(output.entityValues) {
-            containsKey(JtxContract.JtxICalObject.GEO_LAT) shouldBe true
-            get(JtxContract.JtxICalObject.GEO_LAT).shouldBeNull()
-            containsKey(JtxContract.JtxICalObject.GEO_LONG) shouldBe true
-            get(JtxContract.JtxICalObject.GEO_LONG).shouldBeNull()
-        }
+        output.entityValues shouldMatchIgnoringExtraFields contentValuesOf(
+            JtxContract.JtxICalObject.GEO_LAT to null,
+            JtxContract.JtxICalObject.GEO_LONG to null
+        )
     }
 
     @Test
@@ -47,10 +45,10 @@ class GeoBuilderTest {
 
         builder.build(from = task, main = main, to = output)
 
-        assertSoftly(output.entityValues) {
-            getAsDouble(JtxContract.JtxICalObject.GEO_LAT) shouldBe 48.2
-            getAsDouble(JtxContract.JtxICalObject.GEO_LONG) shouldBe 16.3
-        }
+        output.entityValues shouldMatchIgnoringExtraFields contentValuesOf(
+            JtxContract.JtxICalObject.GEO_LAT to 48.2,
+            JtxContract.JtxICalObject.GEO_LONG to 16.3
+        )
     }
 
     @Test
@@ -60,10 +58,9 @@ class GeoBuilderTest {
 
         builder.build(from = task, main = task, to = output)
 
-        assertSoftly(output.entityValues) {
-            containsKey(JtxContract.JtxICalObject.GEOFENCE_RADIUS) shouldBe true
-            get(JtxContract.JtxICalObject.GEOFENCE_RADIUS).shouldBeNull()
-        }
+        output.entityValues shouldMatchIgnoringExtraFields contentValuesOf(
+            JtxContract.JtxICalObject.GEOFENCE_RADIUS to null
+        )
     }
 
     @Test
@@ -85,9 +82,8 @@ class GeoBuilderTest {
 
         builder.build(from = task, main = main, to = output)
 
-        assertSoftly(output.entityValues) {
-            containsKey(JtxContract.JtxICalObject.GEOFENCE_RADIUS) shouldBe true
-            get(JtxContract.JtxICalObject.GEOFENCE_RADIUS).shouldBeNull()
-        }
+        output.entityValues shouldMatchIgnoringExtraFields contentValuesOf(
+            JtxContract.JtxICalObject.GEOFENCE_RADIUS to null
+        )
     }
 }

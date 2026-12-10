@@ -6,6 +6,8 @@ package at.bitfire.synctools.storage
 
 import android.content.ContentValues
 import android.database.MatrixCursor
+import androidx.core.content.contentValuesOf
+import at.bitfire.synctools.test.shouldMatchIgnoringExtraFields
 import io.kotest.assertions.assertSoftly
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
@@ -22,11 +24,13 @@ class ContentValuesHelpersTest {
         val c = MatrixCursor(columns)
         c.addRow(arrayOf("row1_val1", "row1_val2"))
         c.moveToFirst()
+
         val values = c.toContentValues()
-        assertSoftly(values) {
-            getAsString("col1") shouldBe "row1_val1"
-            getAsString("col2") shouldBe "row1_val2"
-        }
+
+        values shouldMatchIgnoringExtraFields contentValuesOf(
+            "col1" to "row1_val1",
+            "col2" to "row1_val2"
+        )
     }
 
     @Test
@@ -38,7 +42,9 @@ class ContentValuesHelpersTest {
         values.put("key4", "\n")
         values.put("key5", " \n ")
         values.put("key6", " ")
+
         values.removeBlank()
+
         assertSoftly(values) {
             getAsString("key1") shouldBe "value"
             getAsLong("key2") shouldBe 1L

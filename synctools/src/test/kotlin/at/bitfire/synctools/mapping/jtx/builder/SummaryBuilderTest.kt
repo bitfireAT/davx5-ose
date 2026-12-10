@@ -6,10 +6,10 @@ package at.bitfire.synctools.mapping.jtx.builder
 
 import android.content.ContentValues
 import android.content.Entity
+import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.icalendar.propertyListOf
+import at.bitfire.synctools.test.shouldMatchIgnoringExtraFields
 import at.techbee.jtx.JtxContract
-import io.kotest.assertions.assertSoftly
-import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VToDo
 import net.fortuna.ical4j.model.property.Summary
@@ -29,10 +29,7 @@ class SummaryBuilderTest {
 
         builder.build(from = task, main = task, to = output)
 
-        assertSoftly(output.entityValues) {
-            containsKey(JtxContract.JtxICalObject.SUMMARY) shouldBe true
-            get(JtxContract.JtxICalObject.SUMMARY).shouldBeNull()
-        }
+        output.entityValues shouldMatchIgnoringExtraFields contentValuesOf(JtxContract.JtxICalObject.SUMMARY to null)
     }
 
     @Test

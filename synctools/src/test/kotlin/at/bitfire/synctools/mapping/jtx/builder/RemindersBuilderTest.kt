@@ -9,6 +9,7 @@ import android.content.Entity
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.icalendar.plusAssign
 import at.bitfire.synctools.test.shouldMatch
+import at.bitfire.synctools.test.shouldMatchIgnoringExtraFields
 import at.techbee.jtx.JtxContract
 import io.kotest.assertions.assertSoftly
 import io.kotest.matchers.collections.shouldBeSingle
@@ -87,12 +88,14 @@ class RemindersBuilderTest {
         builder.build(from = task, main = task, to = output)
 
         val alarmSubValue = output.subValues.first()
-        alarmSubValue.uri shouldBe JtxContract.JtxAlarm.CONTENT_URI
-        assertSoftly(alarmSubValue.values) {
-            getAsString(JtxContract.JtxAlarm.ACTION) shouldBe "DISPLAY"
-            getAsString(JtxContract.JtxAlarm.DESCRIPTION) shouldBe "description"
-            getAsLong(JtxContract.JtxAlarm.TRIGGER_TIME) shouldBe 1779192000000L
-            getAsString(JtxContract.JtxAlarm.TRIGGER_TIMEZONE) shouldBe "Z"
+        assertSoftly(alarmSubValue) {
+            uri shouldBe JtxContract.JtxAlarm.CONTENT_URI
+            values shouldMatchIgnoringExtraFields contentValuesOf(
+                JtxContract.JtxAlarm.ACTION to "DISPLAY",
+                JtxContract.JtxAlarm.DESCRIPTION to "description",
+                JtxContract.JtxAlarm.TRIGGER_TIME to 1779192000000L,
+                JtxContract.JtxAlarm.TRIGGER_TIMEZONE to "Z"
+            )
         }
     }
 
@@ -116,20 +119,24 @@ class RemindersBuilderTest {
 
         output.subValues shouldHaveSize 2
         val first = output.subValues[0]
-        first.uri shouldBe JtxContract.JtxAlarm.CONTENT_URI
-        assertSoftly(first.values) {
-            getAsString(JtxContract.JtxAlarm.ACTION) shouldBe "DISPLAY"
-            getAsString(JtxContract.JtxAlarm.DESCRIPTION) shouldBe "description 1"
-            getAsLong(JtxContract.JtxAlarm.TRIGGER_TIME) shouldBe 1779192000000L
-            getAsString(JtxContract.JtxAlarm.TRIGGER_TIMEZONE) shouldBe "Z"
+        assertSoftly(first) {
+            uri shouldBe JtxContract.JtxAlarm.CONTENT_URI
+            values shouldMatchIgnoringExtraFields contentValuesOf(
+                JtxContract.JtxAlarm.ACTION to "DISPLAY",
+                JtxContract.JtxAlarm.DESCRIPTION to "description 1",
+                JtxContract.JtxAlarm.TRIGGER_TIME to 1779192000000L,
+                JtxContract.JtxAlarm.TRIGGER_TIMEZONE to "Z"
+            )
         }
         val second = output.subValues[1]
-        second.uri shouldBe JtxContract.JtxAlarm.CONTENT_URI
-        assertSoftly(second.values) {
-            getAsString(JtxContract.JtxAlarm.ACTION) shouldBe "DISPLAY"
-            getAsString(JtxContract.JtxAlarm.DESCRIPTION) shouldBe "description 2"
-            getAsString(JtxContract.JtxAlarm.TRIGGER_RELATIVE_DURATION) shouldBe "PT-1H"
-            getAsString(JtxContract.JtxAlarm.TRIGGER_RELATIVE_TO) shouldBe "START"
+        assertSoftly(second) {
+            uri shouldBe JtxContract.JtxAlarm.CONTENT_URI
+            values shouldMatchIgnoringExtraFields contentValuesOf(
+                JtxContract.JtxAlarm.ACTION to "DISPLAY",
+                JtxContract.JtxAlarm.DESCRIPTION to "description 2",
+                JtxContract.JtxAlarm.TRIGGER_RELATIVE_DURATION to "PT-1H",
+                JtxContract.JtxAlarm.TRIGGER_RELATIVE_TO to "START"
+            )
         }
     }
 

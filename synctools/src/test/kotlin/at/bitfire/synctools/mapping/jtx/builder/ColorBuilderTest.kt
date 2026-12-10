@@ -6,11 +6,11 @@ package at.bitfire.synctools.mapping.jtx.builder
 
 import android.content.ContentValues
 import android.content.Entity
+import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.icalendar.Css3Color
 import at.bitfire.synctools.icalendar.propertyListOf
+import at.bitfire.synctools.test.shouldMatchIgnoringExtraFields
 import at.techbee.jtx.JtxContract
-import io.kotest.assertions.assertSoftly
-import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.ParameterList
 import net.fortuna.ical4j.model.component.VToDo
@@ -32,10 +32,7 @@ class ColorBuilderTest {
 
         builder.build(from = task, main = main, to = output)
 
-        assertSoftly(output.entityValues) {
-            containsKey(JtxContract.JtxICalObject.COLOR) shouldBe true
-            get(JtxContract.JtxICalObject.COLOR).shouldBeNull()
-        }
+        output.entityValues shouldMatchIgnoringExtraFields contentValuesOf(JtxContract.JtxICalObject.COLOR to null)
     }
 
     @Test

@@ -19,7 +19,6 @@ import at.bitfire.synctools.test.shouldMatchIgnoringExtraFields
 import at.techbee.jtx.JtxContract
 import at.techbee.jtx.JtxContract.JtxICalObject.Component
 import at.techbee.jtx.JtxContract.asSyncAdapter
-import io.kotest.assertions.assertSoftly
 import io.kotest.assertions.throwables.shouldThrowWithMessage
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldBeNull
@@ -276,10 +275,10 @@ class JtxCollectionTest {
             arrayOf("Row Object")
         )
 
-        assertSoftly(result.shouldNotBeNull()) {
-            getAsLong(JtxContract.JtxICalObject.ID) shouldBe id
-            getAsString(JtxContract.JtxICalObject.SUMMARY) shouldBe "Row Object"
-        }
+        result.shouldNotBeNull() shouldMatchIgnoringExtraFields contentValuesOf(
+            JtxContract.JtxICalObject.ID to id,
+            JtxContract.JtxICalObject.SUMMARY to "Row Object"
+        )
     }
 
     @Test
@@ -297,10 +296,10 @@ class JtxCollectionTest {
 
         val result = collection.getJtxObjectRow(id, arrayOf(JtxContract.JtxICalObject.ID, JtxContract.JtxICalObject.SUMMARY))
 
-        assertSoftly(result.shouldNotBeNull()) {
-            getAsLong(JtxContract.JtxICalObject.ID) shouldBe id
-            getAsString(JtxContract.JtxICalObject.SUMMARY) shouldBe "Row Object by ID"
-        }
+        result.shouldNotBeNull() shouldMatchIgnoringExtraFields contentValuesOf(
+            JtxContract.JtxICalObject.ID to id,
+            JtxContract.JtxICalObject.SUMMARY to "Row Object by ID"
+        )
     }
 
     @Test

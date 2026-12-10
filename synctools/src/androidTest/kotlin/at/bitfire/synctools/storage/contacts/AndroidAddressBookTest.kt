@@ -17,6 +17,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import at.bitfire.synctools.mapping.contacts.TestUtils
 import at.bitfire.synctools.storage.LocalStorageClient
+import at.bitfire.synctools.test.shouldMatchIgnoringExtraFields
 import io.kotest.assertions.assertSoftly
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -62,6 +63,7 @@ class AndroidAddressBookTest {
         val addressBook = TestAddressBook.create(client)
         try {
             val count = addressBook.countRawContacts(null, null)
+
             count shouldBe 0
         } finally {
             TestAddressBook.remove(addressBook)
@@ -74,7 +76,9 @@ class AndroidAddressBookTest {
         try {
             addressBook.addRawContact(Entity(contentValuesOf(RawContacts.DISPLAY_NAME_PRIMARY to "Test Contact 1")))
             addressBook.addRawContact(Entity(contentValuesOf(RawContacts.DISPLAY_NAME_PRIMARY to "Test Contact 2")))
+
             val count = addressBook.countRawContacts(null, null)
+
             count shouldBe 2
         } finally {
             TestAddressBook.remove(addressBook)
@@ -101,6 +105,7 @@ class AndroidAddressBookTest {
                     )
                 )
             )
+
             val filteredCount = addressBook.countRawContacts("${AddressContract.RawContactColumns.UID}=?", arrayOf("test-uid-1"))
             filteredCount shouldBe 1
 
@@ -119,6 +124,7 @@ class AndroidAddressBookTest {
         val addressBook = TestAddressBook.create(client)
         try {
             val rows = addressBook.queryRawContactRows().toList()
+
             rows.shouldBeEmpty()
         } finally {
             TestAddressBook.remove(addressBook)
@@ -131,7 +137,9 @@ class AndroidAddressBookTest {
         try {
             val id1 = addressBook.addRawContact(Entity(contentValuesOf(RawContacts.DISPLAY_NAME_PRIMARY to "Row Contact 1")))
             val id2 = addressBook.addRawContact(Entity(contentValuesOf(RawContacts.DISPLAY_NAME_PRIMARY to "Row Contact 2")))
+
             val ids = addressBook.queryRawContactRows().toList().map { it.getAsLong(RawContacts._ID) }
+
             ids.toSet() shouldBe setOf(id1, id2)
         } finally {
             TestAddressBook.remove(addressBook)
@@ -152,9 +160,11 @@ class AndroidAddressBookTest {
                 RawContacts.DISPLAY_NAME_PRIMARY to "Row Filter 2",
                 AddressContract.RawContactColumns.UID to "row-uid-2"
             )))
+
             val ids =
                 addressBook.queryRawContactRows("${AddressContract.RawContactColumns.UID}=?", arrayOf("row-uid-1"))
                     .toList().map { it.getAsLong(RawContacts._ID) }
+
             ids shouldBe listOf(id1)
         } finally {
             TestAddressBook.remove(addressBook)
@@ -170,6 +180,7 @@ class AndroidAddressBookTest {
         try {
             addressBook.addRawContact(Entity(contentValuesOf(RawContacts.DISPLAY_NAME_PRIMARY to "Update Contact 1")))
             addressBook.addRawContact(Entity(contentValuesOf(RawContacts.DISPLAY_NAME_PRIMARY to "Update Contact 2")))
+
             val batch = ContactsBatchOperation(client)
             addressBook.updateRawContactRows(contentValuesOf(AddressContract.RawContactColumns.UID to "updated-uid"), null, null, batch)
             batch.commit()
@@ -188,6 +199,7 @@ class AndroidAddressBookTest {
         try {
             val id1 = addressBook.addRawContact(Entity(contentValuesOf(RawContacts.DISPLAY_NAME_PRIMARY to "Update Filter 1")))
             val id2 = addressBook.addRawContact(Entity(contentValuesOf(RawContacts.DISPLAY_NAME_PRIMARY to "Update Filter 2")))
+
             val batch = ContactsBatchOperation(client)
             addressBook.updateRawContactRows(
                 contentValuesOf(AddressContract.RawContactColumns.UID to "only-id1"),
@@ -219,6 +231,7 @@ class AndroidAddressBookTest {
         val addressBook = TestAddressBook.create(client)
         try {
             val rows = addressBook.queryGroupRows().toList()
+
             rows.shouldBeEmpty()
         } finally {
             TestAddressBook.remove(addressBook)
@@ -231,7 +244,9 @@ class AndroidAddressBookTest {
         try {
             val id1 = addressBook.findOrCreateGroup("Iterate Group 1")
             val id2 = addressBook.findOrCreateGroup("Iterate Group 2")
+
             val ids = addressBook.queryGroupRows().toList().map { it.getAsLong(Groups._ID) }
+
             ids.toSet() shouldBe setOf(id1, id2)
         } finally {
             TestAddressBook.remove(addressBook)
@@ -244,8 +259,10 @@ class AndroidAddressBookTest {
         try {
             val id1 = addressBook.findOrCreateGroup("Iterate Filter Group 1")
             addressBook.findOrCreateGroup("Iterate Filter Group 2")
+
             val ids = addressBook.queryGroupRows(null, "${Groups._ID}=?", arrayOf(id1.toString()))
                 .toList().map { it.getAsLong(Groups._ID) }
+
             ids shouldBe listOf(id1)
         } finally {
             TestAddressBook.remove(addressBook)
@@ -261,6 +278,7 @@ class AndroidAddressBookTest {
         try {
             addressBook.findOrCreateGroup("Update Group 1")
             addressBook.findOrCreateGroup("Update Group 2")
+
             val batch = ContactsBatchOperation(client)
             addressBook.updateGroups(contentValuesOf(AddressContract.GroupColumns.ETAG to "updated-etag"), null, null, batch)
             batch.commit()
@@ -282,6 +300,7 @@ class AndroidAddressBookTest {
         try {
             val id1 = addressBook.findOrCreateGroup("Filter Group 1")
             val id2 = addressBook.findOrCreateGroup("Filter Group 2")
+
             val batch = ContactsBatchOperation(client)
             addressBook.updateGroups(
                 contentValuesOf(AddressContract.GroupColumns.ETAG to "only-group1"),
@@ -335,6 +354,7 @@ class AndroidAddressBookTest {
         try {
             val id1 = addressBook.findOrCreateGroup("Delete Filter Group 1")
             val id2 = addressBook.findOrCreateGroup("Delete Filter Group 2")
+
             val batch = ContactsBatchOperation(client)
             addressBook.deleteGroups("${Groups._ID}=?", arrayOf(id1.toString()), batch)
             batch.commit()
@@ -358,6 +378,7 @@ class AndroidAddressBookTest {
         try {
             addressBook.addRawContact(Entity(contentValuesOf(RawContacts.DISPLAY_NAME_PRIMARY to "Delete Contact 1")))
             addressBook.addRawContact(Entity(contentValuesOf(RawContacts.DISPLAY_NAME_PRIMARY to "Delete Contact 2")))
+
             val batch = ContactsBatchOperation(client)
             addressBook.deleteRawContacts(null, null, batch)
             batch.commit()
@@ -374,6 +395,7 @@ class AndroidAddressBookTest {
         try {
             val id1 = addressBook.addRawContact(Entity(contentValuesOf(RawContacts.DISPLAY_NAME_PRIMARY to "Delete Filter 1")))
             addressBook.addRawContact(Entity(contentValuesOf(RawContacts.DISPLAY_NAME_PRIMARY to "Delete Filter 2")))
+
             val batch = ContactsBatchOperation(client)
             addressBook.deleteRawContacts("${RawContacts._ID}=?", arrayOf(id1.toString()), batch)
             batch.commit()
@@ -394,10 +416,10 @@ class AndroidAddressBookTest {
             values.put(ContactsContract.Settings.UNGROUPED_VISIBLE, false)
             addressBook.settings = values
             values = addressBook.settings
-            assertSoftly(values) {
-                getAsInteger(ContactsContract.Settings.SHOULD_SYNC) shouldBe 0
-                getAsInteger(ContactsContract.Settings.UNGROUPED_VISIBLE) shouldBe 0
-            }
+            values shouldMatchIgnoringExtraFields contentValuesOf(
+                ContactsContract.Settings.SHOULD_SYNC to 0,
+                ContactsContract.Settings.UNGROUPED_VISIBLE to 0
+            )
 
             values = ContentValues()
             values.put(ContactsContract.Settings.SHOULD_SYNC, true)
@@ -437,16 +459,15 @@ class AndroidAddressBookTest {
         try {
             val rawContactId = addressBook.addRawContact(Entity(contentValuesOf(RawContacts.DISPLAY_NAME_PRIMARY to "Contact with photo")))
             val photo = TestUtils.resourceToByteArray("/large.jpg")
+
             addressBook.setPhoto(rawContactId, photo)
 
             // the photo is processed and often resized by the contacts provider
             val photo2 = addressBook.findContactById(rawContactId).getContact().photo!!
-
             // verify that the image is in JPEG format (some Samsung devices seem to save as PNG)
             val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeByteArray(photo2, 0, photo2.size, options)
             options.outMimeType shouldBe "image/jpeg"
-
             // verify that contact is not dirty
             client.query(
                 ContentUris.withAppendedId(RawContacts.CONTENT_URI, rawContactId),
@@ -466,7 +487,9 @@ class AndroidAddressBookTest {
         val addressBook = TestAddressBook.create(client)
         try {
             val rawContactId = addressBook.addRawContact(Entity(contentValuesOf(RawContacts.DISPLAY_NAME_PRIMARY to "Contact with invalid photo")))
+
             addressBook.setPhoto(rawContactId, ByteArray(100) /* invalid photo */)
+
             // no exception; photo remains absent
             addressBook.findContactById(rawContactId).getContact().photo.shouldBeNull()
         } finally {
@@ -485,8 +508,8 @@ class AndroidAddressBookTest {
 
             // now clear it
             addressBook.setPhoto(rawContactId, null)
-            addressBook.findContactById(rawContactId).getContact().photo.shouldBeNull()
 
+            addressBook.findContactById(rawContactId).getContact().photo.shouldBeNull()
             // contact must not be dirty
             client.query(
                 ContentUris.withAppendedId(RawContacts.CONTENT_URI, rawContactId),
@@ -511,12 +534,12 @@ class AndroidAddressBookTest {
             addressBook.setPhoto(rawContactId, TestUtils.resourceToByteArray("/large.jpg"))
             val photo1 = addressBook.findContactById(rawContactId).getContact().photo
             withClue("Initial photo should be set") { photo1.shouldNotBeNull() }
-
             // Mark address book as read-only: stamps IS_READ_ONLY=1 on the photo data row.
             addressBook.readOnly = true
 
             // Updating the photo on a read-only contact must still succeed.
             addressBook.setPhoto(rawContactId, TestUtils.resourceToByteArray("/small.jpg"))
+
             val photo2 = addressBook.findContactById(rawContactId).getContact().photo
             withClue("Photo should still be present after update") { photo2.shouldNotBeNull() }
             withClue("Photo should have been updated despite read-only flag") { photo2 shouldNotBe photo1 }

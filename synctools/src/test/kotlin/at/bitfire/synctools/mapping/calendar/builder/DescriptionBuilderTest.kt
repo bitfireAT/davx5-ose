@@ -7,9 +7,9 @@ package at.bitfire.synctools.mapping.calendar.builder
 import android.content.ContentValues
 import android.content.Entity
 import android.provider.CalendarContract.Events
+import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.icalendar.propertyListOf
-import io.kotest.assertions.assertSoftly
-import io.kotest.matchers.nulls.shouldBeNull
+import at.bitfire.synctools.test.shouldMatchIgnoringExtraFields
 import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VEvent
 import net.fortuna.ical4j.model.property.Description
@@ -25,39 +25,39 @@ class DescriptionBuilderTest {
     @Test
     fun `No DESCRIPTION`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent(),
             main = VEvent(),
             to = result
         )
-        assertSoftly(result.entityValues) {
-            containsKey(Events.DESCRIPTION) shouldBe true
-            get(Events.DESCRIPTION).shouldBeNull()
-        }
+
+        result.entityValues shouldMatchIgnoringExtraFields contentValuesOf(Events.DESCRIPTION to null)
     }
 
     @Test
     fun `DESCRIPTION is blank`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent(propertyListOf(Description(""))),
             main = VEvent(),
             to = result
         )
-        assertSoftly(result.entityValues) {
-            containsKey(Events.DESCRIPTION) shouldBe true
-            get(Events.DESCRIPTION).shouldBeNull()
-        }
+
+        result.entityValues shouldMatchIgnoringExtraFields contentValuesOf(Events.DESCRIPTION to null)
     }
 
     @Test
     fun `DESCRIPTION is text`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent(propertyListOf(Description("Event Details"))),
             main = VEvent(),
             to = result
         )
+
         result.entityValues.getAsString(Events.DESCRIPTION) shouldBe "Event Details"
     }
 

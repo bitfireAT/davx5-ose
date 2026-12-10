@@ -7,13 +7,13 @@ package at.bitfire.synctools.mapping.calendar.builder
 import android.content.ContentValues
 import android.content.Entity
 import android.provider.CalendarContract.Events
+import androidx.core.content.contentValuesOf
 import at.bitfire.DefaultTimezoneRule
 import at.bitfire.dateTimeValue
 import at.bitfire.dateValue
 import at.bitfire.synctools.icalendar.propertyListOf
+import at.bitfire.synctools.test.shouldMatchIgnoringExtraFields
 import at.bitfire.synctools.util.getTimeZoneOrThrow
-import io.kotest.assertions.assertSoftly
-import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.TimeZoneRegistryFactory
 import net.fortuna.ical4j.model.component.VEvent
@@ -47,11 +47,10 @@ class EndTimeBuilderTest {
             DtEnd(dateValue("20251011")),
             RRule<Temporal>("FREQ=DAILY;COUNT=5")
         ))
+
         builder.build(event, event, result)
-        assertSoftly(result.entityValues) {
-            containsKey(Events.DTEND) shouldBe true
-            get(Events.DTEND).shouldBeNull()
-        }
+
+        result.entityValues shouldMatchIgnoringExtraFields contentValuesOf(Events.DTEND to null)
     }
 
 
@@ -62,11 +61,13 @@ class EndTimeBuilderTest {
             DtStart(dateValue("20251010")),
             DtEnd(dateValue("20251011"))
         ))
+
         builder.build(event, event, result)
-        assertSoftly(result.entityValues) {
-            get(Events.DTEND) shouldBe 1760140800000
-            get(Events.EVENT_END_TIMEZONE) shouldBe "UTC"
-        }
+
+        result.entityValues shouldMatchIgnoringExtraFields contentValuesOf(
+            Events.DTEND to 1760140800000,
+            Events.EVENT_END_TIMEZONE to "UTC"
+        )
     }
 
     @Test
@@ -76,12 +77,14 @@ class EndTimeBuilderTest {
             DtStart(dateValue("20251010")),
             DtEnd(dateValue("20251001"))     // before DTSTART, should be ignored
         ))
+
         builder.build(event, event, result)
+
         // default duration: one day → 20251011
-        assertSoftly(result.entityValues) {
-            get(Events.DTEND) shouldBe 1760140800000
-            get(Events.EVENT_END_TIMEZONE) shouldBe "UTC"
-        }
+        result.entityValues shouldMatchIgnoringExtraFields contentValuesOf(
+            Events.DTEND to 1760140800000,
+            Events.EVENT_END_TIMEZONE to "UTC"
+        )
     }
 
     @Test
@@ -91,12 +94,14 @@ class EndTimeBuilderTest {
             DtStart(dateValue("20251010")),
             DtEnd(dateValue("20251010"))     // equals DTSTART, should be ignored
         ))
+
         builder.build(event, event, result)
+
         // default duration: one day → 20251011
-        assertSoftly(result.entityValues) {
-            get(Events.DTEND) shouldBe 1760140800000
-            get(Events.EVENT_END_TIMEZONE) shouldBe "UTC"
-        }
+        result.entityValues shouldMatchIgnoringExtraFields contentValuesOf(
+            Events.DTEND to 1760140800000,
+            Events.EVENT_END_TIMEZONE to "UTC"
+        )
     }
 
     @Test
@@ -106,11 +111,13 @@ class EndTimeBuilderTest {
             DtStart(dateTimeValue("20251010T010203", tzVienna)),
             DtEnd(dateTimeValue("20251011T040506"))
         ))
+
         builder.build(event, event, result)
-        assertSoftly(result.entityValues) {
-            get(Events.DTEND) shouldBe 1760148306000L
-            get(Events.EVENT_END_TIMEZONE) shouldBe tzRule.defaultZoneId.id
-        }
+
+        result.entityValues shouldMatchIgnoringExtraFields contentValuesOf(
+            Events.DTEND to 1760148306000L,
+            Events.EVENT_END_TIMEZONE to tzRule.defaultZoneId.id
+        )
     }
 
     @Test
@@ -120,11 +127,13 @@ class EndTimeBuilderTest {
             DtStart(dateTimeValue("20251010T010203", tzVienna)),
             DtEnd(dateTimeValue("20251011T040506Z"))
         ))
+
         builder.build(event, event, result)
-        assertSoftly(result.entityValues) {
-            get(Events.DTEND) shouldBe 1760155506000
-            get(Events.EVENT_END_TIMEZONE) shouldBe "UTC"
-        }
+
+        result.entityValues shouldMatchIgnoringExtraFields contentValuesOf(
+            Events.DTEND to 1760155506000,
+            Events.EVENT_END_TIMEZONE to "UTC"
+        )
     }
 
     @Test
@@ -134,11 +143,13 @@ class EndTimeBuilderTest {
             DtStart(dateTimeValue("20251010T010203", tzVienna)),
             DtEnd(dateTimeValue("20251011T040506", tzVienna))
         ))
+
         builder.build(event, event, result)
-        assertSoftly(result.entityValues) {
-            get(Events.DTEND) shouldBe 1760148306000
-            get(Events.EVENT_END_TIMEZONE) shouldBe "Europe/Vienna"
-        }
+
+        result.entityValues shouldMatchIgnoringExtraFields contentValuesOf(
+            Events.DTEND to 1760148306000,
+            Events.EVENT_END_TIMEZONE to "Europe/Vienna"
+        )
     }
 
     @Test
@@ -148,12 +159,14 @@ class EndTimeBuilderTest {
             DtStart(dateTimeValue("20251011T040506", tzVienna)),
             DtEnd(dateTimeValue("20251010T040506", tzVienna))    // before DTSTART, should be ignored
         ))
+
         builder.build(event, event, result)
+
         // default duration: 0 sec -> DTEND == DTSTART in calendar provider
-        assertSoftly(result.entityValues) {
-            get(Events.DTEND) shouldBe 1760148306000
-            get(Events.EVENT_END_TIMEZONE) shouldBe "Europe/Vienna"
-        }
+        result.entityValues shouldMatchIgnoringExtraFields contentValuesOf(
+            Events.DTEND to 1760148306000,
+            Events.EVENT_END_TIMEZONE to "Europe/Vienna"
+        )
     }
 
     @Test
@@ -163,12 +176,14 @@ class EndTimeBuilderTest {
             DtStart(dateTimeValue("20251011T040506", tzVienna)),
             DtEnd(dateTimeValue("20251011T040506", tzVienna))    // equals DTSTART, should be ignored
         ))
+
         builder.build(event, event, result)
+
         // default duration: 0 sec -> DTEND == DTSTART in calendar provider
-        assertSoftly(result.entityValues) {
-            get(Events.DTEND) shouldBe 1760148306000
-            get(Events.EVENT_END_TIMEZONE) shouldBe "Europe/Vienna"
-        }
+        result.entityValues shouldMatchIgnoringExtraFields contentValuesOf(
+            Events.DTEND to 1760148306000,
+            Events.EVENT_END_TIMEZONE to "Europe/Vienna"
+        )
     }
 
     @Test
@@ -178,11 +193,13 @@ class EndTimeBuilderTest {
             DtStart(dateValue("20251010")),
             Duration(Period.ofDays(3))
         ))
+
         builder.build(event, event, result)
-        assertSoftly(result.entityValues) {
-            get(Events.DTEND) shouldBe 1760313600000
-            get(Events.EVENT_END_TIMEZONE) shouldBe "UTC"
-        }
+
+        result.entityValues shouldMatchIgnoringExtraFields contentValuesOf(
+            Events.DTEND to 1760313600000,
+            Events.EVENT_END_TIMEZONE to "UTC"
+        )
     }
 
     @Test
@@ -192,11 +209,13 @@ class EndTimeBuilderTest {
             DtStart(dateValue("20251010")),
             Duration(Period.ofDays(-3))     // invalid negative DURATION will be treated as positive
         ))
+
         builder.build(event, event, result)
-        assertSoftly(result.entityValues) {
-            get(Events.DTEND) shouldBe 1760313600000
-            get(Events.EVENT_END_TIMEZONE) shouldBe "UTC"
-        }
+
+        result.entityValues shouldMatchIgnoringExtraFields contentValuesOf(
+            Events.DTEND to 1760313600000,
+            Events.EVENT_END_TIMEZONE to "UTC"
+        )
     }
 
     @Test
@@ -206,11 +225,13 @@ class EndTimeBuilderTest {
             DtStart(dateTimeValue("20251010T010203", tzVienna)),
             Duration(java.time.Duration.ofMinutes(90))
         ))
+
         builder.build(event, event, result)
-        assertSoftly(result.entityValues) {
-            get(Events.DTEND) shouldBe 1760056323000
-            get(Events.EVENT_END_TIMEZONE) shouldBe "Europe/Vienna"
-        }
+
+        result.entityValues shouldMatchIgnoringExtraFields contentValuesOf(
+            Events.DTEND to 1760056323000,
+            Events.EVENT_END_TIMEZONE to "Europe/Vienna"
+        )
     }
 
     @Test
@@ -220,11 +241,13 @@ class EndTimeBuilderTest {
             DtStart(dateTimeValue("20251010T010203", tzVienna)),
             Duration(java.time.Duration.ofMinutes(-90))     // invalid negative DURATION will be treated as positive
         ))
+
         builder.build(event, event, result)
-        assertSoftly(result.entityValues) {
-            get(Events.DTEND) shouldBe 1760056323000
-            get(Events.EVENT_END_TIMEZONE) shouldBe "Europe/Vienna"
-        }
+
+        result.entityValues shouldMatchIgnoringExtraFields contentValuesOf(
+            Events.DTEND to 1760056323000,
+            Events.EVENT_END_TIMEZONE to "Europe/Vienna"
+        )
     }
 
     @Test
@@ -233,12 +256,14 @@ class EndTimeBuilderTest {
         val event = VEvent(propertyListOf(
             DtStart(dateValue("20251010"))
         ))
+
         builder.build(event, event, result)
+
         // default duration 1 day
-        assertSoftly(result.entityValues) {
-            get(Events.DTEND) shouldBe 1760140800000
-            get(Events.EVENT_END_TIMEZONE) shouldBe "UTC"
-        }
+        result.entityValues shouldMatchIgnoringExtraFields contentValuesOf(
+            Events.DTEND to 1760140800000,
+            Events.EVENT_END_TIMEZONE to "UTC"
+        )
     }
 
     @Test
@@ -247,12 +272,14 @@ class EndTimeBuilderTest {
         val event = VEvent(propertyListOf(
             DtStart(dateTimeValue("20251010T010203", tzVienna))
         ))
+
         builder.build(event, event, result)
+
         // default duration 0 seconds
-        assertSoftly(result.entityValues) {
-            get(Events.DTEND) shouldBe 1760050923000
-            get(Events.EVENT_END_TIMEZONE) shouldBe "Europe/Vienna"
-        }
+        result.entityValues shouldMatchIgnoringExtraFields contentValuesOf(
+            Events.DTEND to 1760050923000,
+            Events.EVENT_END_TIMEZONE to "Europe/Vienna"
+        )
     }
 
 

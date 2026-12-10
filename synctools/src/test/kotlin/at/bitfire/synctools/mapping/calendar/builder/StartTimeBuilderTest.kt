@@ -7,15 +7,15 @@ package at.bitfire.synctools.mapping.calendar.builder
 import android.content.ContentValues
 import android.content.Entity
 import android.provider.CalendarContract.Events
+import androidx.core.content.contentValuesOf
 import at.bitfire.DefaultTimezoneRule
 import at.bitfire.dateTimeValue
 import at.bitfire.dateValue
 import at.bitfire.synctools.exception.InvalidICalendarException
 import at.bitfire.synctools.icalendar.propertyListOf
+import at.bitfire.synctools.test.shouldMatchIgnoringExtraFields
 import at.bitfire.synctools.util.getTimeZoneOrThrow
-import io.kotest.assertions.assertSoftly
 import io.kotest.assertions.throwables.shouldThrowWithMessage
-import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.ParameterList
 import net.fortuna.ical4j.model.TimeZoneRegistryFactory
 import net.fortuna.ical4j.model.component.VEvent
@@ -57,10 +57,10 @@ class StartTimeBuilderTest {
 
         builder.build(event, event, result)
 
-        assertSoftly(result.entityValues) {
-            get(Events.DTSTART) shouldBe 1760054400000
-            get(Events.EVENT_TIMEZONE) shouldBe "UTC"
-        }
+        result.entityValues shouldMatchIgnoringExtraFields contentValuesOf(
+            Events.DTSTART to 1760054400000,
+            Events.EVENT_TIMEZONE to "UTC"
+        )
     }
 
     @Test
@@ -72,10 +72,10 @@ class StartTimeBuilderTest {
 
         builder.build(event, event, result)
 
-        assertSoftly(result.entityValues) {
-            get(Events.DTSTART) shouldBe 1760050923000L
-            get(Events.EVENT_TIMEZONE) shouldBe tzRule.defaultZoneId.id
-        }
+        result.entityValues shouldMatchIgnoringExtraFields contentValuesOf(
+            Events.DTSTART to 1760050923000L,
+            Events.EVENT_TIMEZONE to tzRule.defaultZoneId.id
+        )
     }
 
     @Test
@@ -87,10 +87,10 @@ class StartTimeBuilderTest {
 
         builder.build(event, event, result)
 
-        assertSoftly(result.entityValues) {
-            get(Events.DTSTART) shouldBe 1760058123000L
-            get(Events.EVENT_TIMEZONE) shouldBe "UTC"
-        }
+        result.entityValues shouldMatchIgnoringExtraFields contentValuesOf(
+            Events.DTSTART to 1760058123000L,
+            Events.EVENT_TIMEZONE to "UTC"
+        )
     }
 
     @Test
@@ -102,10 +102,10 @@ class StartTimeBuilderTest {
 
         builder.build(event, event, result)
 
-        assertSoftly(result.entityValues) {
-            get(Events.DTSTART) shouldBe 1760050923000
-            get(Events.EVENT_TIMEZONE) shouldBe "Europe/Vienna"
-        }
+        result.entityValues shouldMatchIgnoringExtraFields contentValuesOf(
+            Events.DTSTART to 1760050923000,
+            Events.EVENT_TIMEZONE to "Europe/Vienna"
+        )
     }
 
     @Test
@@ -119,10 +119,10 @@ class StartTimeBuilderTest {
 
         builder.build(event, event, result)
 
-        assertSoftly(result.entityValues) {
-            get(Events.DTSTART) shouldBe 1760050923000L
-            get(Events.EVENT_TIMEZONE) shouldBe tzRule.defaultZoneId.id
-        }
+        result.entityValues shouldMatchIgnoringExtraFields contentValuesOf(
+            Events.DTSTART to 1760050923000L,
+            Events.EVENT_TIMEZONE to tzRule.defaultZoneId.id
+        )
     }
 
 }

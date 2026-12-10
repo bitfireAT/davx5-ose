@@ -11,6 +11,7 @@ import android.content.Entity
 import android.database.DatabaseUtils
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.storage.TaskProvider
+import at.bitfire.synctools.test.shouldMatchIgnoringExtraFields
 import io.kotest.assertions.assertSoftly
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldBeNull
@@ -35,7 +36,6 @@ class DmfsTaskListTest(providerName: TaskProvider.ProviderName) :
         try {
             // insert child before parent
             val (childId, parentId) = addChildAndParentWithRelation(taskList, "child", "parent")
-
             // OpenTasks should provide the correct relation
             taskList.provider.client.query(
                 taskList.tasksPropertiesUri(), null,
@@ -44,16 +44,14 @@ class DmfsTaskListTest(providerName: TaskProvider.ProviderName) :
             )!!.use { cursor ->
                 cursor.count shouldBe 1
                 cursor.moveToNext()
-
                 val row = ContentValues()
                 DatabaseUtils.cursorRowToContentValues(cursor, row)
-
-                assertSoftly(row) {
-                    getAsString(TaskContract.Properties.MIMETYPE) shouldBe Property.Relation.CONTENT_ITEM_TYPE
-                    getAsLong(Property.Relation.RELATED_ID) shouldBe parentId
-                    getAsString(Property.Relation.RELATED_UID) shouldBe "parent"
-                    getAsInteger(Property.Relation.RELATED_TYPE) shouldBe Property.Relation.RELTYPE_PARENT
-                }
+                row shouldMatchIgnoringExtraFields contentValuesOf(
+                    TaskContract.Properties.MIMETYPE to Property.Relation.CONTENT_ITEM_TYPE,
+                    Property.Relation.RELATED_ID to parentId,
+                    Property.Relation.RELATED_UID to "parent",
+                    Property.Relation.RELATED_TYPE to Property.Relation.RELTYPE_PARENT
+                )
             }
 
             // touch the relations to update parent_id values
@@ -77,7 +75,6 @@ class DmfsTaskListTest(providerName: TaskProvider.ProviderName) :
             // insert child before parent, so RELATED_ID gets backfilled by the provider
             // but PARENT_ID is not yet (see touchRelations()'s doc comment)
             val (childId, _) = addChildAndParentWithRelation(taskList, "dirty-test-child", "dirty-test-parent")
-
             // simulate the state right after a sync applied this task: not dirty
             taskList.updateTaskRow(childId, contentValuesOf(Tasks._DIRTY to 0))
 
@@ -105,14 +102,15 @@ class DmfsTaskListTest(providerName: TaskProvider.ProviderName) :
                     Tasks.DESCRIPTION to "Test Description"
                 )
             )
+
             val id = taskList.addTask(entity)
 
             // verify that task has been inserted
             val result = taskList.getTask(id)!!
-            assertSoftly(result.entityValues) {
-                getAsString(Tasks.TITLE) shouldBe "Test Task"
-                getAsString(Tasks.DESCRIPTION) shouldBe "Test Description"
-            }
+            result.entityValues shouldMatchIgnoringExtraFields contentValuesOf(
+                Tasks.TITLE to "Test Task",
+                Tasks.DESCRIPTION to "Test Description"
+            )
         } finally {
             taskList.delete()
         }
@@ -129,13 +127,13 @@ class DmfsTaskListTest(providerName: TaskProvider.ProviderName) :
                     Tasks.TITLE to "Batch Task"
                 )
             )
+
             val backRefIdx = taskList.addTask(entity, batch)
             batch.commit()
 
             // Get the result URI and parse the ID
             val resultUri = batch.getResult(backRefIdx)?.uri
             val id = ContentUris.parseId(resultUri!!)
-
             // Verify task was inserted
             val result = taskList.getTask(id)
             result?.entityValues?.getAsString(Tasks.TITLE) shouldBe "Batch Task"
@@ -149,6 +147,7 @@ class DmfsTaskListTest(providerName: TaskProvider.ProviderName) :
         val taskList = createTaskList()
         try {
             val count = taskList.countTasks(null, null)
+
             count shouldBe 0
         } finally {
             taskList.delete()
@@ -174,6 +173,7 @@ class DmfsTaskListTest(providerName: TaskProvider.ProviderName) :
 
             // Test counting with UID filter
             val filteredCount = taskList.countTasks("${Tasks._UID}=?", arrayOf("filter-uid-1"))
+
             filteredCount shouldBe 1
         } finally {
             taskList.delete()
@@ -198,6 +198,7 @@ class DmfsTaskListTest(providerName: TaskProvider.ProviderName) :
             )))
 
             val count = taskList.countTasks(null, null)
+
             count shouldBe 2
         } finally {
             taskList.delete()
@@ -221,6 +222,7 @@ class DmfsTaskListTest(providerName: TaskProvider.ProviderName) :
                 "${Tasks.TITLE}=?",
                 arrayOf("Find Test Task")
             )
+
             result?.getAsString(Tasks.TITLE) shouldBe "Find Test Task"
         } finally {
             taskList.delete()
@@ -277,9 +279,9 @@ class DmfsTaskListTest(providerName: TaskProvider.ProviderName) :
             val id = taskList.addTask(entity)
 
             val result = taskList.getTask(id)
+
             result.shouldNotBeNull()
             result.entityValues?.getAsString(Tasks.TITLE) shouldBe "Get Test Task"
-
             val subvalue = result.subValues.first()
             subvalue.uri shouldBe TaskContract.Properties.getContentUri(taskList.providerName.authority)
             subvalue.values?.getAsString(Property.Comment.COMMENT) shouldBe "Some Comment"
@@ -389,7 +391,6 @@ class DmfsTaskListTest(providerName: TaskProvider.ProviderName) :
             result shouldHaveSize 2
             val uids = result.mapNotNull { it.entityValues.getAsString(Tasks._UID) }.toSet()
             uids shouldBe setOf("iterate-task-1", "iterate-task-2")
-
             // Verify that entities contain properties (description)
             val task1Entity = result.find { it.entityValues.getAsString(Tasks._UID) == "iterate-task-1" }
             assertSoftly(task1Entity.shouldNotBeNull()) {
@@ -462,7 +463,6 @@ class DmfsTaskListTest(providerName: TaskProvider.ProviderName) :
                 Property.Category.CATEGORY_NAME to "Work"
             )
             val id = taskList.addTask(entity)
-
             // Update with new entity
             val updatedEntity = taskEntity(
                 taskList,
@@ -478,7 +478,6 @@ class DmfsTaskListTest(providerName: TaskProvider.ProviderName) :
             val result = taskList.getTask(id)
             result.shouldNotBeNull()
             result.entityValues?.getAsString(Tasks.TITLE) shouldBe "Updated Task Title"
-
             // Check property was updated
             val commentProperty = result.subValues.find {
                 it.values.getAsString(TaskContract.Properties.MIMETYPE) == Property.Category.CONTENT_ITEM_TYPE
@@ -504,7 +503,6 @@ class DmfsTaskListTest(providerName: TaskProvider.ProviderName) :
                 Property.Comment.COMMENT to "Original Comment"
             )
             val id = taskList.addTask(entity)
-
             // Update via batch
             val updatedEntity = taskEntity(
                 taskList,
@@ -522,7 +520,6 @@ class DmfsTaskListTest(providerName: TaskProvider.ProviderName) :
             val result = taskList.getTask(id)
             result.shouldNotBeNull()
             result.entityValues?.getAsString(Tasks.TITLE) shouldBe "Updated Title"
-
             val commentProperty = result.subValues.find {
                 it.values.getAsString(TaskContract.Properties.MIMETYPE) == Property.Comment.CONTENT_ITEM_TYPE
             }
@@ -550,7 +547,6 @@ class DmfsTaskListTest(providerName: TaskProvider.ProviderName) :
                 Property.Category.CATEGORY_NAME to "Work"
             )
             val id = taskList.addTask(entity)
-
             // simulate what the sync adapter does when applying a downloaded task:
             // update the main row (with _DIRTY=0) and its properties in one batch
             val updatedEntity = taskEntity(
@@ -562,6 +558,7 @@ class DmfsTaskListTest(providerName: TaskProvider.ProviderName) :
                 TaskContract.Properties.MIMETYPE to Property.Category.CONTENT_ITEM_TYPE,
                 Property.Category.CATEGORY_NAME to "Work"
             )
+
             taskList.updateTask(id, updatedEntity)
 
             val dirty = taskList.getTaskRow(id, arrayOf(Tasks._DIRTY))?.getAsInteger(Tasks._DIRTY)
@@ -603,16 +600,16 @@ class DmfsTaskListTest(providerName: TaskProvider.ProviderName) :
                 "${Tasks._SYNC_ID} LIKE ?",
                 arrayOf("update-test-%")
             )
-            updatedCount shouldBe 2
 
+            updatedCount shouldBe 2
             // Verify updates
             val tasks = taskList.queryTasks(null, null).toList()
             tasks shouldHaveSize 2
             for (task in tasks) {
-                assertSoftly(task.entityValues) {
-                    getAsString(Tasks.TITLE) shouldBe "Updated Title"
-                    getAsLong(Tasks.COMPLETED) shouldBe 1L
-                }
+                task.entityValues shouldMatchIgnoringExtraFields contentValuesOf(
+                    Tasks.TITLE to "Updated Title",
+                    Tasks.COMPLETED to 1L
+                )
             }
         } finally {
             taskList.delete()
@@ -629,7 +626,6 @@ class DmfsTaskListTest(providerName: TaskProvider.ProviderName) :
                     Tasks.TITLE to "Delete Test Task"
                 )
             )
-
             val id = taskList.addTask(entity)
             taskList.getTask(id).shouldNotBeNull()
 
@@ -653,7 +649,6 @@ class DmfsTaskListTest(providerName: TaskProvider.ProviderName) :
                     )
                 )
             )
-
             // Verify exists
             taskList.getTask(id).shouldNotBeNull()
 
@@ -692,7 +687,6 @@ class DmfsTaskListTest(providerName: TaskProvider.ProviderName) :
                     )
                 )
             )
-
             // Verify both exist
             taskList.getTask(id1).shouldNotBeNull()
             taskList.getTask(id2).shouldNotBeNull()
@@ -702,8 +696,8 @@ class DmfsTaskListTest(providerName: TaskProvider.ProviderName) :
                 "${Tasks._SYNC_ID} LIKE ?",
                 arrayOf("delete-test-%")
             )
-            deletedCount shouldBe 2
 
+            deletedCount shouldBe 2
             // Verify both are gone
             taskList.getTask(id1).shouldBeNull()
             taskList.getTask(id2).shouldBeNull()

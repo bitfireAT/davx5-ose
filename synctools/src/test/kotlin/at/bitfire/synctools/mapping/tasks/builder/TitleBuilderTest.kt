@@ -6,9 +6,9 @@ package at.bitfire.synctools.mapping.tasks.builder
 
 import android.content.ContentValues
 import android.content.Entity
+import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.mapping.tasks.VToDoUtil
-import io.kotest.assertions.assertSoftly
-import io.kotest.matchers.nulls.shouldBeNull
+import at.bitfire.synctools.test.shouldMatchIgnoringExtraFields
 import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VToDo
 import net.fortuna.ical4j.model.property.Summary
@@ -25,36 +25,36 @@ class TitleBuilderTest {
     @Test
     fun `No SUMMARY`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VToDo(),
             to = result
         )
-        assertSoftly(result.entityValues) {
-            containsKey(Tasks.TITLE) shouldBe true
-            get(Tasks.TITLE).shouldBeNull()
-        }
+
+        result.entityValues shouldMatchIgnoringExtraFields contentValuesOf(Tasks.TITLE to null)
     }
 
     @Test
     fun `SUMMARY is blank`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VToDoUtil.build(Summary("")),
             to = result
         )
-        assertSoftly(result.entityValues) {
-            containsKey(Tasks.TITLE) shouldBe true
-            get(Tasks.TITLE).shouldBeNull()
-        }
+
+        result.entityValues shouldMatchIgnoringExtraFields contentValuesOf(Tasks.TITLE to null)
     }
 
     @Test
     fun `SUMMARY is text`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VToDoUtil.build(Summary("Task Summary")),
             to = result
         )
+
         result.entityValues.getAsString(Tasks.TITLE) shouldBe "Task Summary"
     }
 

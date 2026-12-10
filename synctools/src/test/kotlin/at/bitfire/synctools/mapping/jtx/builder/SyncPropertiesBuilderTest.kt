@@ -6,9 +6,9 @@ package at.bitfire.synctools.mapping.jtx.builder
 
 import android.content.ContentValues
 import android.content.Entity
+import androidx.core.content.contentValuesOf
+import at.bitfire.synctools.test.shouldMatchIgnoringExtraFields
 import at.techbee.jtx.JtxContract
-import io.kotest.assertions.assertSoftly
-import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VJournal
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -30,11 +30,11 @@ class SyncPropertiesBuilderTest {
 
         builder.build(from = journal, main = journal, output)
 
-        assertSoftly(output.entityValues) {
-            get(JtxContract.JtxICalObject.FILENAME) shouldBe "filename"
-            get(JtxContract.JtxICalObject.ETAG) shouldBe "etag"
-            get(JtxContract.JtxICalObject.SCHEDULETAG) shouldBe "scheduletag"
-            get(JtxContract.JtxICalObject.FLAGS) shouldBe 0
-        }
+        output.entityValues shouldMatchIgnoringExtraFields contentValuesOf(
+            JtxContract.JtxICalObject.FILENAME to "filename",
+            JtxContract.JtxICalObject.ETAG to "etag",
+            JtxContract.JtxICalObject.SCHEDULETAG to "scheduletag",
+            JtxContract.JtxICalObject.FLAGS to 0
+        )
     }
 }

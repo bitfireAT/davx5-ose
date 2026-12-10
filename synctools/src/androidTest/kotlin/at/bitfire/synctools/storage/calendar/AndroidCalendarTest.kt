@@ -19,7 +19,6 @@ import at.bitfire.synctools.storage.BatchOperation
 import at.bitfire.synctools.storage.LocalStorageClient
 import at.bitfire.synctools.test.shouldMatch
 import at.bitfire.synctools.test.shouldMatchIgnoringExtraFields
-import io.kotest.assertions.assertSoftly
 import io.kotest.matchers.collections.shouldBeSingle
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
@@ -92,6 +91,7 @@ class AndroidCalendarTest {
                 Reminders.MINUTES to 123
             ))
         }
+
         val id = calendar.addEvent(entity)
 
         // verify that event has been inserted
@@ -102,13 +102,11 @@ class AndroidCalendarTest {
     @Test
     fun testAddEvent_toBatch_AsSecondOperation() {
         val batch = CalendarBatchOperation(client)
-
         // first operation: no-op
         batch += BatchOperation.CpoBuilder
             .newUpdate(calendar.eventsUri)
             .withValue(Events._SYNC_ID, "won't happen")
             .withSelection("${Events._SYNC_ID}=?", arrayOf("testAddEvent_toBatch_AsSecondOperation"))
-
         // second operation (event row index > 0)
         val entity = Entity(contentValuesOf(
             Events.CALENDAR_ID to calendar.id,
@@ -121,9 +119,10 @@ class AndroidCalendarTest {
             ))
         }
         val idx = batch.nextBackrefIdx()
-        calendar.addEvent(entity, batch)
 
+        calendar.addEvent(entity, batch)
         batch.commit()
+
         val id = ContentUris.parseId(batch.getResult(idx)!!.uri!!)
 
         // verify that event has been inserted
@@ -135,6 +134,7 @@ class AndroidCalendarTest {
     fun testCountEvents_empty() {
         // Test counting when calendar is empty
         val count = calendar.countEvents(null, null)
+
         count shouldBe 0
     }
 
@@ -153,8 +153,9 @@ class AndroidCalendarTest {
             Events.DTEND to (testStartTime + Duration.ofHours(2)).toEpochMilli(),
             Events.TITLE to "Event 2"
         )))
-        
+
         val count = calendar.countEvents(null, null)
+
         count shouldBe 2
     }
 
@@ -173,9 +174,10 @@ class AndroidCalendarTest {
             Events.DTEND to (testStartTime + Duration.ofHours(2)).toEpochMilli(),
             Events.TITLE to "Filter Test 2"
         )))
-        
+
         val filteredCount = calendar.countEvents("${Events.DTSTART}=?",
             arrayOf(testStartMillis.toString()))
+
         filteredCount shouldBe 1
     }
 
@@ -188,9 +190,10 @@ class AndroidCalendarTest {
             Events.DTEND to (testStartTime + Duration.ofHours(1)).toEpochMilli(),
             Events.TITLE to "Test Event"
         )))
-        
+
         val noMatchCount = calendar.countEvents("${Events.DTSTART}=?",
             arrayOf((testStartTime + Duration.ofHours(24)).toEpochMilli().toString()))
+
         noMatchCount shouldBe 0
     }
 
@@ -221,7 +224,9 @@ class AndroidCalendarTest {
             Events.DTEND to (testStartTime + Duration.ofHours(1)).toEpochMilli(),
             Events.TITLE to "Some Event"
         )))
+
         val result = calendar.findEventRow(arrayOf(Events.TITLE), "${Events.DTSTART}=?", arrayOf(testStartMillis.toString()))
+
         result!! shouldMatch contentValuesOf(Events.TITLE to "Some Event")
     }
 
@@ -245,6 +250,7 @@ class AndroidCalendarTest {
         val result = calendar.getEventRow(id, arrayOf(
             Events.CALENDAR_ID, Events.DTSTART, Events.DTEND, Events.TITLE
         ))!!
+
         result shouldMatch values
     }
 
@@ -267,6 +273,7 @@ class AndroidCalendarTest {
         calendar.iterateEventRows(arrayOf(Events._ID, Events.TITLE), null, null) { row ->
             result += row
         }
+
         result.map { it.getAsLong(Events._ID) }.toSet() shouldBe setOf(id1, id2)
         result.map { it.getAsString(Events.TITLE) }.toSet() shouldBe setOf("Some Event 1", "Some Event 2")
     }
@@ -287,6 +294,7 @@ class AndroidCalendarTest {
         )))
 
         val result = calendar.queryEvents(null, null).toList()
+
         result.map { it.entityValues.getAsLong(Events._ID) }.toSet() shouldBe setOf(id1, id2)
         result.map { it.entityValues.getAsString(Events.TITLE) }.toSet() shouldBe setOf("Some Event 1", "Some Event 2")
     }
@@ -310,6 +318,7 @@ class AndroidCalendarTest {
             Events.TITLE to "Event without status",
             Events.STATUS to null
         )))
+
         calendar.getStatusUpdateWorkaround(id, contentValuesOf(Events.STATUS to null)) shouldBe AndroidCalendar.StatusUpdateWorkaround.DONT_UPDATE_STATUS
     }
 
@@ -322,6 +331,7 @@ class AndroidCalendarTest {
             Events.TITLE to "Event without status",
             Events.STATUS to Events.STATUS_TENTATIVE
         )))
+
         calendar.getStatusUpdateWorkaround(id, contentValuesOf(Events.STATUS to null)) shouldBe AndroidCalendar.StatusUpdateWorkaround.REBUILD_EVENT
     }
 
@@ -369,9 +379,9 @@ class AndroidCalendarTest {
             ))
         }
         val id = calendar.addEvent(entity)
-
         // update with modified title
         entity.entityValues.put(Events.TITLE, "New Title")
+
         calendar.updateEvent(id, entity) shouldBe id
 
         val result = calendar.getEvent(id)!!
@@ -388,15 +398,14 @@ class AndroidCalendarTest {
             Events.STATUS to Events.STATUS_CONFIRMED
         ))
         val id = calendar.addEvent(entity)
-
         entity.entityValues.put(Events.TITLE, "New Title")
         entity.entityValues.putNull(Events.STATUS)          // triggers re-build
-        val newId = calendar.updateEvent(id, entity)
-        newId shouldNotBe id
 
+        val newId = calendar.updateEvent(id, entity)
+
+        newId shouldNotBe id
         // old event is deleted
         calendar.getEvent(id).shouldBeNull()
-
         // new event doesn't have status
         val newEvent = calendar.getEvent(newId)!!
         newEvent.entityValues.getAsInteger(Events.STATUS).shouldBeNull()   // verify that it's null
@@ -449,6 +458,7 @@ class AndroidCalendarTest {
             Events.DTEND to (testStartTime + Duration.ofHours(1)).toEpochMilli(),
             Events.TITLE to "Event with 1 instance"
         )))
+
         calendar.numInstances(id) shouldBe 1
     }
 
@@ -461,6 +471,7 @@ class AndroidCalendarTest {
             Events.TITLE to "Event with 5 instances",
             Events.RRULE to "FREQ=DAILY;COUNT=5"
         )))
+
         calendar.numInstances(id) shouldBe 5
     }
 
@@ -473,6 +484,7 @@ class AndroidCalendarTest {
             Events.TITLE to "Event without end",
             Events.RRULE to "FREQ=DAILY"
         )))
+
         calendar.numInstances(id).shouldBeNull()
     }
 
@@ -502,6 +514,7 @@ class AndroidCalendarTest {
             Events.TITLE to "Event with 2 years",
             Events.RRULE to "FREQ=DAILY;UNTIL=20240120T010203Z"
         )))
+
         calendar.numInstances(id) shouldBe 365 * 2 + 1
     }
 
@@ -515,6 +528,7 @@ class AndroidCalendarTest {
             Events.RRULE to "FREQ=DAILY;COUNT=5",
             Events.EXDATE to "20220121T010203Z"
         )))
+
         calendar.numInstances(id) shouldBe 4
     }
 
@@ -547,6 +561,7 @@ class AndroidCalendarTest {
                 ))
             )
         ))
+
         calendar.numInstances(id) shouldBe 5 - /* one canceled */ 1
     }
 
@@ -578,6 +593,7 @@ class AndroidCalendarTest {
                 ))
             )
         ))
+
         calendar.numInstances(id) shouldBe 5 + /* one extra outside the recurrence */ 1
     }
 
@@ -625,7 +641,6 @@ class AndroidCalendarTest {
                 ))
             )
         ))
-
         calendar.numInstances(id) shouldBe 0
 
         // this method should mark the event as deleted
@@ -667,10 +682,10 @@ class AndroidCalendarTest {
 
         // verify that event is still marked as dirty, but not as deleted
         val result = calendar.getEventRow(id)!!
-        assertSoftly(result) {
-            getAsInteger(Events.DIRTY) shouldBe 1
-            getAsInteger(Events.DELETED) shouldBe 0
-        }
+        result shouldMatchIgnoringExtraFields contentValuesOf(
+            Events.DIRTY to 1,
+            Events.DELETED to 0
+        )
     }
 
 
