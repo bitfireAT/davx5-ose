@@ -10,7 +10,7 @@ import androidx.core.content.contentValuesOf
 import at.bitfire.DefaultTimezoneRule
 import at.bitfire.synctools.icalendar.plusAssign
 import at.bitfire.synctools.mapping.jtx.JtxProperty
-import at.bitfire.synctools.test.assertContentValuesEqual
+import at.bitfire.synctools.test.shouldMatch
 import at.bitfire.synctools.util.AndroidTimeUtils.toTimestamp
 import at.techbee.jtx.JtxContract
 import net.fortuna.ical4j.model.ParameterList
@@ -40,12 +40,9 @@ class CompletedBuilderTest {
 
         builder.build(from = task, main = task, to = output)
 
-        assertContentValuesEqual(
-            contentValuesOf(
-                JtxContract.JtxICalObject.COMPLETED to null,
-                JtxContract.JtxICalObject.COMPLETED_TIMEZONE to null
-            ),
-            output.entityValues
+        output.entityValues shouldMatch contentValuesOf(
+            JtxContract.JtxICalObject.COMPLETED to null,
+            JtxContract.JtxICalObject.COMPLETED_TIMEZONE to null
         )
     }
 
@@ -59,12 +56,9 @@ class CompletedBuilderTest {
 
         builder.build(from = task, main = task, to = output)
 
-        assertContentValuesEqual(
-            contentValuesOf(
-                JtxContract.JtxICalObject.COMPLETED to 1_000_000L,
-                JtxContract.JtxICalObject.COMPLETED_TIMEZONE to "Z"
-            ),
-            output.entityValues
+        output.entityValues shouldMatch contentValuesOf(
+            JtxContract.JtxICalObject.COMPLETED to 1_000_000L,
+            JtxContract.JtxICalObject.COMPLETED_TIMEZONE to "Z"
         )
     }
 
@@ -79,12 +73,9 @@ class CompletedBuilderTest {
 
         builder.build(from = task, main = task, to = output)
 
-        assertContentValuesEqual(
-            contentValuesOf(
-                JtxContract.JtxICalObject.COMPLETED to completed.toTimestamp(),
-                JtxContract.JtxICalObject.COMPLETED_TIMEZONE to "Europe/Vienna"
-            ),
-            output.entityValues
+        output.entityValues shouldMatch contentValuesOf(
+            JtxContract.JtxICalObject.COMPLETED to completed.toTimestamp(),
+            JtxContract.JtxICalObject.COMPLETED_TIMEZONE to "Europe/Vienna"
         )
     }
 
@@ -98,12 +89,9 @@ class CompletedBuilderTest {
         builder.build(from = task, main = task, to = output)
 
         val expectedTimestamp = Instant.parse("2024-06-01T12:00:00Z")
-        assertContentValuesEqual(
-            contentValuesOf(
-                JtxContract.JtxICalObject.COMPLETED to expectedTimestamp.toTimestamp(),
-                JtxContract.JtxICalObject.COMPLETED_TIMEZONE to null
-            ),
-            output.entityValues
+        output.entityValues shouldMatch contentValuesOf(
+            JtxContract.JtxICalObject.COMPLETED to expectedTimestamp.toTimestamp(),
+            JtxContract.JtxICalObject.COMPLETED_TIMEZONE to null
         )
     }
 
@@ -118,12 +106,9 @@ class CompletedBuilderTest {
         builder.build(from = task, main = task, to = output)
 
         val expectedTimestamp = LocalDate.of(2025, 8, 15).toTimestamp()
-        assertContentValuesEqual(
-            contentValuesOf(
-                JtxContract.JtxICalObject.COMPLETED to expectedTimestamp,
-                JtxContract.JtxICalObject.COMPLETED_TIMEZONE to JtxContract.JtxICalObject.TZ_ALLDAY
-            ),
-            output.entityValues
+        output.entityValues shouldMatch contentValuesOf(
+            JtxContract.JtxICalObject.COMPLETED to expectedTimestamp,
+            JtxContract.JtxICalObject.COMPLETED_TIMEZONE to JtxContract.JtxICalObject.TZ_ALLDAY
         )
     }
 }

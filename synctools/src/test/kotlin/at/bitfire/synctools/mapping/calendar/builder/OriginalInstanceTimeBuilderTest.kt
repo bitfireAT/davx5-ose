@@ -11,7 +11,7 @@ import androidx.core.content.contentValuesOf
 import at.bitfire.dateTimeValue
 import at.bitfire.dateValue
 import at.bitfire.synctools.icalendar.propertyListOf
-import at.bitfire.synctools.test.assertContentValuesEqual
+import at.bitfire.synctools.test.shouldMatch
 import at.bitfire.synctools.util.getTimeZoneOrThrow
 import net.fortuna.ical4j.model.TimeZoneRegistryFactory
 import net.fortuna.ical4j.model.component.VEvent
@@ -42,10 +42,10 @@ class OriginalInstanceTimeBuilderTest {
             main = event,
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldMatch contentValuesOf(
             Events.ORIGINAL_ALL_DAY to null,
             Events.ORIGINAL_INSTANCE_TIME to null
-        ), result.entityValues)
+        )
     }
 
     @Test
@@ -62,10 +62,10 @@ class OriginalInstanceTimeBuilderTest {
             )),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldMatch contentValuesOf(
             Events.ORIGINAL_ALL_DAY to 1,
             Events.ORIGINAL_INSTANCE_TIME to 1594080000000L
-        ), result.entityValues)
+        )
     }
 
     @Test
@@ -82,10 +82,10 @@ class OriginalInstanceTimeBuilderTest {
             )),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldMatch contentValuesOf(
             Events.ORIGINAL_ALL_DAY to 0,
             Events.ORIGINAL_INSTANCE_TIME to 1594143000000L
-        ), result.entityValues)
+        )
     }
 
     @Test
@@ -102,10 +102,10 @@ class OriginalInstanceTimeBuilderTest {
             )),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldMatch contentValuesOf(
             Events.ORIGINAL_ALL_DAY to 1,
             Events.ORIGINAL_INSTANCE_TIME to 1594080000000L
-        ), result.entityValues)
+        )
     }
 
     @Test
@@ -122,10 +122,10 @@ class OriginalInstanceTimeBuilderTest {
             )),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldMatch contentValuesOf(
             Events.ORIGINAL_ALL_DAY to 0,
             Events.ORIGINAL_INSTANCE_TIME to 1594143000000L
-        ), result.entityValues)
+        )
     }
 
 }

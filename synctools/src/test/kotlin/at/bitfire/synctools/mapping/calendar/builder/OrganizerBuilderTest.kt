@@ -9,7 +9,7 @@ import android.content.Entity
 import android.provider.CalendarContract.Events
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.icalendar.propertyListOf
-import at.bitfire.synctools.test.assertContentValuesEqual
+import at.bitfire.synctools.test.shouldMatch
 import net.fortuna.ical4j.model.component.VEvent
 import net.fortuna.ical4j.model.parameter.Email
 import net.fortuna.ical4j.model.property.Attendee
@@ -32,10 +32,10 @@ class OrganizerBuilderTest {
             main = VEvent(),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldMatch contentValuesOf(
             Events.ORGANIZER to ownerAccount,
             Events.HAS_ATTENDEE_DATA to 0
-        ), result.entityValues)
+        )
     }
 
     @Test
@@ -49,10 +49,10 @@ class OrganizerBuilderTest {
             main = VEvent(),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldMatch contentValuesOf(
             Events.ORGANIZER to "organizer@example.com",
             Events.HAS_ATTENDEE_DATA to 1
-        ), result.entityValues)
+        )
     }
 
     @Test
@@ -66,10 +66,10 @@ class OrganizerBuilderTest {
             main = VEvent(),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldMatch contentValuesOf(
             Events.ORGANIZER to ownerAccount,
             Events.HAS_ATTENDEE_DATA to 1
-        ), result.entityValues)
+        )
     }
 
     @Test
@@ -84,10 +84,10 @@ class OrganizerBuilderTest {
             main = VEvent(),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldMatch contentValuesOf(
             Events.ORGANIZER to "organizer@example.com",
             Events.HAS_ATTENDEE_DATA to 1
-        ), result.entityValues)
+        )
     }
 
 }

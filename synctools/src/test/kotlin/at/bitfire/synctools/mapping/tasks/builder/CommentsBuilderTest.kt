@@ -10,7 +10,7 @@ import android.net.Uri
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.mapping.tasks.VToDoUtil
 import at.bitfire.synctools.storage.tasks.DmfsTaskList
-import at.bitfire.synctools.test.assertContentValuesEqual
+import at.bitfire.synctools.test.shouldMatch
 import io.mockk.every
 import io.mockk.mockk
 import net.fortuna.ical4j.model.property.Comment
@@ -49,10 +49,10 @@ class CommentsBuilderTest {
             to = result
         )
         assertEquals(1, result.subValues.size)
-        assertContentValuesEqual(contentValuesOf(
+        result.subValues.first().values shouldMatch contentValuesOf(
             DmfsComment.MIMETYPE to DmfsComment.CONTENT_ITEM_TYPE,
             DmfsComment.COMMENT to "This is a comment"
-        ), result.subValues.first().values)
+        )
         assertEquals(propertiesUri, result.subValues.first().uri)
     }
 
@@ -64,14 +64,14 @@ class CommentsBuilderTest {
             to = result
         )
         assertEquals(2, result.subValues.size)
-        assertContentValuesEqual(contentValuesOf(
+        result.subValues[0].values shouldMatch contentValuesOf(
             DmfsComment.MIMETYPE to DmfsComment.CONTENT_ITEM_TYPE,
             DmfsComment.COMMENT to "First comment"
-        ), result.subValues[0].values)
-        assertContentValuesEqual(contentValuesOf(
+        )
+        result.subValues[1].values shouldMatch contentValuesOf(
             DmfsComment.MIMETYPE to DmfsComment.CONTENT_ITEM_TYPE,
             DmfsComment.COMMENT to "Second comment"
-        ), result.subValues[1].values)
+        )
     }
 
 }

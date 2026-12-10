@@ -10,7 +10,7 @@ import androidx.core.content.contentValuesOf
 import at.bitfire.dateTimeValue
 import at.bitfire.dateValue
 import at.bitfire.synctools.icalendar.plusAssign
-import at.bitfire.synctools.test.assertContentValuesEqual
+import at.bitfire.synctools.test.shouldMatch
 import at.bitfire.synctools.util.getTimeZoneOrThrow
 import at.techbee.jtx.JtxContract
 import net.fortuna.ical4j.model.DateList
@@ -43,15 +43,12 @@ class RecurrenceFieldsBuilderTest {
 
         builder.build(from = task, main = task, to = output)
 
-        assertContentValuesEqual(
-            expected = contentValuesOf(
-                JtxContract.JtxICalObject.RECURID to null,
-                JtxContract.JtxICalObject.RECURID_TIMEZONE to null,
-                JtxContract.JtxICalObject.RRULE to null,
-                JtxContract.JtxICalObject.RDATE to null,
-                JtxContract.JtxICalObject.EXDATE to null,
-            ),
-            actual = output.entityValues
+        output.entityValues shouldMatch contentValuesOf(
+            JtxContract.JtxICalObject.RECURID to null,
+            JtxContract.JtxICalObject.RECURID_TIMEZONE to null,
+            JtxContract.JtxICalObject.RRULE to null,
+            JtxContract.JtxICalObject.RDATE to null,
+            JtxContract.JtxICalObject.EXDATE to null,
         )
     }
 
@@ -65,15 +62,12 @@ class RecurrenceFieldsBuilderTest {
 
         builder.build(from = task, main = task, to = output)
 
-        assertContentValuesEqual(
-            expected = contentValuesOf(
-                JtxContract.JtxICalObject.RECURID to null,
-                JtxContract.JtxICalObject.RECURID_TIMEZONE to null,
-                JtxContract.JtxICalObject.RRULE to "FREQ=DAILY;COUNT=5",
-                JtxContract.JtxICalObject.RDATE to null,
-                JtxContract.JtxICalObject.EXDATE to null,
-            ),
-            actual = output.entityValues
+        output.entityValues shouldMatch contentValuesOf(
+            JtxContract.JtxICalObject.RECURID to null,
+            JtxContract.JtxICalObject.RECURID_TIMEZONE to null,
+            JtxContract.JtxICalObject.RRULE to "FREQ=DAILY;COUNT=5",
+            JtxContract.JtxICalObject.RDATE to null,
+            JtxContract.JtxICalObject.EXDATE to null,
         )
     }
 
@@ -88,15 +82,12 @@ class RecurrenceFieldsBuilderTest {
 
         builder.build(from = task, main = task, to = output)
 
-        assertContentValuesEqual(
-            expected = contentValuesOf(
-                JtxContract.JtxICalObject.RECURID to null,
-                JtxContract.JtxICalObject.RECURID_TIMEZONE to null,
-                JtxContract.JtxICalObject.RRULE to "FREQ=DAILY;COUNT=5",
-                JtxContract.JtxICalObject.RDATE to "1779451200000",
-                JtxContract.JtxICalObject.EXDATE to null,
-            ),
-            actual = output.entityValues
+        output.entityValues shouldMatch contentValuesOf(
+            JtxContract.JtxICalObject.RECURID to null,
+            JtxContract.JtxICalObject.RECURID_TIMEZONE to null,
+            JtxContract.JtxICalObject.RRULE to "FREQ=DAILY;COUNT=5",
+            JtxContract.JtxICalObject.RDATE to "1779451200000",
+            JtxContract.JtxICalObject.EXDATE to null,
         )
     }
 
@@ -111,15 +102,12 @@ class RecurrenceFieldsBuilderTest {
 
         builder.build(from = task, main = task, to = output)
 
-        assertContentValuesEqual(
-            expected = contentValuesOf(
-                JtxContract.JtxICalObject.RECURID to null,
-                JtxContract.JtxICalObject.RECURID_TIMEZONE to null,
-                JtxContract.JtxICalObject.RRULE to "FREQ=DAILY;COUNT=5",
-                JtxContract.JtxICalObject.RDATE to null,
-                JtxContract.JtxICalObject.EXDATE to null,
-            ),
-            actual = output.entityValues
+        output.entityValues shouldMatch contentValuesOf(
+            JtxContract.JtxICalObject.RECURID to null,
+            JtxContract.JtxICalObject.RECURID_TIMEZONE to null,
+            JtxContract.JtxICalObject.RRULE to "FREQ=DAILY;COUNT=5",
+            JtxContract.JtxICalObject.RDATE to null,
+            JtxContract.JtxICalObject.EXDATE to null,
         )
     }
 
@@ -138,15 +126,12 @@ class RecurrenceFieldsBuilderTest {
 
         builder.build(from = task, main = task, to = output)
 
-        assertContentValuesEqual(
-            expected = contentValuesOf(
-                JtxContract.JtxICalObject.RECURID to null,
-                JtxContract.JtxICalObject.RECURID_TIMEZONE to null,
-                JtxContract.JtxICalObject.RRULE to "FREQ=DAILY;COUNT=5",
-                JtxContract.JtxICalObject.RDATE to "1779451200000,1779624000000,1779710400000",
-                JtxContract.JtxICalObject.EXDATE to null,
-            ),
-            actual = output.entityValues
+        output.entityValues shouldMatch contentValuesOf(
+            JtxContract.JtxICalObject.RECURID to null,
+            JtxContract.JtxICalObject.RECURID_TIMEZONE to null,
+            JtxContract.JtxICalObject.RRULE to "FREQ=DAILY;COUNT=5",
+            JtxContract.JtxICalObject.RDATE to "1779451200000,1779624000000,1779710400000",
+            JtxContract.JtxICalObject.EXDATE to null,
         )
     }
 
@@ -161,15 +146,12 @@ class RecurrenceFieldsBuilderTest {
 
         builder.build(from = task, main = task, to = output)
 
-        assertContentValuesEqual(
-            expected = contentValuesOf(
-                JtxContract.JtxICalObject.RECURID to null,
-                JtxContract.JtxICalObject.RECURID_TIMEZONE to null,
-                JtxContract.JtxICalObject.RRULE to "FREQ=DAILY;COUNT=5",
-                JtxContract.JtxICalObject.RDATE to null,
-                JtxContract.JtxICalObject.EXDATE to "1779451200000",
-            ),
-            actual = output.entityValues
+        output.entityValues shouldMatch contentValuesOf(
+            JtxContract.JtxICalObject.RECURID to null,
+            JtxContract.JtxICalObject.RECURID_TIMEZONE to null,
+            JtxContract.JtxICalObject.RRULE to "FREQ=DAILY;COUNT=5",
+            JtxContract.JtxICalObject.RDATE to null,
+            JtxContract.JtxICalObject.EXDATE to "1779451200000",
         )
     }
 
@@ -184,15 +166,12 @@ class RecurrenceFieldsBuilderTest {
 
         builder.build(from = task, main = task, to = output)
 
-        assertContentValuesEqual(
-            expected = contentValuesOf(
-                JtxContract.JtxICalObject.RECURID to null,
-                JtxContract.JtxICalObject.RECURID_TIMEZONE to null,
-                JtxContract.JtxICalObject.RRULE to "FREQ=DAILY;COUNT=5",
-                JtxContract.JtxICalObject.RDATE to null,
-                JtxContract.JtxICalObject.EXDATE to null,
-            ),
-            actual = output.entityValues
+        output.entityValues shouldMatch contentValuesOf(
+            JtxContract.JtxICalObject.RECURID to null,
+            JtxContract.JtxICalObject.RECURID_TIMEZONE to null,
+            JtxContract.JtxICalObject.RRULE to "FREQ=DAILY;COUNT=5",
+            JtxContract.JtxICalObject.RDATE to null,
+            JtxContract.JtxICalObject.EXDATE to null,
         )
     }
 
@@ -211,15 +190,12 @@ class RecurrenceFieldsBuilderTest {
 
         builder.build(from = task, main = task, to = output)
 
-        assertContentValuesEqual(
-            expected = contentValuesOf(
-                JtxContract.JtxICalObject.RECURID to null,
-                JtxContract.JtxICalObject.RECURID_TIMEZONE to null,
-                JtxContract.JtxICalObject.RRULE to "FREQ=DAILY;COUNT=5",
-                JtxContract.JtxICalObject.RDATE to null,
-                JtxContract.JtxICalObject.EXDATE to "1779451200000,1779624000000,1779710400000",
-            ),
-            actual = output.entityValues
+        output.entityValues shouldMatch contentValuesOf(
+            JtxContract.JtxICalObject.RECURID to null,
+            JtxContract.JtxICalObject.RECURID_TIMEZONE to null,
+            JtxContract.JtxICalObject.RRULE to "FREQ=DAILY;COUNT=5",
+            JtxContract.JtxICalObject.RDATE to null,
+            JtxContract.JtxICalObject.EXDATE to "1779451200000,1779624000000,1779710400000",
         )
     }
 
@@ -237,15 +213,12 @@ class RecurrenceFieldsBuilderTest {
 
         builder.build(from = exception, main = task, to = output)
 
-        assertContentValuesEqual(
-            expected = contentValuesOf(
-                JtxContract.JtxICalObject.RECURID to "20260516T120000",
-                JtxContract.JtxICalObject.RECURID_TIMEZONE to "Europe/Vienna",
-                JtxContract.JtxICalObject.RRULE to null,
-                JtxContract.JtxICalObject.RDATE to null,
-                JtxContract.JtxICalObject.EXDATE to null,
-            ),
-            actual = output.entityValues
+        output.entityValues shouldMatch contentValuesOf(
+            JtxContract.JtxICalObject.RECURID to "20260516T120000",
+            JtxContract.JtxICalObject.RECURID_TIMEZONE to "Europe/Vienna",
+            JtxContract.JtxICalObject.RRULE to null,
+            JtxContract.JtxICalObject.RDATE to null,
+            JtxContract.JtxICalObject.EXDATE to null,
         )
     }
 
@@ -263,15 +236,12 @@ class RecurrenceFieldsBuilderTest {
 
         builder.build(from = exception, main = task, to = output)
 
-        assertContentValuesEqual(
-            expected = contentValuesOf(
-                JtxContract.JtxICalObject.RECURID to "20260516T120000Z",
-                JtxContract.JtxICalObject.RECURID_TIMEZONE to ZoneOffset.UTC.id,
-                JtxContract.JtxICalObject.RRULE to null,
-                JtxContract.JtxICalObject.RDATE to null,
-                JtxContract.JtxICalObject.EXDATE to null,
-            ),
-            actual = output.entityValues
+        output.entityValues shouldMatch contentValuesOf(
+            JtxContract.JtxICalObject.RECURID to "20260516T120000Z",
+            JtxContract.JtxICalObject.RECURID_TIMEZONE to ZoneOffset.UTC.id,
+            JtxContract.JtxICalObject.RRULE to null,
+            JtxContract.JtxICalObject.RDATE to null,
+            JtxContract.JtxICalObject.EXDATE to null,
         )
     }
 
@@ -289,15 +259,12 @@ class RecurrenceFieldsBuilderTest {
 
         builder.build(from = exception, main = task, to = output)
 
-        assertContentValuesEqual(
-            expected = contentValuesOf(
-                JtxContract.JtxICalObject.RECURID to "20260516T120000",
-                JtxContract.JtxICalObject.RECURID_TIMEZONE to null,
-                JtxContract.JtxICalObject.RRULE to null,
-                JtxContract.JtxICalObject.RDATE to null,
-                JtxContract.JtxICalObject.EXDATE to null,
-            ),
-            actual = output.entityValues
+        output.entityValues shouldMatch contentValuesOf(
+            JtxContract.JtxICalObject.RECURID to "20260516T120000",
+            JtxContract.JtxICalObject.RECURID_TIMEZONE to null,
+            JtxContract.JtxICalObject.RRULE to null,
+            JtxContract.JtxICalObject.RDATE to null,
+            JtxContract.JtxICalObject.EXDATE to null,
         )
     }
 
@@ -315,15 +282,12 @@ class RecurrenceFieldsBuilderTest {
 
         builder.build(from = exception, main = task, to = output)
 
-        assertContentValuesEqual(
-            expected = contentValuesOf(
-                JtxContract.JtxICalObject.RECURID to "20260523",
-                JtxContract.JtxICalObject.RECURID_TIMEZONE to JtxContract.JtxICalObject.TZ_ALLDAY,
-                JtxContract.JtxICalObject.RRULE to null,
-                JtxContract.JtxICalObject.RDATE to null,
-                JtxContract.JtxICalObject.EXDATE to null,
-            ),
-            actual = output.entityValues
+        output.entityValues shouldMatch contentValuesOf(
+            JtxContract.JtxICalObject.RECURID to "20260523",
+            JtxContract.JtxICalObject.RECURID_TIMEZONE to JtxContract.JtxICalObject.TZ_ALLDAY,
+            JtxContract.JtxICalObject.RRULE to null,
+            JtxContract.JtxICalObject.RDATE to null,
+            JtxContract.JtxICalObject.EXDATE to null,
         )
     }
 }

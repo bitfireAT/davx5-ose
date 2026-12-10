@@ -10,7 +10,7 @@ import android.net.Uri
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.mapping.tasks.VToDoUtil
 import at.bitfire.synctools.storage.tasks.DmfsTaskList
-import at.bitfire.synctools.test.assertContentValuesEqual
+import at.bitfire.synctools.test.shouldMatch
 import io.mockk.every
 import io.mockk.mockk
 import net.fortuna.ical4j.model.parameter.RelType
@@ -53,11 +53,11 @@ class RelationsBuilderTest {
             to = result
         )
         assertEquals(1, result.subValues.size)
-        assertContentValuesEqual(contentValuesOf(
+        result.subValues.first().values shouldMatch contentValuesOf(
             Relation.MIMETYPE to Relation.CONTENT_ITEM_TYPE,
             Relation.RELATED_UID to "parent-uid",
             Relation.RELATED_TYPE to Relation.RELTYPE_PARENT
-        ), result.subValues.first().values)
+        )
         assertEquals(propertiesUri, result.subValues.first().uri)
     }
 
@@ -70,11 +70,11 @@ class RelationsBuilderTest {
             to = result
         )
         assertEquals(1, result.subValues.size)
-        assertContentValuesEqual(contentValuesOf(
+        result.subValues.first().values shouldMatch contentValuesOf(
             Relation.MIMETYPE to Relation.CONTENT_ITEM_TYPE,
             Relation.RELATED_UID to "child-uid",
             Relation.RELATED_TYPE to Relation.RELTYPE_CHILD
-        ), result.subValues.first().values)
+        )
     }
 
     @Test
@@ -86,11 +86,11 @@ class RelationsBuilderTest {
             to = result
         )
         assertEquals(1, result.subValues.size)
-        assertContentValuesEqual(contentValuesOf(
+        result.subValues.first().values shouldMatch contentValuesOf(
             Relation.MIMETYPE to Relation.CONTENT_ITEM_TYPE,
             Relation.RELATED_UID to "sibling-uid",
             Relation.RELATED_TYPE to Relation.RELTYPE_SIBLING
-        ), result.subValues.first().values)
+        )
     }
 
 }

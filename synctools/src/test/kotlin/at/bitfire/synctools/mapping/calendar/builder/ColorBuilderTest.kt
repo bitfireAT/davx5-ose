@@ -10,7 +10,7 @@ import android.provider.CalendarContract.Events
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.icalendar.Css3Color
 import at.bitfire.synctools.icalendar.propertyListOf
-import at.bitfire.synctools.test.assertContentValuesEqual
+import at.bitfire.synctools.test.shouldMatch
 import io.mockk.every
 import io.mockk.impl.annotations.SpyK
 import io.mockk.junit4.MockKRule
@@ -40,12 +40,9 @@ class ColorBuilderTest {
             main = VEvent(),
             to = result
         )
-        assertContentValuesEqual(
-            contentValuesOf(
-                Events.EVENT_COLOR_KEY to null,
-                Events.EVENT_COLOR to null
-            ),
-            result.entityValues
+        result.entityValues shouldMatch contentValuesOf(
+            Events.EVENT_COLOR_KEY to null,
+            Events.EVENT_COLOR to null
         )
     }
 
@@ -60,11 +57,8 @@ class ColorBuilderTest {
             main = VEvent(),
             to = result
         )
-        assertContentValuesEqual(
-            contentValuesOf(
-                Events.EVENT_COLOR_KEY to color.name
-            ),
-            result.entityValues
+        result.entityValues shouldMatch contentValuesOf(
+            Events.EVENT_COLOR_KEY to color.name
         )
     }
 
@@ -79,12 +73,9 @@ class ColorBuilderTest {
             main = VEvent(),
             to = result
         )
-        assertContentValuesEqual(
-            contentValuesOf(
-                Events.EVENT_COLOR_KEY to null,
-                Events.EVENT_COLOR to null
-            ),
-            result.entityValues
+        result.entityValues shouldMatch contentValuesOf(
+            Events.EVENT_COLOR_KEY to null,
+            Events.EVENT_COLOR to null
         )
     }
 

@@ -10,7 +10,7 @@ import android.provider.CalendarContract.ExtendedProperties
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.icalendar.plusAssign
 import at.bitfire.synctools.storage.calendar.EventsContract
-import at.bitfire.synctools.test.assertContentValuesEqual
+import at.bitfire.synctools.test.shouldMatch
 import net.fortuna.ical4j.model.TextList
 import net.fortuna.ical4j.model.component.VEvent
 import net.fortuna.ical4j.model.property.Categories
@@ -36,12 +36,9 @@ class CategoriesBuilderTest {
             to = result
         )
         assertEquals(1, result.subValues.size)
-        assertContentValuesEqual(
-            contentValuesOf(
-                ExtendedProperties.NAME to EventsContract.EXTNAME_CATEGORIES,
-                ExtendedProperties.VALUE to "Cat 1\\Cat2"
-            ),
-            result.subValues.first().values
+        result.subValues.first().values shouldMatch contentValuesOf(
+            ExtendedProperties.NAME to EventsContract.EXTNAME_CATEGORIES,
+            ExtendedProperties.VALUE to "Cat 1\\Cat2"
         )
     }
 

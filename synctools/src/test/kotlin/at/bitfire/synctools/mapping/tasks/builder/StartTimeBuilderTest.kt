@@ -8,7 +8,7 @@ import android.content.ContentValues
 import android.content.Entity
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.mapping.tasks.VToDoUtil
-import at.bitfire.synctools.test.assertContentValuesEqual
+import at.bitfire.synctools.test.shouldMatch
 import net.fortuna.ical4j.model.property.DtStart
 import org.dmfs.tasks.contract.TaskContract.Tasks
 import org.junit.Test
@@ -31,9 +31,9 @@ class StartTimeBuilderTest {
             from = VToDoUtil.build(),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldMatch contentValuesOf(
             Tasks.DTSTART to null
-        ), result.entityValues)
+        )
     }
 
     @Test
@@ -43,9 +43,9 @@ class StartTimeBuilderTest {
             from = VToDoUtil.build(DtStart(LocalDate.of(2025, 1, 15))),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldMatch contentValuesOf(
             Tasks.DTSTART to 1736899200000L   // 2025-01-15 00:00:00 UTC
-        ), result.entityValues)
+        )
     }
 
     @Test
@@ -56,9 +56,9 @@ class StartTimeBuilderTest {
             from = VToDoUtil.build(DtStart(ts)),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldMatch contentValuesOf(
             Tasks.DTSTART to ts.toInstant().toEpochMilli()
-        ), result.entityValues)
+        )
     }
 
 }

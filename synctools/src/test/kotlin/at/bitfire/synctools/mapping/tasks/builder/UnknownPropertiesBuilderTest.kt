@@ -12,7 +12,7 @@ import at.bitfire.synctools.mapping.UnknownProperty
 import at.bitfire.synctools.mapping.tasks.VToDoUtil
 import at.bitfire.synctools.storage.tasks.DmfsTaskList
 import at.bitfire.synctools.storage.tasks.DmfsTasksContract.UNKNOWN_PROPERTY_DATA
-import at.bitfire.synctools.test.assertContentValuesEqual
+import at.bitfire.synctools.test.shouldMatch
 import io.mockk.every
 import io.mockk.mockk
 import net.fortuna.ical4j.model.ParameterList
@@ -58,10 +58,10 @@ class UnknownPropertiesBuilderTest {
             to = result
         )
         assertEquals(1, result.subValues.size)
-        assertContentValuesEqual(contentValuesOf(
+        result.subValues.first().values shouldMatch contentValuesOf(
             Properties.MIMETYPE to UnknownProperty.CONTENT_ITEM_TYPE,
             UNKNOWN_PROPERTY_DATA to "[\"X-Some-Property\",\"Some Value\",{\"Param1\":\"Value1\",\"Param2\":\"Value2\"}]"
-        ), result.subValues.first().values)
+        )
         assertEquals(propertiesUri, result.subValues.first().uri)
     }
 
@@ -84,10 +84,10 @@ class UnknownPropertiesBuilderTest {
             to = result
         )
         assertEquals(1, result.subValues.size)
-        assertContentValuesEqual(contentValuesOf(
+        result.subValues.first().values shouldMatch contentValuesOf(
             Properties.MIMETYPE to UnknownProperty.CONTENT_ITEM_TYPE,
             UNKNOWN_PROPERTY_DATA to "[\"EXRULE\",\"FREQ=WEEKLY\"]"
-        ), result.subValues.first().values)
+        )
     }
 
 }

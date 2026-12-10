@@ -8,7 +8,7 @@ import android.content.ContentValues
 import android.content.Entity
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.mapping.tasks.VToDoUtil
-import at.bitfire.synctools.test.assertContentValuesEqual
+import at.bitfire.synctools.test.shouldMatch
 import net.fortuna.ical4j.model.property.Priority
 import org.dmfs.tasks.contract.TaskContract.Tasks
 import org.junit.Test
@@ -28,9 +28,9 @@ class PriorityBuilderTest {
             from = VToDoUtil.build(),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldMatch contentValuesOf(
             Tasks.PRIORITY to Priority.VALUE_UNDEFINED
-        ), result.entityValues)
+        )
     }
 
     @Test
@@ -40,9 +40,9 @@ class PriorityBuilderTest {
             from = VToDoUtil.build(Priority(5)),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldMatch contentValuesOf(
             Tasks.PRIORITY to 5
-        ), result.entityValues)
+        )
     }
 
 }

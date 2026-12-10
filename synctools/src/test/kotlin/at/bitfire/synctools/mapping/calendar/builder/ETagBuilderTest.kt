@@ -8,7 +8,7 @@ import android.content.ContentValues
 import android.content.Entity
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.storage.calendar.EventsContract
-import at.bitfire.synctools.test.assertContentValuesEqual
+import at.bitfire.synctools.test.shouldMatch
 import net.fortuna.ical4j.model.component.VEvent
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -28,10 +28,10 @@ class ETagBuilderTest {
             main = event,
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldMatch contentValuesOf(
             EventsContract.COLUMN_ETAG to "ETag",
             EventsContract.COLUMN_SCHEDULE_TAG to "ScheduleTag"
-        ), result.entityValues)
+        )
     }
 
     @Test
@@ -42,10 +42,10 @@ class ETagBuilderTest {
             main = VEvent(),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldMatch contentValuesOf(
             EventsContract.COLUMN_ETAG to null,
             EventsContract.COLUMN_SCHEDULE_TAG to null
-        ), result.entityValues)
+        )
     }
 
 }

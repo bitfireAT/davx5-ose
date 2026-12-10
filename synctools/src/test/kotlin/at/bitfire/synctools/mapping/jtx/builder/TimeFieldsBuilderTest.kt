@@ -10,7 +10,7 @@ import androidx.core.content.contentValuesOf
 import at.bitfire.dateTimeValue
 import at.bitfire.dateValue
 import at.bitfire.synctools.icalendar.plusAssign
-import at.bitfire.synctools.test.assertContentValuesEqual
+import at.bitfire.synctools.test.shouldMatch
 import at.bitfire.synctools.util.getTimeZoneOrThrow
 import at.techbee.jtx.JtxContract
 import net.fortuna.ical4j.model.TimeZoneRegistryFactory
@@ -43,17 +43,14 @@ class TimeFieldsBuilderTest {
 
         builder.build(from = journal, main = main, output)
 
-        assertContentValuesEqual(
-            contentValuesOf(
-                JtxContract.JtxICalObject.DTSTART to 1779105600000L,
-                JtxContract.JtxICalObject.DTSTART_TIMEZONE to "Z",
-                JtxContract.JtxICalObject.DTEND to null,
-                JtxContract.JtxICalObject.DTEND_TIMEZONE to null,
-                JtxContract.JtxICalObject.DUE to null,
-                JtxContract.JtxICalObject.DUE_TIMEZONE to null,
-                JtxContract.JtxICalObject.DURATION to null
-            ),
-            output.entityValues
+        output.entityValues shouldMatch contentValuesOf(
+            JtxContract.JtxICalObject.DTSTART to 1779105600000L,
+            JtxContract.JtxICalObject.DTSTART_TIMEZONE to "Z",
+            JtxContract.JtxICalObject.DTEND to null,
+            JtxContract.JtxICalObject.DTEND_TIMEZONE to null,
+            JtxContract.JtxICalObject.DUE to null,
+            JtxContract.JtxICalObject.DUE_TIMEZONE to null,
+            JtxContract.JtxICalObject.DURATION to null
         )
     }
 
@@ -64,17 +61,14 @@ class TimeFieldsBuilderTest {
 
         builder.build(from = journal, main = journal, output)
 
-        assertContentValuesEqual(
-            contentValuesOf(
-                JtxContract.JtxICalObject.DTSTART to null,
-                JtxContract.JtxICalObject.DTSTART_TIMEZONE to null,
-                JtxContract.JtxICalObject.DTEND to null,
-                JtxContract.JtxICalObject.DTEND_TIMEZONE to null,
-                JtxContract.JtxICalObject.DUE to null,
-                JtxContract.JtxICalObject.DUE_TIMEZONE to null,
-                JtxContract.JtxICalObject.DURATION to null
-            ),
-            output.entityValues
+        output.entityValues shouldMatch contentValuesOf(
+            JtxContract.JtxICalObject.DTSTART to null,
+            JtxContract.JtxICalObject.DTSTART_TIMEZONE to null,
+            JtxContract.JtxICalObject.DTEND to null,
+            JtxContract.JtxICalObject.DTEND_TIMEZONE to null,
+            JtxContract.JtxICalObject.DUE to null,
+            JtxContract.JtxICalObject.DUE_TIMEZONE to null,
+            JtxContract.JtxICalObject.DURATION to null
         )
     }
 
@@ -106,17 +100,14 @@ class TimeFieldsBuilderTest {
 
         builder.build(from = journal, main = journal, output)
 
-        assertContentValuesEqual(
-            contentValuesOf(
-                JtxContract.JtxICalObject.DTSTART to 1779105600000L,
-                JtxContract.JtxICalObject.DTSTART_TIMEZONE to "Z",
-                JtxContract.JtxICalObject.DTEND to null,
-                JtxContract.JtxICalObject.DTEND_TIMEZONE to null,
-                JtxContract.JtxICalObject.DUE to null,
-                JtxContract.JtxICalObject.DUE_TIMEZONE to null,
-                JtxContract.JtxICalObject.DURATION to null
-            ),
-            output.entityValues
+        output.entityValues shouldMatch contentValuesOf(
+            JtxContract.JtxICalObject.DTSTART to 1779105600000L,
+            JtxContract.JtxICalObject.DTSTART_TIMEZONE to "Z",
+            JtxContract.JtxICalObject.DTEND to null,
+            JtxContract.JtxICalObject.DTEND_TIMEZONE to null,
+            JtxContract.JtxICalObject.DUE to null,
+            JtxContract.JtxICalObject.DUE_TIMEZONE to null,
+            JtxContract.JtxICalObject.DURATION to null
         )
     }
 
@@ -127,17 +118,14 @@ class TimeFieldsBuilderTest {
 
         builder.build(from = journal, main = journal, output)
 
-        assertContentValuesEqual(
-            contentValuesOf(
-                JtxContract.JtxICalObject.DTSTART to null,
-                JtxContract.JtxICalObject.DTSTART_TIMEZONE to null,
-                JtxContract.JtxICalObject.DTEND to null,
-                JtxContract.JtxICalObject.DTEND_TIMEZONE to null,
-                JtxContract.JtxICalObject.DUE to null,
-                JtxContract.JtxICalObject.DUE_TIMEZONE to null,
-                JtxContract.JtxICalObject.DURATION to null
-            ),
-            output.entityValues
+        output.entityValues shouldMatch contentValuesOf(
+            JtxContract.JtxICalObject.DTSTART to null,
+            JtxContract.JtxICalObject.DTSTART_TIMEZONE to null,
+            JtxContract.JtxICalObject.DTEND to null,
+            JtxContract.JtxICalObject.DTEND_TIMEZONE to null,
+            JtxContract.JtxICalObject.DUE to null,
+            JtxContract.JtxICalObject.DUE_TIMEZONE to null,
+            JtxContract.JtxICalObject.DURATION to null
         )
     }
 
@@ -151,17 +139,14 @@ class TimeFieldsBuilderTest {
 
         builder.build(from = journal, main = journal, output)
 
-        assertContentValuesEqual(
-            contentValuesOf(
-                JtxContract.JtxICalObject.DTSTART to 1779098400000L,
-                JtxContract.JtxICalObject.DTSTART_TIMEZONE to "Europe/Vienna",
-                JtxContract.JtxICalObject.DTEND to null,
-                JtxContract.JtxICalObject.DTEND_TIMEZONE to null,
-                JtxContract.JtxICalObject.DUE to 1779235200000L,
-                JtxContract.JtxICalObject.DUE_TIMEZONE to "Europe/Vienna",
-                JtxContract.JtxICalObject.DURATION to null
-            ),
-            output.entityValues
+        output.entityValues shouldMatch contentValuesOf(
+            JtxContract.JtxICalObject.DTSTART to 1779098400000L,
+            JtxContract.JtxICalObject.DTSTART_TIMEZONE to "Europe/Vienna",
+            JtxContract.JtxICalObject.DTEND to null,
+            JtxContract.JtxICalObject.DTEND_TIMEZONE to null,
+            JtxContract.JtxICalObject.DUE to 1779235200000L,
+            JtxContract.JtxICalObject.DUE_TIMEZONE to "Europe/Vienna",
+            JtxContract.JtxICalObject.DURATION to null
         )
     }
 
@@ -175,17 +160,14 @@ class TimeFieldsBuilderTest {
 
         builder.build(from = journal, main = journal, output)
 
-        assertContentValuesEqual(
-            contentValuesOf(
-                JtxContract.JtxICalObject.DTSTART to 1779062400000L,
-                JtxContract.JtxICalObject.DTSTART_TIMEZONE to "Europe/Vienna",
-                JtxContract.JtxICalObject.DTEND to null,
-                JtxContract.JtxICalObject.DTEND_TIMEZONE to null,
-                JtxContract.JtxICalObject.DUE to 1779271200000L,
-                JtxContract.JtxICalObject.DUE_TIMEZONE to "Europe/Vienna",
-                JtxContract.JtxICalObject.DURATION to null
-            ),
-            output.entityValues
+        output.entityValues shouldMatch contentValuesOf(
+            JtxContract.JtxICalObject.DTSTART to 1779062400000L,
+            JtxContract.JtxICalObject.DTSTART_TIMEZONE to "Europe/Vienna",
+            JtxContract.JtxICalObject.DTEND to null,
+            JtxContract.JtxICalObject.DTEND_TIMEZONE to null,
+            JtxContract.JtxICalObject.DUE to 1779271200000L,
+            JtxContract.JtxICalObject.DUE_TIMEZONE to "Europe/Vienna",
+            JtxContract.JtxICalObject.DURATION to null
         )
     }
 
@@ -199,17 +181,14 @@ class TimeFieldsBuilderTest {
 
         builder.build(from = journal, main = journal, output)
 
-        assertContentValuesEqual(
-            contentValuesOf(
-                JtxContract.JtxICalObject.DTSTART to 1779098400000L,
-                JtxContract.JtxICalObject.DTSTART_TIMEZONE to "Europe/Vienna",
-                JtxContract.JtxICalObject.DTEND to null,
-                JtxContract.JtxICalObject.DTEND_TIMEZONE to null,
-                JtxContract.JtxICalObject.DUE to null,
-                JtxContract.JtxICalObject.DUE_TIMEZONE to null,
-                JtxContract.JtxICalObject.DURATION to "P1D"
-            ),
-            output.entityValues
+        output.entityValues shouldMatch contentValuesOf(
+            JtxContract.JtxICalObject.DTSTART to 1779098400000L,
+            JtxContract.JtxICalObject.DTSTART_TIMEZONE to "Europe/Vienna",
+            JtxContract.JtxICalObject.DTEND to null,
+            JtxContract.JtxICalObject.DTEND_TIMEZONE to null,
+            JtxContract.JtxICalObject.DUE to null,
+            JtxContract.JtxICalObject.DUE_TIMEZONE to null,
+            JtxContract.JtxICalObject.DURATION to "P1D"
         )
     }
 

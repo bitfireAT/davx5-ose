@@ -13,7 +13,7 @@ import at.bitfire.synctools.storage.LocalStorageClient
 import at.bitfire.synctools.storage.LocalStorageException
 import at.bitfire.synctools.storage.TaskProvider
 import at.bitfire.synctools.test.GrantPermissionOrSkipRule
-import at.bitfire.synctools.test.assertJtxObjectAndExceptionsEqual
+import at.bitfire.synctools.test.shouldMatch
 import at.bitfire.synctools.test.withJtxId
 import at.bitfire.synctools.verifyCompat
 import at.techbee.jtx.JtxContract
@@ -96,7 +96,7 @@ class JtxRecurringCollectionTest {
 
         // verify stored data
         val result = recurringCollection.getById(mainId)
-        assertJtxObjectAndExceptionsEqual(addedWithId, result!!, onlyFieldsInExpected = true)
+        result!!.shouldMatch(addedWithId, onlyFieldsInExpected = true)
     }
 
     @Test
@@ -109,7 +109,7 @@ class JtxRecurringCollectionTest {
             "${JtxContract.JtxICalObject.UID}=?",
             arrayOf(uid)
         )
-        assertJtxObjectAndExceptionsEqual(addedWithId, result!!, onlyFieldsInExpected = true)
+        result!!.shouldMatch(addedWithId, onlyFieldsInExpected = true)
     }
 
     @Test
@@ -160,8 +160,8 @@ class JtxRecurringCollectionTest {
 
         val orderedResult = result.sortedBy { it.main.entityValues.getAsLong(JtxContract.JtxICalObject.ID) }
         assertEquals(2, orderedResult.size)
-        assertJtxObjectAndExceptionsEqual(obj1.withJtxId(id1), orderedResult[0], onlyFieldsInExpected = true)
-        assertJtxObjectAndExceptionsEqual(obj2.withJtxId(id2), orderedResult[1], onlyFieldsInExpected = true)
+        orderedResult[0].shouldMatch(obj1.withJtxId(id1), onlyFieldsInExpected = true)
+        orderedResult[1].shouldMatch(obj2.withJtxId(id2), onlyFieldsInExpected = true)
     }
 
     @Test
@@ -233,11 +233,7 @@ class JtxRecurringCollectionTest {
         }
 
         val result = recurringCollection.getById(addedId)
-        assertJtxObjectAndExceptionsEqual(
-            updatedObj.toJtxObjectAndExceptions().withJtxId(addedId),
-            result!!,
-            onlyFieldsInExpected = true
-        )
+        result!!.shouldMatch(updatedObj.toJtxObjectAndExceptions().withJtxId(addedId), onlyFieldsInExpected = true)
     }
 
     @Test
@@ -576,15 +572,13 @@ class JtxRecurringCollectionTest {
         recurringCollection.processDeletedExceptions()
 
         val result = recurringCollection.getById(mainId)!!
-        assertJtxObjectAndExceptionsEqual(
-            JtxObjectAndExceptions(
-                main = Entity(ContentValues(mainValues).apply {
-                    put(JtxContract.JtxICalObject.DIRTY, 1)
-                    put(JtxContract.JtxICalObject.SEQUENCE, 16)
-                }),
-                exceptions = listOf(exNotDeleted)
-            ), result, onlyFieldsInExpected = true
-        )
+        result.shouldMatch(JtxObjectAndExceptions(
+            main = Entity(ContentValues(mainValues).apply {
+                put(JtxContract.JtxICalObject.DIRTY, 1)
+                put(JtxContract.JtxICalObject.SEQUENCE, 16)
+            }),
+            exceptions = listOf(exNotDeleted)
+        ), onlyFieldsInExpected = true)
     }
 
     @Test
@@ -627,17 +621,15 @@ class JtxRecurringCollectionTest {
         recurringCollection.processDirtyExceptions()
 
         val result = recurringCollection.getById(mainId)!!
-        assertJtxObjectAndExceptionsEqual(
-            JtxObjectAndExceptions(
-                main = Entity(ContentValues(mainValues).apply {
-                    put(JtxContract.JtxICalObject.DIRTY, 1)
-                }),
-                exceptions = listOf(Entity(ContentValues(exDirtyValues).apply {
-                    put(JtxContract.JtxICalObject.DIRTY, 0)
-                    put(JtxContract.JtxICalObject.SEQUENCE, 2)
-                }))
-            ), result, onlyFieldsInExpected = true
-        )
+        result.shouldMatch(JtxObjectAndExceptions(
+            main = Entity(ContentValues(mainValues).apply {
+                put(JtxContract.JtxICalObject.DIRTY, 1)
+            }),
+            exceptions = listOf(Entity(ContentValues(exDirtyValues).apply {
+                put(JtxContract.JtxICalObject.DIRTY, 0)
+                put(JtxContract.JtxICalObject.SEQUENCE, 2)
+            }))
+        ), onlyFieldsInExpected = true)
     }
 
     @Test

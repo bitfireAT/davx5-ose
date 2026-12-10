@@ -10,7 +10,7 @@ import androidx.core.content.contentValuesOf
 import at.bitfire.DefaultTimezoneRule
 import at.bitfire.synctools.icalendar.plusAssign
 import at.bitfire.synctools.icalendar.propertyListOf
-import at.bitfire.synctools.test.assertContentValuesEqual
+import at.bitfire.synctools.test.shouldMatch
 import at.bitfire.synctools.util.AndroidTimeUtils.toTimestamp
 import at.techbee.jtx.JtxContract
 import net.fortuna.ical4j.model.component.VJournal
@@ -37,10 +37,7 @@ class LastModifiedBuilderTest {
 
         builder.build(from = task, main = task, to = output)
 
-        assertContentValuesEqual(
-            contentValuesOf(JtxContract.JtxICalObject.LAST_MODIFIED to null),
-            output.entityValues
-        )
+        output.entityValues shouldMatch contentValuesOf(JtxContract.JtxICalObject.LAST_MODIFIED to null)
     }
 
     @Test
@@ -53,10 +50,7 @@ class LastModifiedBuilderTest {
 
         builder.build(from = task, main = task, to = output)
 
-        assertContentValuesEqual(
-            contentValuesOf(JtxContract.JtxICalObject.LAST_MODIFIED to 2_000_000L),
-            output.entityValues
-        )
+        output.entityValues shouldMatch contentValuesOf(JtxContract.JtxICalObject.LAST_MODIFIED to 2_000_000L)
     }
 
     @Test
@@ -69,10 +63,7 @@ class LastModifiedBuilderTest {
 
         builder.build(from = task, main = task, to = output)
 
-        assertContentValuesEqual(
-            contentValuesOf(JtxContract.JtxICalObject.LAST_MODIFIED to instant.toTimestamp()),
-            output.entityValues
-        )
+        output.entityValues shouldMatch contentValuesOf(JtxContract.JtxICalObject.LAST_MODIFIED to instant.toTimestamp())
     }
 
     @Test
@@ -85,10 +76,7 @@ class LastModifiedBuilderTest {
         builder.build(from = task, main = task, to = output)
 
         val expectedTimestamp = Instant.parse("2024-07-01T14:00:00Z")
-        assertContentValuesEqual(
-            contentValuesOf(JtxContract.JtxICalObject.LAST_MODIFIED to expectedTimestamp.toTimestamp()),
-            output.entityValues
-        )
+        output.entityValues shouldMatch contentValuesOf(JtxContract.JtxICalObject.LAST_MODIFIED to expectedTimestamp.toTimestamp())
     }
 
     @Test
@@ -99,9 +87,6 @@ class LastModifiedBuilderTest {
 
         builder.build(from = journal, main = journal, to = output)
 
-        assertContentValuesEqual(
-            contentValuesOf(JtxContract.JtxICalObject.LAST_MODIFIED to instant.toTimestamp()),
-            output.entityValues
-        )
+        output.entityValues shouldMatch contentValuesOf(JtxContract.JtxICalObject.LAST_MODIFIED to instant.toTimestamp())
     }
 }

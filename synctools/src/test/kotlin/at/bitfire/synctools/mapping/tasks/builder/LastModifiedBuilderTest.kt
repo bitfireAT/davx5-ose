@@ -8,7 +8,7 @@ import android.content.ContentValues
 import android.content.Entity
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.mapping.tasks.VToDoUtil
-import at.bitfire.synctools.test.assertContentValuesEqual
+import at.bitfire.synctools.test.shouldMatch
 import net.fortuna.ical4j.model.component.VToDo
 import net.fortuna.ical4j.model.property.LastModified
 import org.dmfs.tasks.contract.TaskContract.Tasks
@@ -30,9 +30,9 @@ class LastModifiedBuilderTest {
             from = VToDo(),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldMatch contentValuesOf(
             Tasks.LAST_MODIFIED to null
-        ), result.entityValues)
+        )
     }
 
     @Test
@@ -42,9 +42,9 @@ class LastModifiedBuilderTest {
             from = VToDoUtil.build(LastModified(Instant.ofEpochSecond(1593771404L))),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldMatch contentValuesOf(
             Tasks.LAST_MODIFIED to 1593771404000L
-        ), result.entityValues)
+        )
     }
 
 }
