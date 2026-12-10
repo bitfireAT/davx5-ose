@@ -20,7 +20,7 @@ ksp {
 // show sub-expression values in failed Kotest assertions
 powerAssert {
     functions = listOf("io.kotest.matchers.shouldBe")
-    includedSourceSets = listOf("debugAndroidTest")
+    includedSourceSets = listOf("debugAndroidTest", "debugUnitTest")
 }
 
 // Translations are maintained in davx5-translations and pulled in as the l10n submodule.
@@ -200,7 +200,6 @@ dependencies {
     androidTestImplementation(libs.androidx.test.rules)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.work.testing)
-    androidTestImplementation(libs.assertk)
     androidTestImplementation(libs.hilt.android.testing)
     androidTestImplementation(libs.junit)
     androidTestImplementation(libs.kotest.assertions.core)
@@ -212,10 +211,11 @@ dependencies {
     androidTestImplementation(project(":features:preconfigured-settings:external-scanner"))
 
     testImplementation(kotlin("test"))
-    testImplementation(libs.assertk)
     testImplementation(libs.bitfire.dav4jvm)
     testImplementation(libs.conscrypt.openjdk.uber)
     testImplementation(libs.junit)
+    testImplementation(libs.kotest.assertions.core)
+    testImplementation(libs.kotlin.power.assert.runtime)     // for power-assert plugin
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.ktor.client.mock)
     testImplementation(libs.mockk)
