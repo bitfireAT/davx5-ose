@@ -15,7 +15,7 @@ import androidx.test.rule.GrantPermissionRule
 import at.bitfire.synctools.storage.LocalStorageClient
 import at.bitfire.synctools.storage.LocalStorageException
 import at.bitfire.synctools.storage.calendar.EventsContract.asSyncAdapter
-import at.bitfire.synctools.test.shouldMatch
+import at.bitfire.synctools.test.shouldMatchIgnoringExtraFields
 import junit.framework.TestCase.assertEquals
 import org.junit.After
 import org.junit.AfterClass
@@ -104,7 +104,7 @@ class AndroidCalendarProviderBehaviorTest {
         // Google Calendar 2025.44.1-827414499-release correctly shows this event [2025/11/29]
 
         val event2 = calendar.getEventRow(id)
-        event2!!.shouldMatch(values, onlyFieldsInExpected = true)
+        event2!! shouldMatchIgnoringExtraFields values
     }
 
     /**
@@ -122,7 +122,7 @@ class AndroidCalendarProviderBehaviorTest {
         val id = calendar.addEvent(Entity(values))
 
         val event2 = calendar.getEventRow(id)
-        event2!!.shouldMatch(values, onlyFieldsInExpected = true)
+        event2!! shouldMatchIgnoringExtraFields values
     }
 
     @Test
@@ -204,7 +204,7 @@ class AndroidCalendarProviderBehaviorTest {
         val id = calendar.addEvent(Entity(values))
 
         val event2 = calendar.getEventRow(id)
-        event2!!.shouldMatch(values, onlyFieldsInExpected = true)
+        event2!! shouldMatchIgnoringExtraFields values
     }
 
     /**
@@ -222,7 +222,7 @@ class AndroidCalendarProviderBehaviorTest {
         val id = calendar.addEvent(Entity(values))
 
         val event2 = calendar.getEventRow(id)
-        event2!!.shouldMatch(values, onlyFieldsInExpected = true)
+        event2!! shouldMatchIgnoringExtraFields values
     }
 
 

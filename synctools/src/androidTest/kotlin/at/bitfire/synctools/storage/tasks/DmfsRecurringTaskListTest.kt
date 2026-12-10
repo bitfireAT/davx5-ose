@@ -11,7 +11,8 @@ import android.content.Entity
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.storage.TaskProvider
 import at.bitfire.synctools.test.account.TestAccount
-import at.bitfire.synctools.test.shouldMatch
+import at.bitfire.synctools.test.shouldMatchIgnoringExtraFields
+import at.bitfire.synctools.test.withIntField
 import at.bitfire.synctools.verifyCompat
 import io.mockk.junit4.MockKRule
 import io.mockk.spyk
@@ -95,14 +96,14 @@ class DmfsRecurringTaskListTest(providerName: TaskProvider.ProviderName) :
 
         // verify
         val task2 = recurringTaskList.getById(task.main.entityValues.getAsLong(Tasks._ID)!!)
-        assertTaskAndExceptionsEqual(task, task2!!, onlyFieldsInExpected = true)
+        task2!! shouldMatchIgnoringExtraFields task
     }
 
     @Test
     fun testFindTaskAndExceptions() = runTest {
         val task = insertRecurring(syncId = "testFindTaskAndExceptions")
         val result = recurringTaskList.findTaskAndExceptions("${Tasks._SYNC_ID}=?", arrayOf("testFindTaskAndExceptions"))
-        assertTaskAndExceptionsEqual(task, result!!, onlyFieldsInExpected = true)
+        result!! shouldMatchIgnoringExtraFields task
     }
 
     @Test
@@ -150,8 +151,8 @@ class DmfsRecurringTaskListTest(providerName: TaskProvider.ProviderName) :
         ).toList()
         val orderedResult = result.sortedBy { it.main.entityValues.getAsInteger(Tasks._ID) }
         assertEquals(2, orderedResult.size)
-        assertTaskAndExceptionsEqual(task1, orderedResult[0], onlyFieldsInExpected = true)
-        assertTaskAndExceptionsEqual(task2, orderedResult[1], onlyFieldsInExpected = true)
+        orderedResult[0] shouldMatchIgnoringExtraFields task1
+        orderedResult[1] shouldMatchIgnoringExtraFields task2
     }
 
     @Test
@@ -233,11 +234,7 @@ class DmfsRecurringTaskListTest(providerName: TaskProvider.ProviderName) :
 
         // Verify update
         val task2 = recurringTaskList.getById(addedTaskId)
-        assertTaskAndExceptionsEqual(
-            updatedTaskAndExceptions.withTaskId(addedTaskId),
-            task2!!,
-            onlyFieldsInExpected = true
-        )
+        task2!! shouldMatchIgnoringExtraFields updatedTaskAndExceptions.withTaskId(addedTaskId)
     }
 
     @Test
@@ -487,24 +484,13 @@ class DmfsRecurringTaskListTest(providerName: TaskProvider.ProviderName) :
 
     // helpers
 
-    private fun assertTaskAndExceptionsEqual(expected: TaskAndExceptions, actual: TaskAndExceptions, onlyFieldsInExpected: Boolean = false) {
-        actual.shouldMatch(expected, onlyFieldsInExpected)
-    }
-
-    private fun Entity.withTaskId(taskId: Long): Entity =
-        Entity(ContentValues(this.entityValues)).also { newEntity ->
-            newEntity.entityValues.put(Tasks._ID, taskId)
-            newEntity.subValues.addAll(subValues)
-        }
+    private fun Entity.withTaskId(taskId: Long) = withIntField(Tasks._ID, taskId)
 
     private fun TaskAndExceptions.withTaskId(mainTaskId: Long): TaskAndExceptions =
         TaskAndExceptions(
             main = main.withTaskId(mainTaskId),
             exceptions = exceptions.map { exception ->
-                Entity(ContentValues(exception.entityValues)).also { newException ->
-                    newException.entityValues.put(Tasks.ORIGINAL_INSTANCE_ID, mainTaskId)
-                    newException.subValues.addAll(exception.subValues)
-                }
+                exception.withIntField(Tasks.ORIGINAL_INSTANCE_ID, mainTaskId)
             }
         )
 

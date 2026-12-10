@@ -15,7 +15,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import at.bitfire.synctools.storage.LocalStorageClient
 import at.bitfire.synctools.storage.TaskProvider
 import at.bitfire.synctools.test.GrantPermissionOrSkipRule
-import at.bitfire.synctools.test.shouldMatch
+import at.bitfire.synctools.test.shouldMatchIgnoringExtraFields
 import at.techbee.jtx.JtxContract
 import at.techbee.jtx.JtxContract.JtxICalObject.Component
 import at.techbee.jtx.JtxContract.asSyncAdapter
@@ -102,7 +102,7 @@ class JtxCollectionTest {
         val id = collection.addJtxObject(jtxEntity)
 
         val result = collection.getJtxObject(id)!!
-        result.shouldMatch(jtxEntity.entity, onlyFieldsInExpected = true)
+        result shouldMatchIgnoringExtraFields jtxEntity.entity
     }
 
     @Test
@@ -263,7 +263,7 @@ class JtxCollectionTest {
             arrayOf("Test Object")
         )
         assertNotNull(result)
-        result!!.shouldMatch(jtxEntity.entity, onlyFieldsInExpected = true)
+        result!! shouldMatchIgnoringExtraFields jtxEntity.entity
     }
 
     @Test
@@ -382,7 +382,7 @@ class JtxCollectionTest {
         collection.updateJtxObject(id, updatedEntity)
 
         val result = collection.getJtxObject(id)!!
-        result.shouldMatch(updatedEntity.entity, onlyFieldsInExpected = true)
+        result shouldMatchIgnoringExtraFields updatedEntity.entity
     }
 
     @Test

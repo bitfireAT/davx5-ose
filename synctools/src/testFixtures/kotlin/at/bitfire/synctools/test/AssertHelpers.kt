@@ -16,10 +16,9 @@ import io.kotest.assertions.assertSoftly
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
-import org.junit.Assert.assertEquals
 
 
-// common assert helpers
+// test data helpers
 
 fun Entity.withIntField(name: String, value: Long?) =
     Entity(ContentValues(this.entityValues)).also { newEntity ->
@@ -27,46 +26,56 @@ fun Entity.withIntField(name: String, value: Long?) =
         newEntity.subValues.addAll(subValues)
     }
 
-/** Compares values by their string representation, like content providers store them. */
-infix fun ContentValues.shouldMatch(expected: ContentValues) = shouldMatch(expected, onlyFieldsInExpected = false)
 
-fun ContentValues.shouldMatch(expected: ContentValues, onlyFieldsInExpected: Boolean) {
-    toStringMap(if (onlyFieldsInExpected) expected.keySet() else null) shouldBe expected.toStringMap()
+// common assert helpers
+
+/** Asserts equal values, compared as strings (like content providers store them). */
+infix fun ContentValues.shouldMatch(expected: ContentValues) {
+    toStringMap() shouldBe expected.toStringMap()
 }
 
-infix fun Entity.shouldMatch(expected: Entity) = shouldMatch(expected, onlyFieldsInExpected = false)
-
-/** Sub-values are compared independent of their order. */
-fun Entity.shouldMatch(expected: Entity, onlyFieldsInExpected: Boolean) {
-    toComparable(if (onlyFieldsInExpected) FieldFilter(listOf(expected)) else null) shouldBe expected.toComparable()
+/** Like [shouldMatch], but ignores fields that aren't in [expected]. */
+infix fun ContentValues.shouldMatchIgnoringExtraFields(expected: ContentValues) {
+    toStringMap(onlyKeys = expected.keySet()) shouldBe expected.toStringMap()
 }
 
-infix fun MainItemAndExceptions.shouldMatch(expected: MainItemAndExceptions) = shouldMatch(expected, onlyFieldsInExpected = false)
+/** Asserts equal values and sub-values (in any order). */
+infix fun Entity.shouldMatch(expected: Entity) {
+    toComparable() shouldBe expected.toComparable()
+}
 
-/** Exceptions are compared independent of their order. */
-fun MainItemAndExceptions.shouldMatch(expected: MainItemAndExceptions, onlyFieldsInExpected: Boolean) {
-    val exceptionsFilter = if (onlyFieldsInExpected) FieldFilter(expected.exceptions) else null
+/** Like [shouldMatch], but ignores fields that aren't in [expected]. Extra sub-value rows still fail. */
+infix fun Entity.shouldMatchIgnoringExtraFields(expected: Entity) {
+    toComparable(keysFrom = listOf(expected)) shouldBe expected.toComparable()
+}
+
+/** Asserts equal main items and exceptions (in any order). */
+infix fun MainItemAndExceptions.shouldMatch(expected: MainItemAndExceptions) =
+    shouldMatch(expected, ignoreExtraFields = false)
+
+/**
+ * Like [shouldMatch], but ignores fields that aren't in [expected]. As exceptions are matched in any order,
+ * an exception's fields are ignored only if they aren't in any expected exception.
+ */
+infix fun MainItemAndExceptions.shouldMatchIgnoringExtraFields(expected: MainItemAndExceptions) =
+    shouldMatch(expected, ignoreExtraFields = true)
+
+private fun MainItemAndExceptions.shouldMatch(expected: MainItemAndExceptions, ignoreExtraFields: Boolean) {
+    val reference = if (ignoreExtraFields) expected else this
     assertSoftly(this) {
         withClue("main") {
-            main.shouldMatch(expected.main, onlyFieldsInExpected)
+            main.toComparable(keysFrom = listOf(reference.main)) shouldBe expected.main.toComparable()
         }
         withClue("exceptions") {
-            exceptions.map { it.toComparable(exceptionsFilter) } shouldContainExactlyInAnyOrder
+            exceptions.map { it.toComparable(keysFrom = reference.exceptions) } shouldContainExactlyInAnyOrder
                     expected.exceptions.map { it.toComparable() }
         }
     }
 }
 
-private fun ContentValues.toStringMap(onlyKeys: Set<String>? = null): Map<String, String?> =
-    keySet().filter { onlyKeys == null || it in onlyKeys }.associateWith { getAsString(it) }
-
-/** Fields that occur in the given (expected) entities. */
-private class FieldFilter(entities: List<Entity>) {
-    val entityKeys = entities.flatMap { it.entityValues.keySet() }.toSet()
-    val subValueKeys = entities.flatMap { it.subValues }
-        .groupBy({ it.uri }, { it.values.keySet() })
-        .mapValues { it.value.flatten().toSet() }
-}
+/** @param onlyKeys only these fields are kept (default: all) */
+private fun ContentValues.toStringMap(onlyKeys: Set<String> = keySet()): Map<String, String?> =
+    keySet().filter { it in onlyKeys }.associateWith { getAsString(it) }
 
 /** [Entity] doesn't implement equals(), so compare this representation instead. */
 private data class ComparableEntity(
@@ -74,12 +83,19 @@ private data class ComparableEntity(
     val subValues: List<Pair<Uri, Map<String, String?>>>
 )
 
-private fun Entity.toComparable(filter: FieldFilter? = null) = ComparableEntity(
-    values = entityValues.toStringMap(filter?.entityKeys),
-    subValues = subValues
-        .map { it.uri to it.values.toStringMap(filter?.let { f -> f.subValueKeys[it.uri].orEmpty() }) }
-        .sortedBy { it.toString() }
-)
+/** @param keysFrom only fields that occur in these entities are kept (default: all) */
+private fun Entity.toComparable(keysFrom: List<Entity> = listOf(this)): ComparableEntity {
+    val keys = keysFrom.flatMap { it.entityValues.keySet() }.toSet()
+    val subValueKeys = keysFrom.flatMap { it.subValues }
+        .groupBy({ it.uri }, { it.values.keySet() })
+        .mapValues { (_, keySets) -> keySets.flatten().toSet() }
+    return ComparableEntity(
+        values = entityValues.toStringMap(keys),
+        subValues = subValues
+            .map { it.uri to it.values.toStringMap(subValueKeys[it.uri].orEmpty()) }
+            .sortedBy { it.toString() }     // so that order doesn't matter
+    )
+}
 
 /**
  * Runs [block] and asserts it throws a [T], returning it. Unlike [org.junit.Assert.assertThrows],
@@ -104,12 +120,12 @@ inline fun <reified T : Throwable> assertThrows(block: () -> Unit): T {
  */
 inline fun <reified T : Throwable> assertThrows(expected: T, block: () -> Unit): T {
     val actual = assertThrows<T>(block)
-    assertEquals(expected.message, actual.message)
+    actual.message shouldBe expected.message
     return actual
 }
 
 
-// provider-specific assert helpers
+// provider-specific test data helpers
 
 fun Entity.withEventId(eventId: Long) =
     this.withIntField(Events._ID, eventId)
