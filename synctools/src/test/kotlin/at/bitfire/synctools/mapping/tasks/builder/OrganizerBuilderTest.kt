@@ -8,7 +8,7 @@ import android.content.ContentValues
 import android.content.Entity
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.mapping.tasks.VToDoUtil
-import at.bitfire.synctools.test.assertContentValuesEqual
+import at.bitfire.synctools.test.shouldMatch
 import net.fortuna.ical4j.model.component.VToDo
 import net.fortuna.ical4j.model.parameter.Email
 import net.fortuna.ical4j.model.property.Organizer
@@ -30,9 +30,9 @@ class OrganizerBuilderTest {
             from = VToDo(),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldMatch contentValuesOf(
             Tasks.ORGANIZER to null
-        ), result.entityValues)
+        )
     }
 
     @Test
@@ -42,9 +42,9 @@ class OrganizerBuilderTest {
             from = VToDoUtil.build(Organizer("mailto:organizer@example.com")),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldMatch contentValuesOf(
             Tasks.ORGANIZER to "organizer@example.com"
-        ), result.entityValues)
+        )
     }
 
     @Test
@@ -55,9 +55,9 @@ class OrganizerBuilderTest {
             to = result
         )
         // Custom URI without email → null (tasks have no ownerAccount fallback)
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldMatch contentValuesOf(
             Tasks.ORGANIZER to null
-        ), result.entityValues)
+        )
     }
 
     @Test
@@ -67,9 +67,9 @@ class OrganizerBuilderTest {
             from = VToDoUtil.build(Organizer("local-id:user").add(Email("organizer@example.com"))),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldMatch contentValuesOf(
             Tasks.ORGANIZER to "organizer@example.com"
-        ), result.entityValues)
+        )
     }
 
 }

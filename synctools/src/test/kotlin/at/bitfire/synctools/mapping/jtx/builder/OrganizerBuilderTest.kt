@@ -9,7 +9,7 @@ import android.content.Entity
 import androidx.core.content.contentValuesOf
 import at.bitfire.parameterListOf
 import at.bitfire.synctools.icalendar.propertyListOf
-import at.bitfire.synctools.test.assertContentValuesEqual
+import at.bitfire.synctools.test.shouldMatch
 import at.techbee.jtx.JtxContract
 import net.fortuna.ical4j.model.component.VJournal
 import net.fortuna.ical4j.model.component.VToDo
@@ -54,16 +54,13 @@ class OrganizerBuilderTest {
         assertEquals(1, output.subValues.size)
         val subValue = output.subValues.first()
         assertEquals(JtxContract.JtxOrganizer.CONTENT_URI, subValue.uri)
-        assertContentValuesEqual(
-            contentValuesOf(
-                JtxContract.JtxOrganizer.CALADDRESS to "mailto:john@example.com",
-                JtxContract.JtxOrganizer.CN to null,
-                JtxContract.JtxOrganizer.DIR to null,
-                JtxContract.JtxOrganizer.SENTBY to null,
-                JtxContract.JtxOrganizer.LANGUAGE to null,
-                JtxContract.JtxOrganizer.OTHER to null
-            ),
-            subValue.values
+        subValue.values shouldMatch contentValuesOf(
+            JtxContract.JtxOrganizer.CALADDRESS to "mailto:john@example.com",
+            JtxContract.JtxOrganizer.CN to null,
+            JtxContract.JtxOrganizer.DIR to null,
+            JtxContract.JtxOrganizer.SENTBY to null,
+            JtxContract.JtxOrganizer.LANGUAGE to null,
+            JtxContract.JtxOrganizer.OTHER to null
         )
     }
 
@@ -78,16 +75,13 @@ class OrganizerBuilderTest {
 
         assertEquals(1, output.subValues.size)
         val subValue = output.subValues.first()
-        assertContentValuesEqual(
-            contentValuesOf(
-                JtxContract.JtxOrganizer.CALADDRESS to "mailto:john@example.com",
-                JtxContract.JtxOrganizer.CN to "John Doe",
-                JtxContract.JtxOrganizer.DIR to null,
-                JtxContract.JtxOrganizer.SENTBY to null,
-                JtxContract.JtxOrganizer.LANGUAGE to null,
-                JtxContract.JtxOrganizer.OTHER to null
-            ),
-            subValue.values
+        subValue.values shouldMatch contentValuesOf(
+            JtxContract.JtxOrganizer.CALADDRESS to "mailto:john@example.com",
+            JtxContract.JtxOrganizer.CN to "John Doe",
+            JtxContract.JtxOrganizer.DIR to null,
+            JtxContract.JtxOrganizer.SENTBY to null,
+            JtxContract.JtxOrganizer.LANGUAGE to null,
+            JtxContract.JtxOrganizer.OTHER to null
         )
     }
 
@@ -110,16 +104,13 @@ class OrganizerBuilderTest {
 
         assertEquals(1, output.subValues.size)
         val subValue = output.subValues.first()
-        assertContentValuesEqual(
-            contentValuesOf(
-                JtxContract.JtxOrganizer.CALADDRESS to "mailto:john@example.com",
-                JtxContract.JtxOrganizer.CN to "John Doe",
-                JtxContract.JtxOrganizer.DIR to "ldap://example.com/o=ABC,c=US???(cn=John%20Doe)",
-                JtxContract.JtxOrganizer.SENTBY to "mailto:assistant@example.com",
-                JtxContract.JtxOrganizer.LANGUAGE to "en-US",
-                JtxContract.JtxOrganizer.OTHER to null
-            ),
-            subValue.values
+        subValue.values shouldMatch contentValuesOf(
+            JtxContract.JtxOrganizer.CALADDRESS to "mailto:john@example.com",
+            JtxContract.JtxOrganizer.CN to "John Doe",
+            JtxContract.JtxOrganizer.DIR to "ldap://example.com/o=ABC,c=US???(cn=John%20Doe)",
+            JtxContract.JtxOrganizer.SENTBY to "mailto:assistant@example.com",
+            JtxContract.JtxOrganizer.LANGUAGE to "en-US",
+            JtxContract.JtxOrganizer.OTHER to null
         )
     }
 
@@ -140,16 +131,13 @@ class OrganizerBuilderTest {
 
         assertEquals(1, output.subValues.size)
         val subValue = output.subValues.first()
-        assertContentValuesEqual(
-            contentValuesOf(
-                JtxContract.JtxOrganizer.CALADDRESS to "mailto:john@example.com",
-                JtxContract.JtxOrganizer.CN to "John Doe",
-                JtxContract.JtxOrganizer.DIR to null,
-                JtxContract.JtxOrganizer.SENTBY to null,
-                JtxContract.JtxOrganizer.LANGUAGE to null,
-                JtxContract.JtxOrganizer.OTHER to """{"X-CUSTOM":"custom-value"}"""
-            ),
-            subValue.values
+        subValue.values shouldMatch contentValuesOf(
+            JtxContract.JtxOrganizer.CALADDRESS to "mailto:john@example.com",
+            JtxContract.JtxOrganizer.CN to "John Doe",
+            JtxContract.JtxOrganizer.DIR to null,
+            JtxContract.JtxOrganizer.SENTBY to null,
+            JtxContract.JtxOrganizer.LANGUAGE to null,
+            JtxContract.JtxOrganizer.OTHER to """{"X-CUSTOM":"custom-value"}"""
         )
     }
 
@@ -165,16 +153,13 @@ class OrganizerBuilderTest {
         assertEquals(1, output.subValues.size)
         val subValue = output.subValues.first()
         assertEquals(JtxContract.JtxOrganizer.CONTENT_URI, subValue.uri)
-        assertContentValuesEqual(
-            contentValuesOf(
-                JtxContract.JtxOrganizer.CALADDRESS to "mailto:jane@example.com",
-                JtxContract.JtxOrganizer.CN to "Jane Smith",
-                JtxContract.JtxOrganizer.DIR to null,
-                JtxContract.JtxOrganizer.SENTBY to null,
-                JtxContract.JtxOrganizer.LANGUAGE to null,
-                JtxContract.JtxOrganizer.OTHER to null
-            ),
-            subValue.values
+        subValue.values shouldMatch contentValuesOf(
+            JtxContract.JtxOrganizer.CALADDRESS to "mailto:jane@example.com",
+            JtxContract.JtxOrganizer.CN to "Jane Smith",
+            JtxContract.JtxOrganizer.DIR to null,
+            JtxContract.JtxOrganizer.SENTBY to null,
+            JtxContract.JtxOrganizer.LANGUAGE to null,
+            JtxContract.JtxOrganizer.OTHER to null
         )
     }
 }

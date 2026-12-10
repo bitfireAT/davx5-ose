@@ -8,7 +8,7 @@ import android.content.ContentValues
 import android.content.Entity
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.mapping.tasks.VToDoUtil
-import at.bitfire.synctools.test.assertContentValuesEqual
+import at.bitfire.synctools.test.shouldMatch
 import net.fortuna.ical4j.model.component.VToDo
 import net.fortuna.ical4j.model.property.Sequence
 import org.dmfs.tasks.contract.TaskContract.Tasks
@@ -29,9 +29,9 @@ class SequenceBuilderTest {
             from = VToDo(),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldMatch contentValuesOf(
             Tasks.SYNC_VERSION to 0
-        ), result.entityValues)
+        )
     }
 
     @Test
@@ -41,9 +41,9 @@ class SequenceBuilderTest {
             from = VToDoUtil.build(Sequence(0)),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldMatch contentValuesOf(
             Tasks.SYNC_VERSION to 0
-        ), result.entityValues)
+        )
     }
 
     @Test
@@ -53,9 +53,9 @@ class SequenceBuilderTest {
             from = VToDoUtil.build(Sequence(1)),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldMatch contentValuesOf(
             Tasks.SYNC_VERSION to 1
-        ), result.entityValues)
+        )
     }
 
 }

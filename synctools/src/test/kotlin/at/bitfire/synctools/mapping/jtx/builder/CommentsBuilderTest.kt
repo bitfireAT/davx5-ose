@@ -8,7 +8,7 @@ import android.content.ContentValues
 import android.content.Entity
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.icalendar.plusAssign
-import at.bitfire.synctools.test.assertContentValuesEqual
+import at.bitfire.synctools.test.shouldMatch
 import at.techbee.jtx.JtxContract
 import net.fortuna.ical4j.model.ParameterList
 import net.fortuna.ical4j.model.component.VJournal
@@ -59,15 +59,12 @@ class CommentsBuilderTest {
         assertEquals(1, output.subValues.size)
         val subValue = output.subValues.first()
         assertEquals(JtxContract.JtxComment.CONTENT_URI, subValue.uri)
-        assertContentValuesEqual(
-            expected = contentValuesOf(
-                JtxContract.JtxComment.TEXT to "comment",
-                JtxContract.JtxComment.ALTREP to "https://domain.example/comment.txt",
-                JtxContract.JtxComment.LANGUAGE to "en",
-                JtxContract.JtxComment.OTHER to """{"X-PARAM":"x-value"}""",
-                JtxContract.JtxComment.ID to 0L
-            ),
-            actual = subValue.values
+        subValue.values shouldMatch contentValuesOf(
+            JtxContract.JtxComment.TEXT to "comment",
+            JtxContract.JtxComment.ALTREP to "https://domain.example/comment.txt",
+            JtxContract.JtxComment.LANGUAGE to "en",
+            JtxContract.JtxComment.OTHER to """{"X-PARAM":"x-value"}""",
+            JtxContract.JtxComment.ID to 0L
         )
     }
 

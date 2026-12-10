@@ -11,8 +11,7 @@ import android.content.Entity
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.storage.TaskProvider
 import at.bitfire.synctools.test.account.TestAccount
-import at.bitfire.synctools.test.assertEntitiesEqual
-import at.bitfire.synctools.test.assertExceptionsEqual
+import at.bitfire.synctools.test.shouldMatch
 import at.bitfire.synctools.verifyCompat
 import io.mockk.junit4.MockKRule
 import io.mockk.spyk
@@ -489,10 +488,7 @@ class DmfsRecurringTaskListTest(providerName: TaskProvider.ProviderName) :
     // helpers
 
     private fun assertTaskAndExceptionsEqual(expected: TaskAndExceptions, actual: TaskAndExceptions, onlyFieldsInExpected: Boolean = false) {
-        assertEntitiesEqual(expected.main, actual.main, onlyFieldsInExpected)
-        assertExceptionsEqual(expected.exceptions, actual.exceptions, onlyFieldsInExpected) {
-            it.entityValues.getAsLong(Tasks.ORIGINAL_INSTANCE_TIME)
-        }
+        actual.shouldMatch(expected, onlyFieldsInExpected)
     }
 
     private fun Entity.withTaskId(taskId: Long): Entity =

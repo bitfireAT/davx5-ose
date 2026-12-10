@@ -10,7 +10,7 @@ import android.net.Uri
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.mapping.tasks.VToDoUtil
 import at.bitfire.synctools.storage.tasks.DmfsTaskList
-import at.bitfire.synctools.test.assertContentValuesEqual
+import at.bitfire.synctools.test.shouldMatch
 import io.mockk.every
 import io.mockk.mockk
 import net.fortuna.ical4j.model.component.VAlarm
@@ -66,13 +66,13 @@ class AlarmsBuilderTest {
         )
         assertEquals(1, result.subValues.size)
         val values = result.subValues.first().values
-        assertContentValuesEqual(contentValuesOf(
+        values shouldMatch contentValuesOf(
             Alarm.MIMETYPE to Alarm.CONTENT_ITEM_TYPE,
             Alarm.MINUTES_BEFORE to 15,
             Alarm.REFERENCE to Alarm.ALARM_REFERENCE_START_DATE,
             Alarm.MESSAGE to null,
             Alarm.ALARM_TYPE to Alarm.ALARM_TYPE_SOUND
-        ), values)
+        )
         assertEquals(propertiesUri, result.subValues.first().uri)
     }
 
@@ -91,13 +91,13 @@ class AlarmsBuilderTest {
             to = result
         )
         assertEquals(1, result.subValues.size)
-        assertContentValuesEqual(contentValuesOf(
+        result.subValues.first().values shouldMatch contentValuesOf(
             Alarm.MIMETYPE to Alarm.CONTENT_ITEM_TYPE,
             Alarm.MINUTES_BEFORE to 30,
             Alarm.REFERENCE to Alarm.ALARM_REFERENCE_START_DATE,
             Alarm.MESSAGE to null,
             Alarm.ALARM_TYPE to Alarm.ALARM_TYPE_MESSAGE
-        ), result.subValues.first().values)
+        )
     }
 
 }

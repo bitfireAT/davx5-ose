@@ -10,7 +10,7 @@ import android.provider.CalendarContract.Attendees
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.icalendar.plusAssign
 import at.bitfire.synctools.storage.calendar.AndroidCalendar
-import at.bitfire.synctools.test.assertContentValuesEqual
+import at.bitfire.synctools.test.shouldMatch
 import io.mockk.every
 import io.mockk.mockk
 import net.fortuna.ical4j.model.component.VEvent
@@ -518,11 +518,7 @@ class AttendeesBuilderTest {
 
     private fun assertAttendee(result: Entity, vararg values: Pair<String, Any?>) {
         assertEquals(1, result.subValues.size)
-        assertContentValuesEqual(
-            contentValuesOf(*values),
-            result.subValues.first { it.uri == Attendees.CONTENT_URI }.values,
-            onlyFieldsInExpected = true
-        )
+        result.subValues.first { it.uri == Attendees.CONTENT_URI }.values.shouldMatch(contentValuesOf(*values), onlyFieldsInExpected = true)
     }
 
 }

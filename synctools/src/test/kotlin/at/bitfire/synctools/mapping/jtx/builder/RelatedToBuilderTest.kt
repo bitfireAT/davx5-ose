@@ -9,7 +9,7 @@ import android.content.Entity
 import androidx.core.content.contentValuesOf
 import at.bitfire.parameterListOf
 import at.bitfire.synctools.icalendar.propertyListOf
-import at.bitfire.synctools.test.assertContentValuesEqual
+import at.bitfire.synctools.test.shouldMatch
 import at.techbee.jtx.JtxContract
 import net.fortuna.ical4j.model.component.VToDo
 import net.fortuna.ical4j.model.parameter.RelType
@@ -53,13 +53,10 @@ class RelatedToBuilderTest {
         assertEquals(1, output.subValues.size)
         val subValue = output.subValues.first()
         assertEquals(JtxContract.JtxRelatedto.CONTENT_URI, subValue.uri)
-        assertContentValuesEqual(
-            contentValuesOf(
-                JtxContract.JtxRelatedto.TEXT to "uid-1",
-                JtxContract.JtxRelatedto.RELTYPE to "SIBLING",
-                JtxContract.JtxRelatedto.OTHER to """{"key":"value"}"""
-            ),
-            subValue.values
+        subValue.values shouldMatch contentValuesOf(
+            JtxContract.JtxRelatedto.TEXT to "uid-1",
+            JtxContract.JtxRelatedto.RELTYPE to "SIBLING",
+            JtxContract.JtxRelatedto.OTHER to """{"key":"value"}"""
         )
     }
 
@@ -80,23 +77,17 @@ class RelatedToBuilderTest {
         assertEquals(2, output.subValues.size)
         val subValueOne = output.subValues.first { it.values.getAsString(JtxContract.JtxRelatedto.TEXT) == "uid-1" }
         assertEquals(JtxContract.JtxRelatedto.CONTENT_URI, subValueOne.uri)
-        assertContentValuesEqual(
-            contentValuesOf(
-                JtxContract.JtxRelatedto.TEXT to "uid-1",
-                JtxContract.JtxRelatedto.RELTYPE to "SIBLING",
-                JtxContract.JtxRelatedto.OTHER to null
-            ),
-            subValueOne.values
+        subValueOne.values shouldMatch contentValuesOf(
+            JtxContract.JtxRelatedto.TEXT to "uid-1",
+            JtxContract.JtxRelatedto.RELTYPE to "SIBLING",
+            JtxContract.JtxRelatedto.OTHER to null
         )
         val subValueTwo = output.subValues.first { it.values.getAsString(JtxContract.JtxRelatedto.TEXT) == "uid-2" }
         assertEquals(JtxContract.JtxRelatedto.CONTENT_URI, subValueTwo.uri)
-        assertContentValuesEqual(
-            contentValuesOf(
-                JtxContract.JtxRelatedto.TEXT to "uid-2",
-                JtxContract.JtxRelatedto.RELTYPE to "CHILD",
-                JtxContract.JtxRelatedto.OTHER to null
-            ),
-            subValueTwo.values
+        subValueTwo.values shouldMatch contentValuesOf(
+            JtxContract.JtxRelatedto.TEXT to "uid-2",
+            JtxContract.JtxRelatedto.RELTYPE to "CHILD",
+            JtxContract.JtxRelatedto.OTHER to null
         )
     }
 
@@ -107,13 +98,10 @@ class RelatedToBuilderTest {
 
         builder.build(from = task, main = task, to = output)
 
-        assertContentValuesEqual(
-            contentValuesOf(
-                JtxContract.JtxRelatedto.TEXT to "uid-1",
-                JtxContract.JtxRelatedto.RELTYPE to "PARENT",
-                JtxContract.JtxRelatedto.OTHER to null
-            ),
-            output.subValues.first().values
+        output.subValues.first().values shouldMatch contentValuesOf(
+            JtxContract.JtxRelatedto.TEXT to "uid-1",
+            JtxContract.JtxRelatedto.RELTYPE to "PARENT",
+            JtxContract.JtxRelatedto.OTHER to null
         )
     }
 }

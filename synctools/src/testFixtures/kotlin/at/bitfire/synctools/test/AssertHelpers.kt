@@ -6,10 +6,16 @@ package at.bitfire.synctools.test
 
 import android.content.ContentValues
 import android.content.Entity
+import android.net.Uri
 import android.provider.CalendarContract.Events
+import at.bitfire.synctools.storage.MainItemAndExceptions
 import at.bitfire.synctools.storage.calendar.EventAndExceptions
 import at.bitfire.synctools.storage.jtx.JtxObjectAndExceptions
 import at.techbee.jtx.JtxContract
+import io.kotest.assertions.assertSoftly
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
+import io.kotest.matchers.shouldBe
 import org.junit.Assert.assertEquals
 
 
@@ -21,46 +27,59 @@ fun Entity.withIntField(name: String, value: Long?) =
         newEntity.subValues.addAll(subValues)
     }
 
-fun assertContentValuesEqual(expected: ContentValues, actual: ContentValues, onlyFieldsInExpected: Boolean = false, message: String? = null) {
-    // assert keys are equal
-    val expectedKeys = expected.keySet()
-    val actualKeys = if (onlyFieldsInExpected)
-        actual.keySet().intersect(expectedKeys)
-    else
-        actual.keySet()
-    assertEquals(message, expectedKeys, actualKeys)
+/** Compares values by their string representation, like content providers store them. */
+infix fun ContentValues.shouldMatch(expected: ContentValues) = shouldMatch(expected, onlyFieldsInExpected = false)
 
-    // keys are equal → assert key values (in String representation)
-    for (key in expectedKeys)
-        assertEquals("$key", expected.getAsString(key), actual.getAsString(key))
+fun ContentValues.shouldMatch(expected: ContentValues, onlyFieldsInExpected: Boolean) {
+    toStringMap(if (onlyFieldsInExpected) expected.keySet() else null) shouldBe expected.toStringMap()
 }
 
-fun assertEntitiesEqual(expected: Entity, actual: Entity, onlyFieldsInExpected: Boolean = false) {
-    assertContentValuesEqual(expected.entityValues, actual.entityValues, onlyFieldsInExpected, "entityValues")
+infix fun Entity.shouldMatch(expected: Entity) = shouldMatch(expected, onlyFieldsInExpected = false)
 
-    assertEquals("subValues.size", expected.subValues.size, actual.subValues.size)
-    for (expectedValue in expected.subValues)
-        assertContentValuesEqual(
-            expectedValue.values,
-            actual.subValues.first { it.uri == expectedValue.uri }.values,
-            onlyFieldsInExpected,
-            "subValues"
-        )
+/** Sub-values are compared independent of their order. */
+fun Entity.shouldMatch(expected: Entity, onlyFieldsInExpected: Boolean) {
+    toComparable(if (onlyFieldsInExpected) FieldFilter(listOf(expected)) else null) shouldBe expected.toComparable()
 }
 
-fun assertExceptionsEqual(
-    expectedExceptions: List<Entity>,
-    actualExceptions: List<Entity>,
-    onlyFieldsInExpected: Boolean = false,
-    extractKey: (Entity) -> Any?
-) {
-    assertEquals(expectedExceptions.size, actualExceptions.size)
-    for (expectedException in expectedExceptions) {
-        val expectedKey = extractKey(expectedException)
-        val actualException = actualExceptions.first { extractKey(it) == expectedKey }
-        assertEntitiesEqual(expectedException, actualException, onlyFieldsInExpected)
+infix fun MainItemAndExceptions.shouldMatch(expected: MainItemAndExceptions) = shouldMatch(expected, onlyFieldsInExpected = false)
+
+/** Exceptions are compared independent of their order. */
+fun MainItemAndExceptions.shouldMatch(expected: MainItemAndExceptions, onlyFieldsInExpected: Boolean) {
+    val exceptionsFilter = if (onlyFieldsInExpected) FieldFilter(expected.exceptions) else null
+    assertSoftly(this) {
+        withClue("main") {
+            main.shouldMatch(expected.main, onlyFieldsInExpected)
+        }
+        withClue("exceptions") {
+            exceptions.map { it.toComparable(exceptionsFilter) } shouldContainExactlyInAnyOrder
+                    expected.exceptions.map { it.toComparable() }
+        }
     }
 }
+
+private fun ContentValues.toStringMap(onlyKeys: Set<String>? = null): Map<String, String?> =
+    keySet().filter { onlyKeys == null || it in onlyKeys }.associateWith { getAsString(it) }
+
+/** Fields that occur in the given (expected) entities. */
+private class FieldFilter(entities: List<Entity>) {
+    val entityKeys = entities.flatMap { it.entityValues.keySet() }.toSet()
+    val subValueKeys = entities.flatMap { it.subValues }
+        .groupBy({ it.uri }, { it.values.keySet() })
+        .mapValues { it.value.flatten().toSet() }
+}
+
+/** [Entity] doesn't implement equals(), so compare this representation instead. */
+private data class ComparableEntity(
+    val values: Map<String, String?>,
+    val subValues: List<Pair<Uri, Map<String, String?>>>
+)
+
+private fun Entity.toComparable(filter: FieldFilter? = null) = ComparableEntity(
+    values = entityValues.toStringMap(filter?.entityKeys),
+    subValues = subValues
+        .map { it.uri to it.values.toStringMap(filter?.let { f -> f.subValueKeys[it.uri].orEmpty() }) }
+        .sortedBy { it.toString() }
+)
 
 /**
  * Runs [block] and asserts it throws a [T], returning it. Unlike [org.junit.Assert.assertThrows],
@@ -103,23 +122,9 @@ fun EventAndExceptions.withEventId(mainEventId: Long) =
         }
     )
 
-fun assertEventAndExceptionsEqual(expected: EventAndExceptions, actual: EventAndExceptions, onlyFieldsInExpected: Boolean = false) {
-    assertEntitiesEqual(expected.main, actual.main, onlyFieldsInExpected)
-    assertExceptionsEqual(expected.exceptions, actual.exceptions, onlyFieldsInExpected) {
-        it.entityValues.getAsLong(Events.ORIGINAL_INSTANCE_TIME)
-    }
-}
-
 
 fun JtxObjectAndExceptions.withJtxId(mainId: Long) =
     JtxObjectAndExceptions(
         main = main.withIntField(JtxContract.JtxICalObject.ID, mainId),
         exceptions = exceptions
     )
-
-fun assertJtxObjectAndExceptionsEqual(expected: JtxObjectAndExceptions, actual: JtxObjectAndExceptions, onlyFieldsInExpected: Boolean = false) {
-    assertEntitiesEqual(expected.main, actual.main, onlyFieldsInExpected)
-    assertExceptionsEqual(expected.exceptions, actual.exceptions, onlyFieldsInExpected) {
-        it.entityValues.getAsString(JtxContract.JtxICalObject.RECURID)
-    }
-}

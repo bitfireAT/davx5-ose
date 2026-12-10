@@ -8,7 +8,7 @@ import android.content.ContentValues
 import android.content.Entity
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.icalendar.propertyListOf
-import at.bitfire.synctools.test.assertContentValuesEqual
+import at.bitfire.synctools.test.shouldMatch
 import at.techbee.jtx.JtxContract
 import net.fortuna.ical4j.model.component.VJournal
 import net.fortuna.ical4j.model.component.VToDo
@@ -29,7 +29,7 @@ class UidBuilderTest {
 
         builder.build(from = task, main = task, to = result)
 
-        assertContentValuesEqual(contentValuesOf(JtxContract.JtxICalObject.UID to null), result.entityValues)
+        result.entityValues shouldMatch contentValuesOf(JtxContract.JtxICalObject.UID to null)
     }
 
     @Test
@@ -40,6 +40,6 @@ class UidBuilderTest {
 
         builder.build(from = journal, main = main, to = result)
 
-        assertContentValuesEqual(contentValuesOf(JtxContract.JtxICalObject.UID to "some-uid"), result.entityValues)
+        result.entityValues shouldMatch contentValuesOf(JtxContract.JtxICalObject.UID to "some-uid")
     }
 }

@@ -10,7 +10,7 @@ import android.provider.CalendarContract.ExtendedProperties
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.icalendar.propertyListOf
 import at.bitfire.synctools.storage.calendar.EventsContract
-import at.bitfire.synctools.test.assertContentValuesEqual
+import at.bitfire.synctools.test.shouldMatch
 import net.fortuna.ical4j.model.component.VEvent
 import net.fortuna.ical4j.model.property.Url
 import org.junit.Assert.assertEquals
@@ -34,12 +34,9 @@ class UrlBuilderTest {
             to = result
         )
         assertEquals(1, result.subValues.size)
-        assertContentValuesEqual(
-            contentValuesOf(
-                ExtendedProperties.NAME to EventsContract.EXTNAME_URL,
-                ExtendedProperties.VALUE to "https://example.com"
-            ),
-            result.subValues.first().values
+        result.subValues.first().values shouldMatch contentValuesOf(
+            ExtendedProperties.NAME to EventsContract.EXTNAME_URL,
+            ExtendedProperties.VALUE to "https://example.com"
         )
     }
 

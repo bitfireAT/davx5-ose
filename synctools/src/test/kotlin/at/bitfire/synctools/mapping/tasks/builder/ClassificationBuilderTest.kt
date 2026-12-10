@@ -8,7 +8,7 @@ import android.content.ContentValues
 import android.content.Entity
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.mapping.tasks.VToDoUtil
-import at.bitfire.synctools.test.assertContentValuesEqual
+import at.bitfire.synctools.test.shouldMatch
 import net.fortuna.ical4j.model.property.Clazz
 import net.fortuna.ical4j.model.property.immutable.ImmutableClazz
 import org.dmfs.tasks.contract.TaskContract.Tasks
@@ -29,9 +29,9 @@ class ClassificationBuilderTest {
             from = VToDoUtil.build(),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldMatch contentValuesOf(
             Tasks.CLASSIFICATION to Tasks.CLASSIFICATION_DEFAULT
-        ), result.entityValues)
+        )
     }
 
     @Test
@@ -41,9 +41,9 @@ class ClassificationBuilderTest {
             from = VToDoUtil.build(Clazz(ImmutableClazz.VALUE_PUBLIC)),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldMatch contentValuesOf(
             Tasks.CLASSIFICATION to Tasks.CLASSIFICATION_PUBLIC
-        ), result.entityValues)
+        )
     }
 
     @Test
@@ -53,9 +53,9 @@ class ClassificationBuilderTest {
             from = VToDoUtil.build(Clazz(ImmutableClazz.VALUE_PRIVATE)),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldMatch contentValuesOf(
             Tasks.CLASSIFICATION to Tasks.CLASSIFICATION_PRIVATE
-        ), result.entityValues)
+        )
     }
 
     @Test
@@ -65,9 +65,9 @@ class ClassificationBuilderTest {
             from = VToDoUtil.build(Clazz(ImmutableClazz.VALUE_CONFIDENTIAL)),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldMatch contentValuesOf(
             Tasks.CLASSIFICATION to Tasks.CLASSIFICATION_CONFIDENTIAL
-        ), result.entityValues)
+        )
     }
 
     @Test
@@ -77,9 +77,9 @@ class ClassificationBuilderTest {
             from = VToDoUtil.build(Clazz("X-CUSTOM")),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldMatch contentValuesOf(
             Tasks.CLASSIFICATION to Tasks.CLASSIFICATION_PRIVATE
-        ), result.entityValues)
+        )
     }
 
 }

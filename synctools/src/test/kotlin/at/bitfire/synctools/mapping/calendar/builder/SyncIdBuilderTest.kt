@@ -8,7 +8,7 @@ import android.content.ContentValues
 import android.content.Entity
 import android.provider.CalendarContract.Events
 import androidx.core.content.contentValuesOf
-import at.bitfire.synctools.test.assertContentValuesEqual
+import at.bitfire.synctools.test.shouldMatch
 import net.fortuna.ical4j.model.component.VEvent
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -28,10 +28,10 @@ class SyncIdBuilderTest {
             main = event,
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldMatch contentValuesOf(
             Events._SYNC_ID to "sync-id",
             Events.ORIGINAL_SYNC_ID to null
-        ), result.entityValues)
+        )
     }
 
     @Test
@@ -42,10 +42,10 @@ class SyncIdBuilderTest {
             main = VEvent(),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldMatch contentValuesOf(
             Events._SYNC_ID to null,
             Events.ORIGINAL_SYNC_ID to "sync-id"
-        ), result.entityValues)
+        )
     }
 
 }

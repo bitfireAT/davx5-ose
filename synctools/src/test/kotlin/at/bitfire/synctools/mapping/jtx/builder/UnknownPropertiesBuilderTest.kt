@@ -9,7 +9,7 @@ import android.content.Entity
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.icalendar.ICalendarParser
 import at.bitfire.synctools.icalendar.propertyListOf
-import at.bitfire.synctools.test.assertContentValuesEqual
+import at.bitfire.synctools.test.shouldMatch
 import at.techbee.jtx.JtxContract
 import net.fortuna.ical4j.model.Component
 import net.fortuna.ical4j.model.ParameterList
@@ -104,20 +104,14 @@ class UnknownPropertiesBuilderTest {
         val unknownPropertyOne = output.subValues.first {
             "X-UNKNOWN-1" in it.values.getAsString(JtxContract.JtxUnknown.UNKNOWN_VALUE)
         }
-        assertContentValuesEqual(
-            contentValuesOf(
-                JtxContract.JtxUnknown.UNKNOWN_VALUE to """["X-UNKNOWN-1","one"]"""
-            ),
-            unknownPropertyOne.values
+        unknownPropertyOne.values shouldMatch contentValuesOf(
+            JtxContract.JtxUnknown.UNKNOWN_VALUE to """["X-UNKNOWN-1","one"]"""
         )
         val unknownPropertyTwo = output.subValues.first {
             "X-UNKNOWN-2" in it.values.getAsString(JtxContract.JtxUnknown.UNKNOWN_VALUE)
         }
-        assertContentValuesEqual(
-            contentValuesOf(
-                JtxContract.JtxUnknown.UNKNOWN_VALUE to """["X-UNKNOWN-2","two",{"key":"value"}]"""
-            ),
-            unknownPropertyTwo.values
+        unknownPropertyTwo.values shouldMatch contentValuesOf(
+            JtxContract.JtxUnknown.UNKNOWN_VALUE to """["X-UNKNOWN-2","two",{"key":"value"}]"""
         )
     }
 }

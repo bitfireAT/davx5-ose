@@ -8,7 +8,7 @@ import android.content.ContentValues
 import android.content.Entity
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.icalendar.propertyListOf
-import at.bitfire.synctools.test.assertContentValuesEqual
+import at.bitfire.synctools.test.shouldMatch
 import at.techbee.jtx.JtxContract
 import at.techbee.jtx.JtxContract.JtxICalObject.StatusJournal
 import net.fortuna.ical4j.model.component.VJournal
@@ -45,10 +45,7 @@ class StatusBuilderTest {
 
         builder.build(from = journal, main = main, to = output)
 
-        assertContentValuesEqual(
-            contentValuesOf(JtxContract.JtxICalObject.STATUS to StatusJournal.DRAFT.name),
-            output.entityValues
-        )
+        output.entityValues shouldMatch contentValuesOf(JtxContract.JtxICalObject.STATUS to StatusJournal.DRAFT.name)
     }
 
     @Test
@@ -58,9 +55,6 @@ class StatusBuilderTest {
 
         builder.build(from = journal, main = journal, to = output)
 
-        assertContentValuesEqual(
-            contentValuesOf(JtxContract.JtxICalObject.STATUS to "unknown"),
-            output.entityValues
-        )
+        output.entityValues shouldMatch contentValuesOf(JtxContract.JtxICalObject.STATUS to "unknown")
     }
 }

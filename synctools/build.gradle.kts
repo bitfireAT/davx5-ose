@@ -105,6 +105,7 @@ dependencies {
 
     // test fixtures
     testFixturesImplementation(libs.androidx.test.rules)
+    testFixturesImplementation(libs.kotest.assertions.core)
 
     // instrumented tests
     androidTestImplementation(libs.androidx.test.rules)

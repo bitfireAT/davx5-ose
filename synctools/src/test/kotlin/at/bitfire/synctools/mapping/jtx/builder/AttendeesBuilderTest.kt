@@ -9,7 +9,7 @@ import android.content.Entity
 import androidx.core.content.contentValuesOf
 import at.bitfire.parameterListOf
 import at.bitfire.synctools.icalendar.propertyListOf
-import at.bitfire.synctools.test.assertContentValuesEqual
+import at.bitfire.synctools.test.shouldMatch
 import at.techbee.jtx.JtxContract
 import net.fortuna.ical4j.model.component.VJournal
 import net.fortuna.ical4j.model.component.VToDo
@@ -81,23 +81,20 @@ class AttendeesBuilderTest {
         assertEquals(1, output.subValues.size)
         val subValue = output.subValues.first()
         assertEquals(JtxContract.JtxAttendee.CONTENT_URI, subValue.uri)
-        assertContentValuesEqual(
-            contentValuesOf(
-                JtxContract.JtxAttendee.CALADDRESS to "mailto:attendee@domain.example",
-                JtxContract.JtxAttendee.CN to "Jane Attendee",
-                JtxContract.JtxAttendee.DELEGATEDTO to "\"mailto:delegated-to@domain.example\"",
-                JtxContract.JtxAttendee.DELEGATEDFROM to "\"mailto:delegated-from@domain.example\"",
-                JtxContract.JtxAttendee.CUTYPE to "INDIVIDUAL",
-                JtxContract.JtxAttendee.DIR to "ldap://ldap.domain.example/something",
-                JtxContract.JtxAttendee.LANGUAGE to "en-US",
-                JtxContract.JtxAttendee.MEMBER to "\"mailto:list@domain.example\"",
-                JtxContract.JtxAttendee.PARTSTAT to "ACCEPTED",
-                JtxContract.JtxAttendee.ROLE to "REQ-PARTICIPANT",
-                JtxContract.JtxAttendee.RSVP to false,
-                JtxContract.JtxAttendee.SENTBY to "mailto:sent-by@domain.example",
-                JtxContract.JtxAttendee.OTHER to """{"key1":"value","key2":"value"}"""
-            ),
-            subValue.values
+        subValue.values shouldMatch contentValuesOf(
+            JtxContract.JtxAttendee.CALADDRESS to "mailto:attendee@domain.example",
+            JtxContract.JtxAttendee.CN to "Jane Attendee",
+            JtxContract.JtxAttendee.DELEGATEDTO to "\"mailto:delegated-to@domain.example\"",
+            JtxContract.JtxAttendee.DELEGATEDFROM to "\"mailto:delegated-from@domain.example\"",
+            JtxContract.JtxAttendee.CUTYPE to "INDIVIDUAL",
+            JtxContract.JtxAttendee.DIR to "ldap://ldap.domain.example/something",
+            JtxContract.JtxAttendee.LANGUAGE to "en-US",
+            JtxContract.JtxAttendee.MEMBER to "\"mailto:list@domain.example\"",
+            JtxContract.JtxAttendee.PARTSTAT to "ACCEPTED",
+            JtxContract.JtxAttendee.ROLE to "REQ-PARTICIPANT",
+            JtxContract.JtxAttendee.RSVP to false,
+            JtxContract.JtxAttendee.SENTBY to "mailto:sent-by@domain.example",
+            JtxContract.JtxAttendee.OTHER to """{"key1":"value","key2":"value"}"""
         )
     }
 
@@ -116,42 +113,36 @@ class AttendeesBuilderTest {
         assertTrue(output.entityValues.isEmpty)
         assertEquals(2, output.subValues.size)
         val subValueOne = output.subValues.first { "one" in it.values.getAsString(JtxContract.JtxAttendee.CALADDRESS) }
-        assertContentValuesEqual(
-            contentValuesOf(
-                JtxContract.JtxAttendee.CALADDRESS to "mailto:one@domain.example",
-                JtxContract.JtxAttendee.CN to null,
-                JtxContract.JtxAttendee.DELEGATEDTO to null,
-                JtxContract.JtxAttendee.DELEGATEDFROM to null,
-                JtxContract.JtxAttendee.CUTYPE to null,
-                JtxContract.JtxAttendee.DIR to null,
-                JtxContract.JtxAttendee.LANGUAGE to null,
-                JtxContract.JtxAttendee.MEMBER to null,
-                JtxContract.JtxAttendee.PARTSTAT to null,
-                JtxContract.JtxAttendee.ROLE to null,
-                JtxContract.JtxAttendee.RSVP to null,
-                JtxContract.JtxAttendee.SENTBY to null,
-                JtxContract.JtxAttendee.OTHER to null
-            ),
-            subValueOne.values
+        subValueOne.values shouldMatch contentValuesOf(
+            JtxContract.JtxAttendee.CALADDRESS to "mailto:one@domain.example",
+            JtxContract.JtxAttendee.CN to null,
+            JtxContract.JtxAttendee.DELEGATEDTO to null,
+            JtxContract.JtxAttendee.DELEGATEDFROM to null,
+            JtxContract.JtxAttendee.CUTYPE to null,
+            JtxContract.JtxAttendee.DIR to null,
+            JtxContract.JtxAttendee.LANGUAGE to null,
+            JtxContract.JtxAttendee.MEMBER to null,
+            JtxContract.JtxAttendee.PARTSTAT to null,
+            JtxContract.JtxAttendee.ROLE to null,
+            JtxContract.JtxAttendee.RSVP to null,
+            JtxContract.JtxAttendee.SENTBY to null,
+            JtxContract.JtxAttendee.OTHER to null
         )
         val subValueTwo = output.subValues.first { "two" in it.values.getAsString(JtxContract.JtxAttendee.CALADDRESS) }
-        assertContentValuesEqual(
-            contentValuesOf(
-                JtxContract.JtxAttendee.CALADDRESS to "mailto:two@domain.example",
-                JtxContract.JtxAttendee.CN to null,
-                JtxContract.JtxAttendee.DELEGATEDTO to null,
-                JtxContract.JtxAttendee.DELEGATEDFROM to null,
-                JtxContract.JtxAttendee.CUTYPE to null,
-                JtxContract.JtxAttendee.DIR to null,
-                JtxContract.JtxAttendee.LANGUAGE to null,
-                JtxContract.JtxAttendee.MEMBER to null,
-                JtxContract.JtxAttendee.PARTSTAT to null,
-                JtxContract.JtxAttendee.ROLE to null,
-                JtxContract.JtxAttendee.RSVP to null,
-                JtxContract.JtxAttendee.SENTBY to null,
-                JtxContract.JtxAttendee.OTHER to null
-            ),
-            subValueTwo.values
+        subValueTwo.values shouldMatch contentValuesOf(
+            JtxContract.JtxAttendee.CALADDRESS to "mailto:two@domain.example",
+            JtxContract.JtxAttendee.CN to null,
+            JtxContract.JtxAttendee.DELEGATEDTO to null,
+            JtxContract.JtxAttendee.DELEGATEDFROM to null,
+            JtxContract.JtxAttendee.CUTYPE to null,
+            JtxContract.JtxAttendee.DIR to null,
+            JtxContract.JtxAttendee.LANGUAGE to null,
+            JtxContract.JtxAttendee.MEMBER to null,
+            JtxContract.JtxAttendee.PARTSTAT to null,
+            JtxContract.JtxAttendee.ROLE to null,
+            JtxContract.JtxAttendee.RSVP to null,
+            JtxContract.JtxAttendee.SENTBY to null,
+            JtxContract.JtxAttendee.OTHER to null
         )
     }
 }
