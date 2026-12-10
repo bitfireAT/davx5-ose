@@ -9,7 +9,7 @@ import at.bitfire.dav4jvm.ktor.PropStat
 import at.bitfire.dav4jvm.ktor.Response
 import at.bitfire.dav4jvm.property.caldav.ScheduleTag
 import at.bitfire.dav4jvm.property.webdav.GetETag
-import at.bitfire.synctools.test.assertThrows
+import io.kotest.assertions.throwables.shouldThrowWithMessage
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.Url
 import kotlinx.coroutines.test.runTest
@@ -48,7 +48,7 @@ class ResponseExtTest {
     fun `asMultiGetItem() with unsuccessful response throws IllegalArgumentException`() = runTest {
         val response = response(HttpStatusCode.NotFound, listOf(GetETag("some-etag")))
 
-        assertThrows(IllegalArgumentException("Must only be called for successful responses")) {
+        shouldThrowWithMessage<IllegalArgumentException>("Must only be called for successful responses") {
             response.asMultiGetItem { "BEGIN:VCALENDAR" }
         }
     }

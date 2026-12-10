@@ -7,6 +7,7 @@ package at.bitfire.davdroid.webdav.operation
 import at.bitfire.dav4jvm.ktor.exception.NotFoundException
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidTest
+import io.kotest.assertions.throwables.shouldThrow
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.request.HttpRequestData
@@ -18,11 +19,9 @@ import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
 import io.ktor.http.withCharset
 import io.ktor.utils.io.charsets.Charsets
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import javax.inject.Inject
@@ -141,8 +140,8 @@ class RenameDocumentOperationTest : WebDavOperationTest() {
         val doc = insertDocument(root, "g5d5q4edj00n", true, "Upload")
         handler = { respond("", HttpStatusCode.NotFound) }
 
-        assertThrows(NotFoundException::class.java) {
-            runBlocking { operation(doc.id.toString(), "Photos") }
+        shouldThrow<NotFoundException> {
+            operation(doc.id.toString(), "Photos")
         }
         assertEquals(listOf("PROPPATCH", "MOVE"), mockEngine.requestHistory.map { it.method.value })
     }

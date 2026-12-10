@@ -21,6 +21,8 @@ import at.bitfire.synctools.vcard.property.XAbDate
 import ezvcard.property.Birthday
 import ezvcard.property.Email
 import ezvcard.util.PartialDate
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.assertions.throwables.shouldThrowWithMessage
 import kotlinx.coroutines.test.runTest
 import org.junit.AfterClass
 import org.junit.Assert.assertArrayEquals
@@ -146,7 +148,7 @@ class AndroidContactTest {
         }
     }
 
-    @Test(expected = LocalStorageException::class)
+    @Test
     fun testLargeTransactionSingleRow() {
         val vcard = Contact()
         vcard.displayName = "Large Transaction (one row which is too large)"
@@ -156,16 +158,22 @@ class AndroidContactTest {
         val eTag = String(data)
 
         val contact = AndroidContact(addressBook, vcard, null, eTag)
-        contact.add()
+
+        shouldThrowWithMessage<LocalStorageException>("Can't transfer data to content provider (too large data row can't be split)") {
+            contact.add()
+        }
     }
 
-    @Test(expected = FileNotFoundException::class)
+    @Test
     fun testGetContactNotFound() {
         val values = ContentValues()
         values.put(ContactsContract.RawContacts._ID, Long.MAX_VALUE)
         values.put(AddressContract.RawContactColumns.FILENAME, "nonexistent.vcf")
         values.put(AddressContract.RawContactColumns.ETAG, "etag")
-        AndroidContact(addressBook, values).getContact()
+
+        shouldThrow<FileNotFoundException> {
+            AndroidContact(addressBook, values).getContact()
+        }
     }
 
 

@@ -13,6 +13,7 @@ import at.bitfire.dateValue
 import at.bitfire.synctools.exception.InvalidICalendarException
 import at.bitfire.synctools.icalendar.propertyListOf
 import at.bitfire.synctools.util.getTimeZoneOrThrow
+import io.kotest.assertions.throwables.shouldThrowWithMessage
 import net.fortuna.ical4j.model.ParameterList
 import net.fortuna.ical4j.model.TimeZoneRegistryFactory
 import net.fortuna.ical4j.model.component.VEvent
@@ -36,11 +37,14 @@ class StartTimeBuilderTest {
 
     private val builder = StartTimeBuilder()
 
-    @Test(expected = InvalidICalendarException::class)
+    @Test
     fun `No start time`() {
         val result = Entity(ContentValues())
         val event = VEvent()
-        builder.build(event, event, result)
+
+        shouldThrowWithMessage<InvalidICalendarException>("Missing DTSTART in VEVENT") {
+            builder.build(event, event, result)
+        }
     }
 
     @Test

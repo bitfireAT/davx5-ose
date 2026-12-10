@@ -9,6 +9,7 @@ import at.bitfire.davdroid.sync.SyncDataType
 import at.bitfire.davdroid.util.DavUtils.toUrl
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
+import io.kotest.assertions.throwables.shouldThrow
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Before
@@ -63,17 +64,20 @@ class SyncStatsDaoTest {
         )
     }
 
-    @Test(expected = SQLiteException::class)
+    @Test
     fun testInsertOrReplace_MissingForeignKey() = runTest {
         val dao = db.syncStatsDao()
-        dao.insertOrReplace(
-            SyncStats(
-                id = 0,
-                collectionId = 12345,
-                dataType = SyncDataType.CONTACTS.toString(),
-                lastSync = System.currentTimeMillis()
+
+        shouldThrow<SQLiteException> {
+            dao.insertOrReplace(
+                SyncStats(
+                    id = 0,
+                    collectionId = 12345,
+                    dataType = SyncDataType.CONTACTS.toString(),
+                    lastSync = System.currentTimeMillis()
+                )
             )
-        )
+        }
     }
 
 }

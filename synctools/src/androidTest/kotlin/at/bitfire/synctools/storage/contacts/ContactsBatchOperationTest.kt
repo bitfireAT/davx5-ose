@@ -7,6 +7,7 @@ package at.bitfire.synctools.storage.contacts
 import android.Manifest
 import android.accounts.Account
 import android.content.ContentProviderClient
+import android.content.OperationApplicationException
 import android.provider.ContactsContract
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
@@ -14,6 +15,8 @@ import at.bitfire.synctools.storage.BatchOperation
 import at.bitfire.synctools.storage.LocalStorageClient
 import at.bitfire.synctools.storage.LocalStorageException
 import at.bitfire.synctools.test.BuildConfig
+import io.kotest.assertions.throwables.shouldThrowWithMessage
+import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -51,7 +54,7 @@ class ContactsBatchOperationTest {
     }
 
 
-    @Test(expected = LocalStorageException::class)
+    @Test
     fun testContactsProvider_OperationsPerYieldPoint_500_WithoutMax() {
         val batch = BatchOperation(client, maxOperationsPerYieldPoint = null)
 
@@ -61,7 +64,10 @@ class ContactsBatchOperationTest {
                 .withValue(ContactsContract.RawContacts.ACCOUNT_TYPE, testAccount.type)
                 .withValue(ContactsContract.RawContacts.ACCOUNT_NAME, testAccount.name)
         }
-        batch.commit()
+
+        shouldThrowWithMessage<LocalStorageException>("Couldn't apply batch operation") {
+            batch.commit()
+        }.cause.shouldBeInstanceOf<OperationApplicationException>()
     }
 
     @Test

@@ -8,13 +8,12 @@ import android.provider.DocumentsContract.Document
 import at.bitfire.dav4jvm.ktor.exception.HttpException
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidTest
+import io.kotest.assertions.throwables.shouldThrow
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpStatusCode
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertThrows
 import org.junit.Test
 import javax.inject.Inject
 
@@ -56,8 +55,8 @@ class CreateDocumentOperationTest : WebDavOperationTest() {
     fun testCreate_serverError_throws() = runTest {
         handler = { respond("", HttpStatusCode.BadGateway) }
 
-        val e = assertThrows(HttpException::class.java) {
-            runBlocking { operation(root.id.toString(), "text/plain", "file.txt") }
+        val e = shouldThrow<HttpException> {
+            operation(root.id.toString(), "text/plain", "file.txt")
         }
         assertEquals(502, e.statusCode)
     }

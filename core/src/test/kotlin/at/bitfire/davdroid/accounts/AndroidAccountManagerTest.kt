@@ -15,6 +15,7 @@ import at.bitfire.davdroid.db.DbAccount
 import at.bitfire.davdroid.db.DbAccountDao
 import at.bitfire.davdroid.sync.account.InvalidAccountException
 import at.bitfire.synctools.util.SensitiveString.Companion.toSensitiveString
+import io.kotest.assertions.throwables.shouldThrow
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -25,7 +26,6 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -368,7 +368,7 @@ class AndroidAccountManagerTest {
     fun `getAndroidAccountOrThrow() throws InvalidAccountException when there is no linked account`() {
         every { dbAccountDao.getBlocking(3) } returns DbAccount(3, "DB Name", systemAccountId = "x3")
 
-        assertThrows(InvalidAccountException::class.java) {
+        shouldThrow<InvalidAccountException> {
             androidAccountManager().getAndroidAccountOrThrow(DbAccountId(3))
         }
     }
@@ -377,7 +377,7 @@ class AndroidAccountManagerTest {
     fun `getAndroidAccountOrThrow() throws InvalidAccountException when DB account does not exist`() {
         every { dbAccountDao.getBlocking(3) } returns null
 
-        assertThrows(InvalidAccountException::class.java) {
+        shouldThrow<InvalidAccountException> {
             androidAccountManager().getAndroidAccountOrThrow(DbAccountId(3))
         }
     }

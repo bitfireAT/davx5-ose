@@ -10,6 +10,7 @@ import at.bitfire.dateValue
 import at.bitfire.synctools.icalendar.requireDtStart
 import at.bitfire.synctools.util.AndroidTimeUtils.androidTimezoneId
 import at.bitfire.synctools.util.AndroidTimeUtils.toTimestamp
+import io.kotest.assertions.throwables.shouldThrow
 import net.fortuna.ical4j.data.CalendarBuilder
 import net.fortuna.ical4j.model.Component
 import net.fortuna.ical4j.model.DateList
@@ -151,22 +152,26 @@ class AndroidTimeUtilsTest {
         }
     }
 
-    @Test(expected = DateTimeException::class)
+    @Test
     fun testAndroidStringToRecurrenceSets_throws_DateTimeException() {
-        AndroidTimeUtils.androidStringToRecurrenceSet(
-            "+25;20150103T113030",
-            allDay = false,
-            generator = exDateGenerator
-        )
+        shouldThrow<DateTimeException> {
+            AndroidTimeUtils.androidStringToRecurrenceSet(
+                "+25;20150103T113030",
+                allDay = false,
+                generator = exDateGenerator
+            )
+        }
     }
 
-    @Test(expected = ZoneRulesException::class)
+    @Test
     fun testAndroidStringToRecurrenceSets_throws_ZoneRulesException() {
-        AndroidTimeUtils.androidStringToRecurrenceSet(
-            "Europe/ABC;20150103T113030",
-            allDay = false,
-            generator = exDateGenerator
-        )
+        shouldThrow<ZoneRulesException> {
+            AndroidTimeUtils.androidStringToRecurrenceSet(
+                "Europe/ABC;20150103T113030",
+                allDay = false,
+                generator = exDateGenerator
+            )
+        }
     }
 
     @Test
