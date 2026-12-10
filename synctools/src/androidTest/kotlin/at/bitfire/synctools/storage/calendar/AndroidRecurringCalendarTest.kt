@@ -15,6 +15,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import at.bitfire.synctools.storage.LocalStorageClient
 import at.bitfire.synctools.test.shouldMatch
+import at.bitfire.synctools.test.shouldMatchIgnoringExtraFields
 import at.bitfire.synctools.test.withEventId
 import at.bitfire.synctools.verifyCompat
 import io.mockk.junit4.MockKRule
@@ -93,7 +94,7 @@ class AndroidRecurringCalendarTest {
 
         // verify
         val event2 = recurringCalendar.getById(mainEventId)
-        event2!!.shouldMatch(addedWithId, onlyFieldsInExpected = true)
+        event2!! shouldMatchIgnoringExtraFields addedWithId
     }
 
     @Test
@@ -101,7 +102,7 @@ class AndroidRecurringCalendarTest {
         val (mainEventId, event) = insertRecurring(syncId = "testFindEventAndExceptions")
         val addedWithId = event.withEventId(mainEventId)
         val result = recurringCalendar.findEventAndExceptions("${Events._SYNC_ID}=?", arrayOf("testFindEventAndExceptions"))
-        result!!.shouldMatch(addedWithId, onlyFieldsInExpected = true)
+        result!! shouldMatchIgnoringExtraFields addedWithId
     }
 
     @Test
@@ -148,8 +149,8 @@ class AndroidRecurringCalendarTest {
         ).toList()
         val orderedResult = result.sortedBy { it.main.entityValues.getAsInteger(Events._ID) }
         assertEquals(2, orderedResult.size)
-        orderedResult[0].shouldMatch(event1.withEventId(id1), onlyFieldsInExpected = true)
-        orderedResult[1].shouldMatch(event2.withEventId(id2), onlyFieldsInExpected = true)
+        orderedResult[0] shouldMatchIgnoringExtraFields event1.withEventId(id1)
+        orderedResult[1] shouldMatchIgnoringExtraFields event2.withEventId(id2)
     }
 
     @Test
@@ -226,7 +227,7 @@ class AndroidRecurringCalendarTest {
 
         // Verify update
         val event2 = recurringCalendar.getById(addedEventId)
-        event2!!.shouldMatch(updatedEventAndExceptions.withEventId(addedEventId), onlyFieldsInExpected = true)
+        event2!! shouldMatchIgnoringExtraFields updatedEventAndExceptions.withEventId(addedEventId)
     }
 
     @Test
@@ -272,7 +273,7 @@ class AndroidRecurringCalendarTest {
         val updatedEvent2 = recurringCalendar.getById(updatedEventId)!!
         if (!updatedEvent2.main.entityValues.containsKey(Events.STATUS))      // STATUS will not be returned if it's null
             updatedEvent2.main.entityValues.putNull(Events.STATUS)      // add for equality check
-        updatedEvent2.shouldMatch(updatedEventAndExceptions.withEventId(updatedEventId), onlyFieldsInExpected = true)
+        updatedEvent2 shouldMatchIgnoringExtraFields updatedEventAndExceptions.withEventId(updatedEventId)
     }
 
     @Test
@@ -442,13 +443,13 @@ class AndroidRecurringCalendarTest {
         recurringCalendar.processDeletedExceptions()
 
         val result = recurringCalendar.getById(mainId)!!
-        result.shouldMatch(EventAndExceptions(
+        result shouldMatchIgnoringExtraFields EventAndExceptions(
             main = Entity(ContentValues(mainValues).apply {
                 put(Events.DIRTY, 1)
                 put(EventsContract.COLUMN_SEQUENCE, 16)
             }),
             exceptions = listOf(exNotDeleted)
-        ), onlyFieldsInExpected = true)
+        )
     }
 
     @Test
@@ -485,7 +486,7 @@ class AndroidRecurringCalendarTest {
         recurringCalendar.processDirtyExceptions()
 
         val result = recurringCalendar.getById(mainId)!!
-        result.shouldMatch(EventAndExceptions(
+        result shouldMatchIgnoringExtraFields EventAndExceptions(
             main = Entity(ContentValues(mainValues).apply {
                 put(Events.DIRTY, 1)
             }),
@@ -493,7 +494,7 @@ class AndroidRecurringCalendarTest {
                 put(Events.DIRTY, 0)
                 put(EventsContract.COLUMN_SEQUENCE, 1)
             }))
-        ), onlyFieldsInExpected = true)
+        )
     }
 
 

@@ -11,7 +11,7 @@ import androidx.core.content.contentValuesOf
 import at.bitfire.dateTimeValue
 import at.bitfire.synctools.icalendar.plusAssign
 import at.bitfire.synctools.icalendar.propertyListOf
-import at.bitfire.synctools.test.shouldMatch
+import at.bitfire.synctools.test.shouldMatchIgnoringExtraFields
 import at.bitfire.synctools.util.getTimeZoneOrThrow
 import net.fortuna.ical4j.model.ComponentList
 import net.fortuna.ical4j.model.Property
@@ -267,7 +267,7 @@ class RemindersBuilderTest {
 
     private fun assertReminder(result: Entity, vararg values: Pair<String, Any?>) {
         assertEquals(1, result.subValues.size)
-        result.subValues.first { it.uri == Reminders.CONTENT_URI }.values.shouldMatch(contentValuesOf(*values), onlyFieldsInExpected = true)
+        result.subValues.first { it.uri == Reminders.CONTENT_URI }.values shouldMatchIgnoringExtraFields contentValuesOf(*values)
     }
 
 }
