@@ -11,6 +11,7 @@ import at.bitfire.synctools.icalendar.requireDtStart
 import at.bitfire.synctools.util.AndroidTimeUtils.androidTimezoneId
 import at.bitfire.synctools.util.AndroidTimeUtils.toTimestamp
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.assertions.throwables.shouldThrowWithMessage
 import net.fortuna.ical4j.data.CalendarBuilder
 import net.fortuna.ical4j.model.Component
 import net.fortuna.ical4j.model.DateList
@@ -26,7 +27,6 @@ import net.fortuna.ical4j.model.property.RDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
 import org.junit.Rule
 import org.junit.Test
 import java.io.StringReader
@@ -40,7 +40,6 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
 import java.time.chrono.JapaneseDate
-import java.time.format.DateTimeParseException
 import java.time.temporal.Temporal
 import java.time.temporal.UnsupportedTemporalTypeException
 import java.time.zone.ZoneRulesException
@@ -141,14 +140,12 @@ class AndroidTimeUtilsTest {
 
     @Test
     fun testAndroidStringToRecurrenceSets_throws_DateTimeParseException() {
-        try {
+        shouldThrowWithMessage<IllegalStateException>("Floating DATE-TIME is not supported: 20150103T113030") {
             AndroidTimeUtils.androidStringToRecurrenceSet(
                 "20150103T113030",
                 allDay = false,
                 generator = exDateGenerator
             )
-        } catch (e: IllegalStateException) {
-            assertEquals("Floating DATE-TIME is not supported: 20150103T113030", e.message)
         }
     }
 
@@ -181,6 +178,7 @@ class AndroidTimeUtilsTest {
             allDay = false,
             generator = { error("Should not be called") },
         )
+
         assertNull(exDate)
     }
 
@@ -192,6 +190,7 @@ class AndroidTimeUtilsTest {
             exclude = dateTimeValue("20150103T113030", tzToronto).toInstant(),
             generator = exDateGenerator,
         )
+
         assertNull(exDate)
     }
 
@@ -205,6 +204,7 @@ class AndroidTimeUtilsTest {
             ZonedDateTime.of(2015, 1, 1, 6, 0, 0, 0, ZoneOffset.UTC),
             ZonedDateTime.of(2015, 7, 2, 6, 0, 0, 0, ZoneOffset.UTC)
         )))
+
         assertEquals("20150101T060000Z,20150702T060000Z", AndroidTimeUtils.recurrenceSetsToOpenTasksString(list, tzBerlin))
     }
 
@@ -215,6 +215,7 @@ class AndroidTimeUtilsTest {
             ZonedDateTime.of(2015, 1, 1, 6, 0, 0, 0, tzToronto.toZoneId()),
             ZonedDateTime.of(2015, 7, 2, 6, 0, 0, 0, tzToronto.toZoneId())
         )))
+
         assertEquals("20150101T120000,20150702T120000", AndroidTimeUtils.recurrenceSetsToOpenTasksString(list, tzBerlin))
     }
 
@@ -225,6 +226,7 @@ class AndroidTimeUtilsTest {
             ZonedDateTime.of(2015, 1, 1, 1, 0, 0, 0, tzToronto.toZoneId()),
             ZonedDateTime.of(2015, 7, 2, 6, 0, 0, 0, tzToronto.toZoneId())
         )))
+
         assertEquals("20150101T070000,20150702T120000", AndroidTimeUtils.recurrenceSetsToOpenTasksString(list, tzBerlin))
     }
 
@@ -235,6 +237,7 @@ class AndroidTimeUtilsTest {
             ZonedDateTime.of(2015, 1, 1, 6, 0, 0, 0, tzToronto.toZoneId()),
             ZonedDateTime.of(2015, 7, 2, 6, 0, 0, 0, tzToronto.toZoneId())
         )))
+
         assertEquals("20150101,20150702", AndroidTimeUtils.recurrenceSetsToOpenTasksString(list, null))
     }
 
@@ -242,6 +245,7 @@ class AndroidTimeUtilsTest {
     fun testRecurrenceSetsToOpenTasksString_Dates() {
         val list = ArrayList<DateListProperty<Temporal>>(1)
         list.add(RDate(DateList(LocalDate.of(2015, 1, 1), LocalDate.of(2015, 7, 2))))
+
         assertEquals("20150101,20150702", AndroidTimeUtils.recurrenceSetsToOpenTasksString(list, null))
     }
 
@@ -249,6 +253,7 @@ class AndroidTimeUtilsTest {
     fun testRecurrenceSetsToOpenTasksString_DatesAlthoughTimeZone() {
         val list = ArrayList<DateListProperty<Temporal>>(1)
         list.add(RDate(DateList(LocalDate.of(2015, 1, 1), LocalDate.of(2015, 7, 2))))
+
         assertEquals("20150101T000000,20150702T000000", AndroidTimeUtils.recurrenceSetsToOpenTasksString(list, tzBerlin))
     }
 
@@ -319,12 +324,8 @@ class AndroidTimeUtilsTest {
 
     @Test
     fun `toTimestamp on unsupported type`() {
-        try {
+        shouldThrowWithMessage<UnsupportedTemporalTypeException>("Can't convert java.time.chrono.JapaneseDate to Instant") {
             JapaneseDate.now().toTimestamp()
-
-            fail("Expected exception")
-        } catch (e: UnsupportedTemporalTypeException) {
-            assertEquals("Can't convert java.time.chrono.JapaneseDate to Instant", e.message)
         }
     }
 
@@ -367,12 +368,8 @@ class AndroidTimeUtilsTest {
 
     @Test
     fun `androidTimezoneId on OffsetDateTime`() {
-        try {
+        shouldThrowWithMessage<IllegalArgumentException>("date-time which is neither floating nor UTC must be a ZonedDateTime") {
             OffsetDateTime.now().androidTimezoneId()
-
-            fail("Expected exception")
-        } catch (e: IllegalArgumentException) {
-            assertEquals("date-time which is neither floating nor UTC must be a ZonedDateTime", e.message)
         }
     }
 
@@ -401,16 +398,11 @@ class AndroidTimeUtilsTest {
         val vEvent = cal.getComponent<VEvent>(Component.VEVENT).get()
         val date = vEvent.requireDtStart<Temporal>().date
 
-        try {
+        shouldThrowWithMessage<IllegalArgumentException>(
+            "ical4j ZoneIds are not supported. Call DatePropertyTzMapper.normalizedDate() " +
+                    "before passing a date to this function."
+        ) {
             date.androidTimezoneId()
-
-            fail("Expected exception")
-        } catch (e: IllegalArgumentException) {
-            assertEquals(
-                "ical4j ZoneIds are not supported. Call DatePropertyTzMapper.normalizedDate() " +
-                        "before passing a date to this function.",
-                e.message
-            )
         }
     }
 

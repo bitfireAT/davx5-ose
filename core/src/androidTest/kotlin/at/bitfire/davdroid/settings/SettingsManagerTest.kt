@@ -5,11 +5,11 @@
 package at.bitfire.davdroid.settings
 
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
+import app.cash.turbine.test
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
+import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.take
-import kotlinx.coroutines.flow.toSet
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -86,8 +86,11 @@ class SettingsManagerTest {
             }
         }
 
-        val result = live.take(2).toSet()
-        assertEquals(setOf(23, 42), result)
+        live.test {
+            awaitItem() shouldBe 23
+            awaitItem() shouldBe 42
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 
 }

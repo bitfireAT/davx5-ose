@@ -67,6 +67,7 @@ class SyncerTest {
 
         // Should stop the sync after prepare returns false
         syncer.sync(client)
+
         verify(exactly = 1) { syncer.prepare(client) }
         coVerify(exactly = 0) { syncer.getSyncEnabledCollections() }
     }
@@ -78,6 +79,7 @@ class SyncerTest {
 
         // Should continue the sync after prepare returns true
         syncer.sync(client)
+
         verify(exactly = 1) { syncer.prepare(client) }
         coVerify(exactly = 1) { syncer.getSyncEnabledCollections() }
     }
@@ -88,12 +90,12 @@ class SyncerTest {
         val localCollection = mockk<LocalTestCollection> {
             every { dbCollectionId } returns 0L
         }
+        val localCollections = mutableListOf(localCollection)
 
         // Should delete the localCollection if dbCollection (remote) does not exist
-        val localCollections = mutableListOf(localCollection)
         val result = syncer.updateCollections(mockk(), localCollections, emptyMap())
-        verify(exactly = 1) { dataStore.delete(localCollection) }
 
+        verify(exactly = 1) { dataStore.delete(localCollection) }
         // Updated local collection list should be empty
         assertTrue(result.isEmpty())
     }
@@ -110,8 +112,8 @@ class SyncerTest {
 
         // Should update the localCollection if it exists
         val result = syncer.updateCollections(client, listOf(localCollection), dbCollections)
-        verify(exactly = 1) { dataStore.update(accountId, client, localCollection, dbCollection) }
 
+        verify(exactly = 1) { dataStore.update(accountId, client, localCollection, dbCollection) }
         // Updated local collection list should be same as input
         assertArrayEquals(arrayOf(localCollection), result.toTypedArray())
     }
@@ -145,6 +147,7 @@ class SyncerTest {
 
         // Should return list of newly created local collections
         val result = syncer.createLocalCollections(client, listOf(dbCollection))
+
         assertEquals(listOf(localCollection), result)
     }
 
@@ -166,6 +169,7 @@ class SyncerTest {
 
         // Should call the collection content sync on both collections
         syncer.syncCollectionContents(client, localCollections, dbCollections)
+
         coVerify(exactly = 1) { syncer.syncCollection(client, localCollection1, dbCollection1) }
         coVerify(exactly = 1) { syncer.syncCollection(client, localCollection2, dbCollection2) }
     }
@@ -210,6 +214,7 @@ class SyncerTest {
                 LocalStorageException("Couldn't access local storage", DeadObjectException(), softError = true)
 
         syncer()
+
         assertTrue(syncResult.softError)
         assertFalse(syncResult.hardError)
     }
@@ -220,6 +225,7 @@ class SyncerTest {
         coEvery { syncer.sync(client) } throws Exception("Some unexpected problem")
 
         syncer()
+
         assertTrue(syncResult.hardError)
         assertFalse(syncResult.softError)
     }

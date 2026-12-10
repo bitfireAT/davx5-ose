@@ -53,7 +53,9 @@ class StartTimeBuilderTest {
         val event = VEvent(propertyListOf(
             DtStart(dateValue("20251010"))
         ))
+
         builder.build(event, event, result)
+
         assertEquals(1760054400000, result.entityValues.get(Events.DTSTART))
         assertEquals("UTC", result.entityValues.get(Events.EVENT_TIMEZONE))
     }
@@ -64,7 +66,9 @@ class StartTimeBuilderTest {
         val event = VEvent(propertyListOf(
             DtStart(dateTimeValue("20251010T010203"))
         ))
+
         builder.build(event, event, result)
+
         assertEquals(1760050923000L, result.entityValues.get(Events.DTSTART))
         assertEquals(tzRule.defaultZoneId.id, result.entityValues.get(Events.EVENT_TIMEZONE))
     }
@@ -75,7 +79,9 @@ class StartTimeBuilderTest {
         val event = VEvent(propertyListOf(
             DtStart(dateTimeValue("20251010T010203Z"))
         ))
+
         builder.build(event, event, result)
+
         assertEquals(1760058123000L, result.entityValues.get(Events.DTSTART))
         assertEquals("UTC", result.entityValues.get(Events.EVENT_TIMEZONE))
     }
@@ -86,7 +92,9 @@ class StartTimeBuilderTest {
         val event = VEvent(propertyListOf(
             DtStart(dateTimeValue("20251010T010203", tzVienna))
         ))
+
         builder.build(event, event, result)
+
         assertEquals(1760050923000, result.entityValues.get(Events.DTSTART))
         assertEquals("Europe/Vienna", result.entityValues.get(Events.EVENT_TIMEZONE))
     }
@@ -99,7 +107,9 @@ class StartTimeBuilderTest {
         val event = VEvent(propertyListOf(
             DtStart<Temporal>(ParameterList(listOf(TzId("Etc/ABC"))), "20251010T010203")
         ))
+
         builder.build(event, event, result)
+
         assertEquals(1760050923000L, result.entityValues.get(Events.DTSTART))
         assertEquals(tzRule.defaultZoneId.id, result.entityValues.get(Events.EVENT_TIMEZONE))
     }

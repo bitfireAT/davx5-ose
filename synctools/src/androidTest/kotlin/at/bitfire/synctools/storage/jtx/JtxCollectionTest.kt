@@ -100,6 +100,7 @@ class JtxCollectionTest {
     @Test
     fun testAddJtxObject_and_GetJtxObject() {
         val jtxEntity = sampleEntityWithSubValues()
+
         val id = collection.addJtxObject(jtxEntity)
 
         val result = collection.getJtxObject(id)!!
@@ -218,6 +219,7 @@ class JtxCollectionTest {
     fun testCountJtxObjects_withJtxObjects() {
         collection.addJtxObject(sampleJtxEntity("Object 1"))
         collection.addJtxObject(sampleJtxEntity("Object 2"))
+
         assertEquals(2, collection.countJtxObjects(null, null))
     }
 
@@ -225,6 +227,7 @@ class JtxCollectionTest {
     fun testCountJtxObjects_filterMatch() {
         collection.addJtxObject(sampleJtxEntity("Object A"))
         collection.addJtxObject(sampleJtxEntity("Object B"))
+
         assertEquals(
             1,
             collection.countJtxObjects(
@@ -237,6 +240,7 @@ class JtxCollectionTest {
     @Test
     fun testCountJtxObjects_filterNoMatch() {
         collection.addJtxObject(sampleJtxEntity("Object A"))
+
         assertEquals(
             0,
             collection.countJtxObjects(
@@ -265,6 +269,7 @@ class JtxCollectionTest {
             "${JtxContract.JtxICalObject.SUMMARY}=?",
             arrayOf("Test Object")
         )
+
         assertNotNull(result)
         result!! shouldMatchIgnoringExtraFields jtxEntity.entity
     }
@@ -278,6 +283,7 @@ class JtxCollectionTest {
             "${JtxContract.JtxICalObject.SUMMARY}=?",
             arrayOf("Row Object")
         )
+
         assertNotNull(result)
         assertEquals(id, result!!.getAsLong(JtxContract.JtxICalObject.ID))
         assertEquals("Row Object", result.getAsString(JtxContract.JtxICalObject.SUMMARY))
@@ -299,6 +305,7 @@ class JtxCollectionTest {
         val id = collection.addJtxObject(sampleJtxEntity("Row Object by ID"))
 
         val result = collection.getJtxObjectRow(id, arrayOf(JtxContract.JtxICalObject.ID, JtxContract.JtxICalObject.SUMMARY))
+
         assertNotNull(result)
         assertEquals(id, result!!.getAsLong(JtxContract.JtxICalObject.ID))
         assertEquals("Row Object by ID", result.getAsString(JtxContract.JtxICalObject.SUMMARY))
@@ -354,7 +361,9 @@ class JtxCollectionTest {
     @Test
     fun testUpdateJtxObjectRow() {
         val id = collection.addJtxObject(sampleJtxEntity("Original Title"))
+
         collection.updateJtxObjectRow(id, contentValuesOf(JtxContract.JtxICalObject.SUMMARY to "Updated Title"))
+
         assertEquals("Updated Title", collection.getJtxObject(id)!!.entityValues.getAsString(JtxContract.JtxICalObject.SUMMARY))
     }
 
@@ -373,7 +382,6 @@ class JtxCollectionTest {
     fun testUpdateJtxObject() {
         val jtxEntity = sampleEntityWithSubValues("Original Title")
         val id = collection.addJtxObject(jtxEntity)
-
         // build updated entity: new summary, different category
         val updatedEntity = JtxEntity(Entity(ContentValues(jtxEntity.entity.entityValues).apply {
             put(JtxContract.JtxICalObject.SUMMARY, "New Title")
@@ -382,6 +390,7 @@ class JtxCollectionTest {
                 JtxContract.JtxCategory.TEXT to "updated-category"
             ))
         })
+
         collection.updateJtxObject(id, updatedEntity)
 
         val result = collection.getJtxObject(id)!!
@@ -407,6 +416,7 @@ class JtxCollectionTest {
         assertNotNull(collection.getJtxObject(id))
 
         collection.deleteJtxObject(id)
+
         assertNull(collection.getJtxObject(id))
     }
 
@@ -426,7 +436,6 @@ class JtxCollectionTest {
     fun testDeleteJtxObject_cascadesSubRows() {
         val entity = sampleEntityWithSubValues()
         val id = collection.addJtxObject(entity)
-
         // verify sub-row was created
         val before = collection.getJtxObject(id)!!
         assertEquals(1, before.subValues.size)
@@ -435,7 +444,6 @@ class JtxCollectionTest {
 
         // object is gone
         assertNull(collection.getJtxObject(id))
-
         // verify category sub-row was cascade-deleted by the provider
         val remainingCategories = client.query(
                 JtxContract.JtxCategory.CONTENT_URI.asSyncAdapter(testAccount),
@@ -461,7 +469,6 @@ class JtxCollectionTest {
                 JtxContract.JtxICalObject.COMPONENT to Component.VTODO.name,
                 JtxContract.JtxICalObject.SUMMARY to "Other Object"
             ))))
-
             // object in our collection
             collection.addJtxObject(sampleJtxEntity())
 

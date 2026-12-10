@@ -45,6 +45,7 @@ class ICalendarParserTest {
             "END:VEVENT\r\n" +
             "END:VCALENDAR\r\n"
         )
+
         val cal = parser.parse(reader)
 
         verify(exactly = 1) {
@@ -65,6 +66,7 @@ class ICalendarParserTest {
                     "END:VEVENT\r\n" +
                     "END:VCALENDAR\r\n"
         )
+
         parser.parse(reader)
         // no exception called
     }

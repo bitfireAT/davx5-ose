@@ -68,7 +68,6 @@ class AndroidContactTest {
     @Test
     fun testAddAndReadContact() {
         val samplePhoto = Base64.decode("/9j/4AAQSkZJRgABAQEASABIAAD//gATQ3JlYXRlZCB3aXRoIEdJTVD/2wBDAAMCAgMCAgMDAwMEAwMEBQgFBQQEBQoHBwYIDAoMDAsKCwsNDhIQDQ4RDgsLEBYQERMUFRUVDA8XGBYUGBIUFRT/2wBDAQMEBAUEBQkFBQkUDQsNFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBT/wgARCAAFAAUDAREAAhEBAxEB/8QAFAABAAAAAAAAAAAAAAAAAAAACP/EABQBAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhADEAAAAVSf/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABBQJ//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAwEBPwF//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAgEBPwF//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQAGPwJ//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPyF//9oADAMBAAIAAwAAABCf/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAwEBPxB//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAgEBPxB//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxB//9k=", Base64.DEFAULT)
-
         val vcard = Contact()
         vcard.displayName = "Mya Contact"
         vcard.prefix = "Magª"
@@ -81,8 +80,8 @@ class AndroidContactTest {
         vcard.birthDay = Birthday(LocalDate.parse("1980-04-16"))
         vcard.customDates += LabeledProperty(XAbDate(PartialDate.parse("--0102")), "Custom Date")
         vcard.photo = samplePhoto
-
         val contact = AndroidContact(addressBook, vcard, null, null)
+
         contact.add()
 
         val contact2 = addressBook.findContactById(contact.id!!)
@@ -113,8 +112,8 @@ class AndroidContactTest {
                 "EMAIL;PREF=invalid:test@example.com\r\n" +
                 "END:VCARD\r\n"
         val contact = parseVCard(vCard)
-
         val dbContact = AndroidContact(addressBook, contact, null, null)
+
         dbContact.add()
 
         val dbContact2 = addressBook.findContactById(dbContact.id!!)
@@ -135,8 +134,8 @@ class AndroidContactTest {
         vcard.displayName = "Large Transaction (many rows)"
         for (i in 0 until 4000)
             vcard.emails += LabeledProperty(Email("test$i@example.com"))
-
         val contact = AndroidContact(addressBook, vcard, null, null)
+
         contact.add()
 
         val contact2 = addressBook.findContactById(contact.id!!)
@@ -152,11 +151,9 @@ class AndroidContactTest {
     fun testLargeTransactionSingleRow() {
         val vcard = Contact()
         vcard.displayName = "Large Transaction (one row which is too large)"
-
         // 1 MB eTag ... have fun
         val data = CharArray(1024*1024) { 'x' }
         val eTag = String(data)
-
         val contact = AndroidContact(addressBook, vcard, null, eTag)
 
         shouldThrowWithMessage<LocalStorageException>("Can't transfer data to content provider (too large data row can't be split)") {

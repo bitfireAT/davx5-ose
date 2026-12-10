@@ -54,6 +54,7 @@ class SyncStatsDaoTest {
     @Test
     fun testInsertOrReplace_ExistingForeignKey() = runTest {
         val dao = db.syncStatsDao()
+
         dao.insertOrReplace(
             SyncStats(
                 id = 0,

@@ -49,6 +49,7 @@ class TasksBatchOperationTest(
                     .withValue(TaskContract.Tasks.LIST_ID, taskList.id)
                     .withValue(TaskContract.Tasks.TITLE, "Task $idx")
             }
+
             batch.commit()
         } finally {
             taskList.delete()

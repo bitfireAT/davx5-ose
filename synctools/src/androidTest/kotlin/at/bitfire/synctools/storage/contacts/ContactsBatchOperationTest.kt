@@ -57,7 +57,6 @@ class ContactsBatchOperationTest {
     @Test
     fun testContactsProvider_OperationsPerYieldPoint_500_WithoutMax() {
         val batch = BatchOperation(client, maxOperationsPerYieldPoint = null)
-
         // 500 operations should fail with BatchOperation(maxOperationsPerYieldPoint = null) (max. 499)
         repeat(500) { idx ->
             batch += BatchOperation.CpoBuilder.newInsert(ContactsContract.RawContacts.CONTENT_URI)
@@ -73,13 +72,13 @@ class ContactsBatchOperationTest {
     @Test
     fun testContactsProvider_OperationsPerYieldPoint_501() {
         val batch = ContactsBatchOperation(client)
-
         // 501 operations should succeed with ContactsBatchOperation
         repeat(501) { idx ->
             batch += BatchOperation.CpoBuilder.newInsert(ContactsContract.RawContacts.CONTENT_URI)
                 .withValue(ContactsContract.RawContacts.ACCOUNT_TYPE, testAccount.type)
                 .withValue(ContactsContract.RawContacts.ACCOUNT_NAME, testAccount.name)
         }
+
         batch.commit()
     }
 

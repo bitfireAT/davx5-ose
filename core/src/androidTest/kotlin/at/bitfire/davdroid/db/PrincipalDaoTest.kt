@@ -49,9 +49,10 @@ class PrincipalDaoTest {
     @Test
     fun insertOrUpdate_insertsIfNotExisting() = runTest {
         val principal = Principal(serviceId = service.id, url = url, displayName = "principal")
-        val id = principalDao.insertOrUpdate(service.id, principal)
-        assertTrue(id > 0)
 
+        val id = principalDao.insertOrUpdate(service.id, principal)
+
+        assertTrue(id > 0)
         val stored = principalDao.getBlocking(id)
         assertEquals("principal", stored.displayName)
         coVerify(exactly = 0) { principalDao.update(any()) }
@@ -61,8 +62,8 @@ class PrincipalDaoTest {
     fun insertOrUpdate_doesNotUpdateIfDisplayNameIsEqual() = runTest {
         val principalOld = Principal(serviceId = service.id, url = url, displayName = "principalOld")
         val idOld = principalDao.insertOrUpdate(service.id, principalOld)
-
         val principalNew = Principal(serviceId = service.id, url = url, displayName = "principalOld")
+
         val idNew = principalDao.insertOrUpdate(service.id, principalNew)
 
         assertEquals(idOld, idNew)
@@ -75,12 +76,11 @@ class PrincipalDaoTest {
     fun insertOrUpdate_updatesIfDisplayNameIsDifferent() = runTest {
         val principalOld = Principal(serviceId = service.id, url = url, displayName = "principalOld")
         val idOld = principalDao.insertOrUpdate(service.id, principalOld)
-
         val principalNew = Principal(serviceId = service.id, url = url, displayName = "principalNew")
+
         val idNew = principalDao.insertOrUpdate(service.id, principalNew)
 
         assertEquals(idOld, idNew)
-
         val updated = principalDao.getBlocking(idOld)
         assertEquals("principalNew", updated.displayName)
         coVerify(exactly = 1) { principalDao.update(any()) }

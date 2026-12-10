@@ -19,14 +19,13 @@ class BatchOperationTest {
     fun testSplitLargeTransaction() {
         val provider = mockk<ContentProviderClient>(relaxed = true)
         val client = LocalStorageClient(provider)
-
         val maxSize = 100
         every { provider.applyBatch(match { it.size > maxSize }) } throws TransactionTooLargeException()
-
         val batch = BatchOperation(client, null)
         repeat(4*maxSize) {
             batch += BatchOperation.CpoBuilder.newInsert("test://".toUri())
         }
+
         batch.commit()
 
         // one too large batch (with 400 operations) +
@@ -39,9 +38,7 @@ class BatchOperationTest {
     fun testSplitLargeTransaction_OneTooBigRow() {
         val provider = mockk<ContentProviderClient>()
         val client = LocalStorageClient(provider)
-
         every { provider.applyBatch(any()) } throws TransactionTooLargeException()
-
         val batch = BatchOperation(client, null)
         batch += BatchOperation.CpoBuilder.newInsert("test://".toUri())
 

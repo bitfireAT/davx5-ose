@@ -24,6 +24,7 @@ class UnknownPropertyTest {
     @Test
     fun testFromJsonString() {
         val prop = UnknownProperty.fromJsonString("[ \"UID\", \"PropValue\" ]")
+
         assertTrue(prop is Uid)
         assertEquals("UID", prop.name)
         assertEquals("PropValue", prop.value)
@@ -32,6 +33,7 @@ class UnknownPropertyTest {
     @Test
     fun testFromJsonStringWithParameters() {
         val prop = UnknownProperty.fromJsonString("[ \"ATTENDEE\", \"PropValue\", { \"x-param1\": \"value1\", \"x-param2\": \"value2\" } ]")
+
         assertTrue(prop is Attendee)
         assertEquals("ATTENDEE", prop.name)
         assertEquals("PropValue", prop.value)

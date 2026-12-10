@@ -60,7 +60,6 @@ class DavUtilsTest {
         assertEquals("collection", DavUtils.extractCollectionName("https://domain.example/collection/".toUrl()))
         assertEquals("collection", DavUtils.extractCollectionName("https://domain.example/path/collection/".toUrl()))
         assertEquals("decoded", DavUtils.extractCollectionName("https://domain.example/decode%64/".toUrl()))
-
         shouldThrow<IllegalArgumentException> {
             DavUtils.extractCollectionName("https://domain.example/file".toUrl())
         }
@@ -74,12 +73,10 @@ class DavUtilsTest {
         assertEquals("file.ext", DavUtils.extractFileName("https://domain.example/file.ext".toUrl()))
         assertEquals("file", DavUtils.extractFileName("https://domain.example/collection/file".toUrl()))
         assertEquals("file", DavUtils.extractFileName("https://domain.example/path/collection/file".toUrl()))
-
         // Note: We probably want to return the encoded name in the future.
         assertEquals("decoded", DavUtils.extractFileName("https://domain.example/decode%64".toUrl()))
         assertEquals("A/B", DavUtils.extractFileName("https://domain.example/A%2FB".toUrl()))
         assertEquals("/", DavUtils.extractFileName("https://domain.example/%2F".toUrl()))
-
         shouldThrow<IllegalArgumentException> {
             DavUtils.extractFileName("https://domain.example".toUrl())
         }

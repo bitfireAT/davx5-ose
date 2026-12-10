@@ -272,6 +272,7 @@ class AccountRepositoryTest {
     fun testRename_updatesAccountNameOfLocalTasks() = runTest {
         val mockDataStore = mockk<LocalDataStore<*>>(relaxed = true)
         every { tasksAppManager.getDataStore() } returns mockDataStore
+
         accountRepository.rename(accountId, newName)
 
         val newAccount = accountRepository.legacyAccountFromName(newName)
