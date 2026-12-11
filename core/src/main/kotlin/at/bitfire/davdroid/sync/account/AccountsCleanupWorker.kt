@@ -13,16 +13,14 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.Worker
 import androidx.work.WorkerParameters
+import at.bitfire.davdroid.accounts.check.AccountProblemDetector
 import at.bitfire.davdroid.db.AppDatabase
 import at.bitfire.davdroid.repository.AccountRepository
 import at.bitfire.davdroid.resource.local.AddressBookAccountManager
 import at.bitfire.davdroid.ui.NotificationRegistry
-import at.bitfire.davdroid.ui.accountscheck.AccountStatusesUseCase
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
 import java.time.Duration
 import java.util.concurrent.Semaphore
 import java.util.logging.Logger
@@ -32,7 +30,7 @@ class AccountsCleanupWorker @AssistedInject constructor(
     @Assisted val context: Context,
     @Assisted workerParameters: WorkerParameters,
     private val accountRepository: AccountRepository,
-    private val accountStatuses: AccountStatusesUseCase,
+    private val accountProblemDetector: AccountProblemDetector,
     private val addressBookAccountManager: AddressBookAccountManager,
     private val db: AppDatabase,
     private val logger: Logger,
@@ -100,8 +98,7 @@ class AccountsCleanupWorker @AssistedInject constructor(
      */
     @VisibleForTesting
     internal fun notifyAboutAccountProblems() {
-        val statuses = runBlocking { accountStatuses().first() }
-        if (statuses.any { it.isProblem })
+        if (accountProblemDetector.accountWithProblemExists())
             notificationRegistry.notifyAccountsCheck()
         else
             notificationRegistry.cancelAccountsCheck()
