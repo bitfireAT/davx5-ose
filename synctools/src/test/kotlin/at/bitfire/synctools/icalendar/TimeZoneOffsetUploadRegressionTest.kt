@@ -7,11 +7,12 @@ package at.bitfire.synctools.icalendar
 import android.content.Entity
 import android.provider.CalendarContract.Events
 import androidx.core.content.contentValuesOf
+import io.kotest.assertions.withClue
+import io.kotest.matchers.string.shouldContain
 import at.bitfire.synctools.mapping.calendar.handler.StartTimeHandler
 import net.fortuna.ical4j.model.component.VEvent
 import net.fortuna.ical4j.model.property.DtStamp
 import net.fortuna.ical4j.model.property.Uid
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -46,9 +47,11 @@ class TimeZoneOffsetUploadRegressionTest {
     }
 
     private fun assertWallClockPreserved(tzId: String, local: String) {
-        val ics = generate(tzId, LocalDateTime.parse(local))
         val expected = "DTSTART;TZID=$tzId:" + local.replace("-", "").replace(":", "")
-        assertTrue("Expected $expected in:\n$ics", ics.contains(expected))
+        val ics = generate(tzId, LocalDateTime.parse(local))
+        withClue("Generated iCalendar:\n$ics") {
+            ics shouldContain expected
+        }
     }
 
     @Test
