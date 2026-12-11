@@ -25,6 +25,7 @@ import kotlin.jvm.optionals.getOrNull
  */
 @Singleton
 class ConnectionSecurityManager @Inject constructor(
+    conscryptIntegration: ConscryptIntegration,
     private val customHostnameVerifier: Optional<CustomCertManager.HostnameVerifier>,
     private val customTrustManager: Optional<CustomCertManager>,
     private val keyManagerFactory: ClientCertKeyManager.Factory,
@@ -45,6 +46,10 @@ class ConnectionSecurityManager @Inject constructor(
      * used. Otherwise, the platform's default trust manager is used.
      */
     private val trustManager by lazy { customTrustManager.getOrNull() ?: defaultTrustManager() }
+
+    init {
+        conscryptIntegration.initialize()
+    }
 
     /**
      * Provides the [ConnectionSecurityContext] for a given [certificateAlias].
@@ -106,15 +111,4 @@ class ConnectionSecurityManager @Inject constructor(
         factory.init(null as KeyStore?)
         return factory.trustManagers.filterIsInstance<X509TrustManager>().first()
     }
-
-
-    companion object {
-
-        init {
-            // make sure Conscrypt is available
-            ConscryptIntegration().initialize()
-        }
-
-    }
-
 }
