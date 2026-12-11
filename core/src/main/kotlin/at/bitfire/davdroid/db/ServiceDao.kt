@@ -95,4 +95,6 @@ interface ServiceDao {
     @Query("UPDATE service SET accountName=:newName WHERE accountName=:oldName")
     suspend fun renameAccount(oldName: String, newName: String)
 
+    @Query("UPDATE service SET accountName=null, accountId=:accountId WHERE accountName=:name")
+    fun migrateLegacyAccount(name: String, accountId: Long)
 }
