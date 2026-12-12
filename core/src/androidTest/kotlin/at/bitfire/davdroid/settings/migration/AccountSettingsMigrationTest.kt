@@ -5,6 +5,7 @@
 package at.bitfire.davdroid.settings.migration
 
 import at.bitfire.davdroid.accounts.LegacyAccount
+import at.bitfire.davdroid.di.qualifier.IoDispatcher
 import at.bitfire.davdroid.settings.AccountSettings
 import at.bitfire.davdroid.settings.AccountSettings.Companion.CURRENT_VERSION
 import at.bitfire.davdroid.settings.AccountSettings.Companion.KEY_SETTINGS_VERSION
@@ -15,6 +16,7 @@ import at.bitfire.davdroid.sync.SyncNotificationManager
 import at.bitfire.davdroid.sync.account.TestAccount
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
+import kotlinx.coroutines.CoroutineDispatcher
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.fail
@@ -35,6 +37,10 @@ class AccountSettingsMigrationTest {
 
     @Inject
     lateinit var automaticSyncManager: AutomaticSyncManager
+
+    @Inject
+    @IoDispatcher
+    lateinit var ioDispatcher: CoroutineDispatcher
 
     @Inject
     lateinit var logger: Logger
@@ -71,6 +77,7 @@ class AccountSettingsMigrationTest {
             abortOnMissingMigration = true,
             store = store,
             automaticSyncManager = automaticSyncManager,
+            ioDispatcher = ioDispatcher,
             logger = logger,
             migrations = migrations,
             settingsManager = settingsManager,
@@ -90,6 +97,7 @@ class AccountSettingsMigrationTest {
                 abortOnMissingMigration = true,
                 store = store,
                 automaticSyncManager = automaticSyncManager,
+                ioDispatcher = ioDispatcher,
                 logger = logger,
                 migrations = migrations,
                 settingsManager = settingsManager,
