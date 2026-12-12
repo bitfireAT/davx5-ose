@@ -15,6 +15,10 @@ is shared and the core development always takes place in davx5-ose.
   - Format the PR description as in `.github/pull_request_template.md` and never check the "This PR was mainly driven by a human" checkbox.
   - Before creating a PR, make sure that the changes are properly reviewed and all issues are addressed – either directly (e.g. by a `code-review` skill) or as part of a workflow that includes a review (e.g. superpowers, OpenSpec).
 
+## Standards compliance
+
+Verify non-trivial assumptions about protocol behavior against the respective RFC (texts in `doc/`). Reference the RFC in code only for really non-trivial findings (e.g. `// RFC 9110 §9.3.4`) — sparingly, not for obvious things.
+
 ## Gradle modules
 
 Dependency direction: `:app-ose` uses `:core` uses `:synctools`

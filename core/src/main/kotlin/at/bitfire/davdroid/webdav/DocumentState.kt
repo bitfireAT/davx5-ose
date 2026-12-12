@@ -4,6 +4,10 @@
 
 package at.bitfire.davdroid.webdav
 
+import at.bitfire.dav4jvm.HttpUtils
+import at.bitfire.dav4jvm.property.webdav.GetETag
+import io.ktor.client.statement.HttpResponse
+import io.ktor.http.HttpHeaders
 import java.time.Instant
 
 data class DocumentState(
@@ -21,5 +25,25 @@ data class DocumentState(
             "eTag=$eTag"
         else
             "lastModified=$lastModified"
+
+
+    companion object {
+
+        /**
+         * Takes the validators from HTTP response headers. Weak ETags are ignored.
+         *
+         * @param response  HTTP response
+         * @return state from `ETag` and `Last-Modified`, or null if the response has neither
+         */
+        fun fromHttpResponse(response: HttpResponse): DocumentState? {
+            val eTag = GetETag.fromHttpResponse(response)?.takeIf { !it.weak }?.eTag
+            val lastModified = response.headers[HttpHeaders.LastModified]?.let { HttpUtils.parseDate(it) }
+            return if (eTag != null || lastModified != null)
+                DocumentState(eTag, lastModified)
+            else
+                null
+        }
+
+    }
 
 }
