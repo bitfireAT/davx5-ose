@@ -43,6 +43,7 @@ fun PasswordTextField(
     leadingIcon: @Composable (() -> Unit)? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
     onKeyboardAction: KeyboardActionHandler? = null,
+    supportingText: @Composable (() -> Unit)? = null,
     enabled: Boolean = true,
     isError: Boolean = false
 ) {
@@ -53,6 +54,7 @@ fun PasswordTextField(
             state = password,
             label = labelText?.let { { Text(it) } },
             leadingIcon = leadingIcon,
+            supportingText = supportingText,
             isError = isError,
             enabled = enabled,
             modifier = modifier.focusGroup(),

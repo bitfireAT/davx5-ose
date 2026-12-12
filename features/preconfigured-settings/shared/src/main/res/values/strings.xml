@@ -9,6 +9,11 @@
 
     <string name="preconfigured_settings_profile_url">Config URL</string>
     <string name="preconfigured_settings_profile_url_help">Your server provider should give you a pre-configuration url.</string>
+    <string name="preconfigured_settings_more_info_required">We need more information before you can log in</string>
+    <string name="preconfigured_settings_username_required">Username Required</string>
+    <string name="preconfigured_settings_username_required_help">Your configuration URL requires you to introduce an username.</string>
+    <string name="preconfigured_settings_password_required">Password Required</string>
+    <string name="preconfigured_settings_password_required_help">Your configuration URL requires you to introduce a password.</string>
 
     <string name="preconfigured_settings_scan_qr">Scan QR Code</string>
 
