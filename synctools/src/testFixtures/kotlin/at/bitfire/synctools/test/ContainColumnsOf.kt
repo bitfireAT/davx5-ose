@@ -40,10 +40,18 @@ fun containColumnsOf(expected: Entity): Matcher<Entity> = ContainColumnsOfMatche
 fun containColumnsOf(expected: MainItemAndExceptions): Matcher<MainItemAndExceptions> = ContainColumnsOfMatcher(expected)
 
 
+/**
+ * Compares with a resolver that overrides only the [ContentValues] [io.kotest.assertions.eq.Eq] with a partial one.
+ *
+ * [Entity] and [MainItemAndExceptions] are still compared by the globally registered [EntityEq] and
+ * [MainItemAndExceptionsEq]. Because these resolve their rows via the given context, the partial comparison
+ * applies to all rows at every level.
+ *
+ * @param expected expected value
+ */
 private class ContainColumnsOfMatcher<T : Any>(private val expected: T) : Matcher<T> {
 
     override fun test(value: T): MatcherResult {
-        // only ContentValues are compared partially; Entity etc. fall back to the global Eqs
         val context = EqContext(
             strictNumberEq = false,
             resolver = LayeredEqResolver(mapOf(ContentValues::class to ContentValuesEq(partial = true)))
