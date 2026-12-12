@@ -37,11 +37,13 @@ class OriginalInstanceTimeBuilderTest {
     fun `Main event`() {
         val result = Entity(ContentValues())
         val event = VEvent(propertyListOf(DtStart(LocalDateTime.now())))
+
         builder.build(
             from = event,
             main = event,
             to = result
         )
+
         result.entityValues shouldBe contentValuesOf(
             Events.ORIGINAL_ALL_DAY to null,
             Events.ORIGINAL_INSTANCE_TIME to null
@@ -51,6 +53,7 @@ class OriginalInstanceTimeBuilderTest {
     @Test
     fun `Exception (RECURRENCE-ID is DATE, main DTSTART is DATE)`() {
         val result = Entity(ContentValues())
+
         builder.build(
             main = VEvent(propertyListOf(
                 DtStart(dateValue("20200706")),
@@ -62,6 +65,7 @@ class OriginalInstanceTimeBuilderTest {
             )),
             to = result
         )
+
         result.entityValues shouldBe contentValuesOf(
             Events.ORIGINAL_ALL_DAY to 1,
             Events.ORIGINAL_INSTANCE_TIME to 1594080000000L
@@ -71,6 +75,7 @@ class OriginalInstanceTimeBuilderTest {
     @Test
     fun `Exception (RECURRENCE-ID is DATE, main DTSTART is DATE-TIME)`() {
         val result = Entity(ContentValues())
+
         builder.build(
             main = VEvent(propertyListOf(
                 DtStart(dateTimeValue("20200706T193000", tzVienna)),
@@ -82,6 +87,7 @@ class OriginalInstanceTimeBuilderTest {
             )),
             to = result
         )
+
         result.entityValues shouldBe contentValuesOf(
             Events.ORIGINAL_ALL_DAY to 0,
             Events.ORIGINAL_INSTANCE_TIME to 1594143000000L
@@ -91,6 +97,7 @@ class OriginalInstanceTimeBuilderTest {
     @Test
     fun `Exception (RECURRENCE-ID is DATE-TIME, main DTSTART is DATE)`() {
         val result = Entity(ContentValues())
+
         builder.build(
             main = VEvent(propertyListOf(
                 DtStart(dateValue("20200706")),
@@ -102,6 +109,7 @@ class OriginalInstanceTimeBuilderTest {
             )),
             to = result
         )
+
         result.entityValues shouldBe contentValuesOf(
             Events.ORIGINAL_ALL_DAY to 1,
             Events.ORIGINAL_INSTANCE_TIME to 1594080000000L
@@ -111,6 +119,7 @@ class OriginalInstanceTimeBuilderTest {
     @Test
     fun `Exception (RECURRENCE-ID is DATE-TIME, main DTSTART is DATE-TIME)`() {
         val result = Entity(ContentValues())
+
         builder.build(
             main = VEvent(propertyListOf(
                 DtStart(dateTimeValue("20200706T193000", tzVienna)),
@@ -122,6 +131,7 @@ class OriginalInstanceTimeBuilderTest {
             )),
             to = result
         )
+
         result.entityValues shouldBe contentValuesOf(
             Events.ORIGINAL_ALL_DAY to 0,
             Events.ORIGINAL_INSTANCE_TIME to 1594143000000L

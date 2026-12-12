@@ -7,6 +7,7 @@ package at.bitfire.synctools.mapping.calendar.builder
 import android.content.ContentValues
 import android.content.Entity
 import android.provider.CalendarContract.Events
+import androidx.core.content.contentValuesOf
 import at.bitfire.DefaultTimezoneRule
 import at.bitfire.dateTimeValue
 import at.bitfire.dateValue
@@ -14,12 +15,12 @@ import at.bitfire.synctools.exception.InvalidICalendarException
 import at.bitfire.synctools.icalendar.propertyListOf
 import at.bitfire.synctools.util.getTimeZoneOrThrow
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.ParameterList
 import net.fortuna.ical4j.model.TimeZoneRegistryFactory
 import net.fortuna.ical4j.model.component.VEvent
 import net.fortuna.ical4j.model.parameter.TzId
 import net.fortuna.ical4j.model.property.DtStart
-import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -53,9 +54,13 @@ class StartTimeBuilderTest {
         val event = VEvent(propertyListOf(
             DtStart(dateValue("20251010"))
         ))
+
         builder.build(event, event, result)
-        assertEquals(1760054400000, result.entityValues.get(Events.DTSTART))
-        assertEquals("UTC", result.entityValues.get(Events.EVENT_TIMEZONE))
+
+        result.entityValues shouldBe contentValuesOf(
+            Events.DTSTART to 1760054400000,
+            Events.EVENT_TIMEZONE to "UTC"
+        )
     }
 
     @Test
@@ -64,9 +69,13 @@ class StartTimeBuilderTest {
         val event = VEvent(propertyListOf(
             DtStart(dateTimeValue("20251010T010203"))
         ))
+
         builder.build(event, event, result)
-        assertEquals(1760050923000L, result.entityValues.get(Events.DTSTART))
-        assertEquals(tzRule.defaultZoneId.id, result.entityValues.get(Events.EVENT_TIMEZONE))
+
+        result.entityValues shouldBe contentValuesOf(
+            Events.DTSTART to 1760050923000L,
+            Events.EVENT_TIMEZONE to tzRule.defaultZoneId.id
+        )
     }
 
     @Test
@@ -75,9 +84,13 @@ class StartTimeBuilderTest {
         val event = VEvent(propertyListOf(
             DtStart(dateTimeValue("20251010T010203Z"))
         ))
+
         builder.build(event, event, result)
-        assertEquals(1760058123000L, result.entityValues.get(Events.DTSTART))
-        assertEquals("UTC", result.entityValues.get(Events.EVENT_TIMEZONE))
+
+        result.entityValues shouldBe contentValuesOf(
+            Events.DTSTART to 1760058123000L,
+            Events.EVENT_TIMEZONE to "UTC"
+        )
     }
 
     @Test
@@ -86,9 +99,13 @@ class StartTimeBuilderTest {
         val event = VEvent(propertyListOf(
             DtStart(dateTimeValue("20251010T010203", tzVienna))
         ))
+
         builder.build(event, event, result)
-        assertEquals(1760050923000, result.entityValues.get(Events.DTSTART))
-        assertEquals("Europe/Vienna", result.entityValues.get(Events.EVENT_TIMEZONE))
+
+        result.entityValues shouldBe contentValuesOf(
+            Events.DTSTART to 1760050923000,
+            Events.EVENT_TIMEZONE to "Europe/Vienna"
+        )
     }
 
     @Test
@@ -99,9 +116,13 @@ class StartTimeBuilderTest {
         val event = VEvent(propertyListOf(
             DtStart<Temporal>(ParameterList(listOf(TzId("Etc/ABC"))), "20251010T010203")
         ))
+
         builder.build(event, event, result)
-        assertEquals(1760050923000L, result.entityValues.get(Events.DTSTART))
-        assertEquals(tzRule.defaultZoneId.id, result.entityValues.get(Events.EVENT_TIMEZONE))
+
+        result.entityValues shouldBe contentValuesOf(
+            Events.DTSTART to 1760050923000L,
+            Events.EVENT_TIMEZONE to tzRule.defaultZoneId.id
+        )
     }
 
 }

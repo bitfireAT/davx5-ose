@@ -22,11 +22,13 @@ class SyncFlagsBuilderTest {
     @Test
     fun `Flags set to 123`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent(),
             main = VEvent(),
             to = result
         )
+
         result.entityValues shouldBe contentValuesOf(
             EventsContract.COLUMN_FLAGS to 123
         )

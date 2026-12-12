@@ -8,14 +8,17 @@ import android.content.ContentValues
 import android.content.Entity
 import android.provider.CalendarContract.Reminders
 import androidx.core.content.contentValuesOf
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.collections.shouldBeSingle
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.optional.shouldBePresent
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.Property
 import net.fortuna.ical4j.model.component.VAlarm
 import net.fortuna.ical4j.model.component.VEvent
 import net.fortuna.ical4j.model.property.Action
 import net.fortuna.ical4j.model.property.Trigger
 import net.fortuna.ical4j.model.property.immutable.ImmutableAction
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -33,18 +36,20 @@ class RemindersHandlerTest {
     fun `Email reminder`() {
         // account name looks like an email address
         assumeTrue(accountName.endsWith("@example.com"))
-
         val entity = Entity(ContentValues())
         entity.addSubValue(Reminders.CONTENT_URI, contentValuesOf(
             Reminders.METHOD to Reminders.METHOD_EMAIL,
             Reminders.MINUTES to 10
         ))
         val result = VEvent()
+
         handler.process(entity, entity, result)
-        val alarm = result.alarms.first()
-        assertEquals(ImmutableAction.EMAIL, alarm.actionProperty)
-        assertNotNull(alarm.summary)
-        assertNotNull(alarm.description)
+
+        assertSoftly(result.alarms.shouldBeSingle()) {
+            actionProperty shouldBe ImmutableAction.EMAIL
+            summary.shouldNotBeNull()
+            description.shouldNotBeNull()
+        }
     }
 
     @Test
@@ -52,17 +57,19 @@ class RemindersHandlerTest {
         // test account name that doesn't look like an email address
         val nonEmailAccountName = "ical4android"
         val handler2 = RemindersHandler(nonEmailAccountName)
-
         val entity = Entity(ContentValues())
         entity.addSubValue(Reminders.CONTENT_URI, contentValuesOf(
             Reminders.METHOD to Reminders.METHOD_EMAIL,
             Reminders.MINUTES to 10
         ))
         val result = VEvent()
+
         handler2.process(entity, entity, result)
-        val alarm = result.alarms.first()
-        assertEquals(ImmutableAction.DISPLAY, alarm.actionProperty)
-        assertNotNull(alarm.description)
+
+        assertSoftly(result.alarms.shouldBeSingle()) {
+            actionProperty shouldBe ImmutableAction.DISPLAY
+            description.shouldNotBeNull()
+        }
     }
 
     @Test
@@ -74,10 +81,13 @@ class RemindersHandlerTest {
                 Reminders.MINUTES to 10
             ))
             val result = VEvent()
+
             handler.process(entity, entity, result)
-            val alarm = result.alarms.first()
-            assertEquals(ImmutableAction.DISPLAY, alarm.actionProperty)
-            assertNotNull(alarm.description)
+
+            assertSoftly(result.alarms.shouldBeSingle()) {
+                actionProperty shouldBe ImmutableAction.DISPLAY
+                description.shouldNotBeNull()
+            }
         }
     }
 
@@ -90,9 +100,10 @@ class RemindersHandlerTest {
             Reminders.MINUTES to 10
         ))
         val result = VEvent()
+
         handler.process(entity, entity, result)
-        val alarm = result.alarms.first()
-        assertEquals(Duration.ofMinutes(-10), alarm.triggerProperty.duration)
+
+        result.alarms.shouldBeSingle().triggerProperty.duration shouldBe Duration.ofMinutes(-10)
     }
 
     @Test
@@ -103,9 +114,10 @@ class RemindersHandlerTest {
             Reminders.MINUTES to -10
         ))
         val result = VEvent()
+
         handler.process(entity, entity, result)
-        val alarm = result.alarms.first()
-        assertEquals(Duration.ofMinutes(10), alarm.triggerProperty.duration)
+
+        result.alarms.shouldBeSingle().triggerProperty.duration shouldBe Duration.ofMinutes(10)
     }
 
 }
@@ -114,4 +126,4 @@ private val VAlarm.actionProperty: Action?
     get() = getProperty<Action>(Property.ACTION).getOrNull()
 
 private val VAlarm.triggerProperty: Trigger
-    get() = getProperty<Trigger>(Property.TRIGGER).get()
+    get() = getProperty<Trigger>(Property.TRIGGER).shouldBePresent()

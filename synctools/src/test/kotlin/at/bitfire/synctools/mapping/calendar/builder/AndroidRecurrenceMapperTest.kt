@@ -7,9 +7,9 @@ package at.bitfire.synctools.mapping.calendar.builder
 import at.bitfire.dateTimeValue
 import at.bitfire.dateValue
 import at.bitfire.synctools.mapping.calendar.builder.AndroidRecurrenceMapper.androidRecurrenceDatesString
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.TimeZone
 import net.fortuna.ical4j.model.TimeZoneRegistryFactory
-import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class AndroidRecurrenceMapperTest {
@@ -26,7 +26,7 @@ class AndroidRecurrenceMapperTest {
 
         val result = androidRecurrenceDatesString(dates, startDate)
 
-        assertEquals("20150101T000000Z,20150702T000000Z", result)
+        result shouldBe "20150101T000000Z,20150702T000000Z"
     }
 
     @Test
@@ -37,7 +37,7 @@ class AndroidRecurrenceMapperTest {
 
         val result = androidRecurrenceDatesString(dates, startDate)
 
-        assertEquals("20150101T033210Z,20150702T023210Z", result)
+        result shouldBe "20150101T033210Z,20150702T023210Z"
     }
 
     @Test
@@ -48,7 +48,7 @@ class AndroidRecurrenceMapperTest {
 
         val result = androidRecurrenceDatesString(dates, startDate)
 
-        assertEquals("20240531T094500Z", result)
+        result shouldBe "20240531T094500Z"
     }
 
     @Test
@@ -59,7 +59,7 @@ class AndroidRecurrenceMapperTest {
 
         val result = androidRecurrenceDatesString(dates, startDate)
 
-        assertEquals("20150101T000000Z,20150702T000000Z", result)
+        result shouldBe "20150101T000000Z,20150702T000000Z"
     }
 
     @Test
@@ -73,7 +73,7 @@ class AndroidRecurrenceMapperTest {
 
         val result = androidRecurrenceDatesString(dates, startDate)
 
-        assertEquals("America/Toronto;20150103T113030,20150704T113040", result)
+        result shouldBe "America/Toronto;20150103T113030,20150704T113040"
     }
 
     @Test
@@ -89,7 +89,7 @@ class AndroidRecurrenceMapperTest {
 
         val result = androidRecurrenceDatesString(dates, startDate)
 
-        assertEquals("America/Toronto;20150103T113030,20150704T053040", result)
+        result shouldBe "America/Toronto;20150103T113030,20150704T053040"
     }
 
     @Test
@@ -105,7 +105,7 @@ class AndroidRecurrenceMapperTest {
 
         val result = androidRecurrenceDatesString(dates, startDate)
 
-        assertEquals("20150103T113030Z,20150704T093040Z", result)
+        result shouldBe "20150103T113030Z,20150704T093040Z"
     }
 
     @Test
@@ -115,7 +115,7 @@ class AndroidRecurrenceMapperTest {
 
         val result = androidRecurrenceDatesString(dates, startDate)
 
-        assertEquals("20150101T103010Z,20150102T103020Z", result)
+        result shouldBe "20150101T103010Z,20150102T103020Z"
     }
 
 }

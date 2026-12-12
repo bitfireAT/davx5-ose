@@ -22,11 +22,13 @@ class DirtyAndDeletedBuilderTest {
     @Test
     fun `DIRTY and DELETED not set`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent(),
             main = VEvent(),
             to = result
         )
+
         result.entityValues shouldBe contentValuesOf(
             Events.DIRTY to 0,
             Events.DELETED to 0

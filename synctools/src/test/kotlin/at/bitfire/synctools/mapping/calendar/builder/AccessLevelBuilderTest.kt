@@ -11,11 +11,13 @@ import android.provider.CalendarContract.ExtendedProperties
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.icalendar.propertyListOf
 import at.bitfire.synctools.mapping.UnknownProperty
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldBeSingle
 import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VEvent
 import net.fortuna.ical4j.model.property.Clazz
 import net.fortuna.ical4j.model.property.immutable.ImmutableClazz
-import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -28,83 +30,97 @@ class AccessLevelBuilderTest {
     @Test
     fun `No classification`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent(),
             main = VEvent(),
             to = result
         )
-        result.entityValues shouldBe contentValuesOf(
-            Events.ACCESS_LEVEL to Events.ACCESS_DEFAULT
-        )
-        assertEquals(0, result.subValues.size)
+
+        assertSoftly(result) {
+            entityValues shouldBe contentValuesOf(
+                Events.ACCESS_LEVEL to Events.ACCESS_DEFAULT
+            )
+            subValues.shouldBeEmpty()
+        }
     }
 
     @Test
     fun `Classification is PUBLIC`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent(propertyListOf(ImmutableClazz.PUBLIC)),
             main = VEvent(),
             to = result
         )
-        result.entityValues shouldBe contentValuesOf(
-            Events.ACCESS_LEVEL to Events.ACCESS_PUBLIC
-        )
-        assertEquals(0, result.subValues.size)
+
+        assertSoftly(result) {
+            entityValues shouldBe contentValuesOf(
+                Events.ACCESS_LEVEL to Events.ACCESS_PUBLIC
+            )
+            subValues.shouldBeEmpty()
+        }
     }
 
     @Test
     fun `Classification is PRIVATE`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent(propertyListOf(ImmutableClazz.PRIVATE)),
             main = VEvent(),
             to = result
         )
-        result.entityValues shouldBe contentValuesOf(
-            Events.ACCESS_LEVEL to Events.ACCESS_PRIVATE
-        )
-        assertEquals(0, result.subValues.size)
+
+        assertSoftly(result) {
+            entityValues shouldBe contentValuesOf(
+                Events.ACCESS_LEVEL to Events.ACCESS_PRIVATE
+            )
+            subValues.shouldBeEmpty()
+        }
     }
 
     @Test
     fun `Classification is CONFIDENTIAL`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent(propertyListOf(ImmutableClazz.CONFIDENTIAL)),
             main = VEvent(),
             to = result
         )
 
-        result.entityValues shouldBe contentValuesOf(
-            Events.ACCESS_LEVEL to Events.ACCESS_CONFIDENTIAL
-        )
-
-        assertEquals(1, result.subValues.size)
-        result.subValues.first().values shouldBe contentValuesOf(
-            ExtendedProperties.NAME to UnknownProperty.CONTENT_ITEM_TYPE,
-            ExtendedProperties.VALUE to "[\"CLASS\",\"CONFIDENTIAL\"]"
-        )
+        assertSoftly(result) {
+            entityValues shouldBe contentValuesOf(
+                Events.ACCESS_LEVEL to Events.ACCESS_CONFIDENTIAL
+            )
+            subValues.shouldBeSingle().values shouldBe contentValuesOf(
+                ExtendedProperties.NAME to UnknownProperty.CONTENT_ITEM_TYPE,
+                ExtendedProperties.VALUE to "[\"CLASS\",\"CONFIDENTIAL\"]"
+            )
+        }
     }
 
     @Test
     fun `Classification is custom value`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent(propertyListOf(Clazz("TOP-SECRET"))),
             main = VEvent(),
             to = result
         )
 
-        result.entityValues shouldBe contentValuesOf(
-            Events.ACCESS_LEVEL to Events.ACCESS_PRIVATE
-        )
-
-        assertEquals(1, result.subValues.size)
-        result.subValues.first().values shouldBe contentValuesOf(
-            ExtendedProperties.NAME to UnknownProperty.CONTENT_ITEM_TYPE,
-            ExtendedProperties.VALUE to "[\"CLASS\",\"TOP-SECRET\"]"
-        )
+        assertSoftly(result) {
+            entityValues shouldBe contentValuesOf(
+                Events.ACCESS_LEVEL to Events.ACCESS_PRIVATE
+            )
+            subValues.shouldBeSingle().values shouldBe contentValuesOf(
+                ExtendedProperties.NAME to UnknownProperty.CONTENT_ITEM_TYPE,
+                ExtendedProperties.VALUE to "[\"CLASS\",\"TOP-SECRET\"]"
+            )
+        }
     }
 
 }

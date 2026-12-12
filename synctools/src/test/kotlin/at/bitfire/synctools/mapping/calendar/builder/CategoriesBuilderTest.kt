@@ -10,12 +10,12 @@ import android.provider.CalendarContract.ExtendedProperties
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.icalendar.plusAssign
 import at.bitfire.synctools.storage.calendar.EventsContract
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldBeSingle
 import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.TextList
 import net.fortuna.ical4j.model.component.VEvent
 import net.fortuna.ical4j.model.property.Categories
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -28,6 +28,7 @@ class CategoriesBuilderTest {
     @Test
     fun `Two CATEGORIES (including backslash)`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent().apply {
                 this += Categories(TextList("Cat 1", "Cat\\2"))
@@ -35,8 +36,8 @@ class CategoriesBuilderTest {
             main = VEvent(),
             to = result
         )
-        assertEquals(1, result.subValues.size)
-        result.subValues.first().values shouldBe contentValuesOf(
+
+        result.subValues.shouldBeSingle().values shouldBe contentValuesOf(
             ExtendedProperties.NAME to EventsContract.EXTNAME_CATEGORIES,
             ExtendedProperties.VALUE to "Cat 1\\Cat2"
         )
@@ -45,12 +46,14 @@ class CategoriesBuilderTest {
     @Test
     fun `No CATEGORIES`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent(),
             main = VEvent(),
             to = result
         )
-        assertTrue(result.subValues.isEmpty())
+
+        result.subValues.shouldBeEmpty()
     }
 
 }

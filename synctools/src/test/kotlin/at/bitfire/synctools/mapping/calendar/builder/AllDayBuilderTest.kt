@@ -26,11 +26,13 @@ class AllDayBuilderTest {
     @Test
     fun `No DTSTART`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent(),
             main = VEvent(),
             to = result
         )
+
         result.entityValues shouldBe contentValuesOf(
             Events.ALL_DAY to 0
         )
@@ -39,11 +41,13 @@ class AllDayBuilderTest {
     @Test
     fun `DTSTART is DATE`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent(propertyListOf(DtStart(LocalDate.now()))),
             main = VEvent(),
             to = result
         )
+
         result.entityValues shouldBe contentValuesOf(
             Events.ALL_DAY to 1
         )
@@ -52,11 +56,13 @@ class AllDayBuilderTest {
     @Test
     fun `DTSTART is DATE-TIME`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent(propertyListOf(DtStart(LocalDateTime.now()))),
             main = VEvent(),
             to = result
         )
+
         result.entityValues shouldBe contentValuesOf(
             Events.ALL_DAY to 0
         )
