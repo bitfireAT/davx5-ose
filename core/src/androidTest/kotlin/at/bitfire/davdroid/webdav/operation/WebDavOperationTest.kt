@@ -4,10 +4,15 @@
 
 package at.bitfire.davdroid.webdav.operation
 
+import android.content.Context
+import androidx.test.platform.app.InstrumentationRegistry
+import at.bitfire.davdroid.ContentObserverRule
+import at.bitfire.davdroid.R
 import at.bitfire.davdroid.db.AppDatabase
 import at.bitfire.davdroid.db.WebDavDocument
 import at.bitfire.davdroid.db.WebDavMount
 import at.bitfire.davdroid.webdav.DavHttpClientBuilder
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.testing.HiltAndroidRule
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -32,6 +37,15 @@ abstract class WebDavOperationTest {
 
     @get:Rule
     val hiltRule = HiltAndroidRule(this)
+
+    @get:Rule
+    val contentObservers = ContentObserverRule(
+        InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.webdav_authority)
+    )
+
+    @Inject
+    @ApplicationContext
+    lateinit var context: Context
 
     @Inject
     lateinit var db: AppDatabase

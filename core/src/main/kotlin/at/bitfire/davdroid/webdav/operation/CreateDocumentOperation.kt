@@ -63,7 +63,7 @@ class CreateDocumentOperation @Inject constructor(
 
                     docId = documentDao.insertOrReplace(newDoc)
 
-                    DocumentProviderUtils.notifyFolderChanged(context, parentDocumentId)
+                    DocumentProviderUtils.notifyChanged(context, childrenOfIds = listOf(parent.id))
 
                     return docId.toString()
                 } catch (_: PreconditionFailedException) {
