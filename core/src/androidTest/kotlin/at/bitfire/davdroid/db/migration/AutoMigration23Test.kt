@@ -60,6 +60,7 @@ class AutoMigration23Test {
     }
 
 
+    @Suppress("DEPRECATION")
     private fun legacyPrefs(): SharedPreferences {
         val masterKey = MasterKey.Builder(context)
             .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
