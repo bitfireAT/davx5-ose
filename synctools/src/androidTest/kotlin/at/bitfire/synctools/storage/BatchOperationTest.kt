@@ -7,6 +7,7 @@ package at.bitfire.synctools.storage
 import android.content.ContentProviderClient
 import android.os.TransactionTooLargeException
 import androidx.core.net.toUri
+import io.kotest.assertions.throwables.shouldThrow
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -34,16 +35,17 @@ class BatchOperationTest {
         verify(exactly = 7) { provider.applyBatch(any()) }
     }
 
-    @Test(expected = LocalStorageException::class)
+    @Test
     fun testSplitLargeTransaction_OneTooBigRow() {
         val provider = mockk<ContentProviderClient>()
         val client = LocalStorageClient(provider)
-
         every { provider.applyBatch(any()) } throws TransactionTooLargeException()
-
         val batch = BatchOperation(client, null)
         batch += BatchOperation.CpoBuilder.newInsert("test://".toUri())
-        batch.commit()
+
+        shouldThrow<LocalStorageException> {
+            batch.commit()
+        }
     }
 
 }

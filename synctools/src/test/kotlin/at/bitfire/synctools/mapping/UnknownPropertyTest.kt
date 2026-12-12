@@ -5,6 +5,7 @@
 package at.bitfire.synctools.mapping
 
 import at.bitfire.synctools.icalendar.plusAssign
+import io.kotest.assertions.throwables.shouldThrow
 import net.fortuna.ical4j.model.Parameter
 import net.fortuna.ical4j.model.parameter.Rsvp
 import net.fortuna.ical4j.model.parameter.XParameter
@@ -39,9 +40,11 @@ class UnknownPropertyTest {
         assertEquals("value2", prop.getRequiredParameter<Parameter>("x-param2").value)
     }
 
-    @Test(expected = JSONException::class)
+    @Test
     fun testFromInvalidJsonString() {
-        UnknownProperty.fromJsonString("This isn't JSON")
+        shouldThrow<JSONException> {
+            UnknownProperty.fromJsonString("This isn't JSON")
+        }
     }
 
 

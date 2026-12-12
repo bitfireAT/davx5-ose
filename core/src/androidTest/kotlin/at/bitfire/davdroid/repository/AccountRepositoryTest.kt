@@ -35,6 +35,8 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.assertions.throwables.shouldThrowWithMessage
 import io.mockk.clearAllMocks
 import io.mockk.coVerify
 import io.mockk.every
@@ -157,7 +159,7 @@ class AccountRepositoryTest {
 
     // testCreate
 
-    @Test(expected = AndroidAccountNameTakenException::class)
+    @Test
     fun testCreate_throwsAndroidAccountNameTakenWhenOrphanHasName() = runTest {
         createLinkedAndroidAccount(name = "Orphan", systemAccountId = "999")
         val newAccountSystem = mockk<FeatureFlagsProvider> {
@@ -165,24 +167,28 @@ class AccountRepositoryTest {
         }
         val accountRepository = createAccountRepository(featureFlagsProvider = newAccountSystem)
 
-        accountRepository.create(
-            accountName = "Orphan",
-            credentials = null,
-            config = DavResourceFinder.Configuration(cardDAV = null, calDAV = null, encountered401 = false),
-            groupMethod = GroupMethod.GROUP_VCARDS,
-            preconfigurationUrl = null
-        )
+        shouldThrow<AndroidAccountNameTakenException> {
+            accountRepository.create(
+                accountName = "Orphan",
+                credentials = null,
+                config = DavResourceFinder.Configuration(cardDAV = null, calDAV = null, encountered401 = false),
+                groupMethod = GroupMethod.GROUP_VCARDS,
+                preconfigurationUrl = null
+            )
+        }
     }
 
 
     // testRename
 
-    @Test(expected = IllegalArgumentException::class)
+    @Test
     fun testRename_checksForAlreadyExisting() = runTest {
         val existing = Account("Existing Account", accountType)
         accountManager.addAccountExplicitly(existing, null, null)
 
-        accountRepository.rename(accountId, existing.name)
+        shouldThrowWithMessage<IllegalArgumentException>("Account with name \"Existing Account\" already exists") {
+            accountRepository.rename(accountId, existing.name)
+        }
     }
 
     @Test
@@ -212,12 +218,14 @@ class AccountRepositoryTest {
         assertEquals("999", accountManager.getUserData(orphan, AndroidAccountManager.USER_DATA_SYSTEM_ACCOUNT_ID))
     }
 
-    @Test(expected = AndroidAccountNameTakenException::class)
+    @Test
     fun testRename_throwsAndroidAccountNameTakenWhenOrphanHasNewName() = runTest {
         val dbAccountId = createDbAccountWithLinkedAndroidAccount(name = "DB Account")
         createLinkedAndroidAccount(name = newName, systemAccountId = "999")
 
-        accountRepository.rename(DbAccountId(dbAccountId), newName)
+        shouldThrow<AndroidAccountNameTakenException> {
+            accountRepository.rename(DbAccountId(dbAccountId), newName)
+        }
     }
 
     @Test

@@ -19,6 +19,7 @@ import at.bitfire.synctools.test.assertEntitiesEqual
 import at.techbee.jtx.JtxContract
 import at.techbee.jtx.JtxContract.JtxICalObject.Component
 import at.techbee.jtx.JtxContract.asSyncAdapter
+import io.kotest.assertions.throwables.shouldThrow
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -201,9 +202,11 @@ class JtxCollectionTest {
         assertEquals("TWO", attachmentDataTwo)
     }
 
-    @Test(expected = IllegalArgumentException::class)
+    @Test
     fun testAddJtxObjects_emptyList_throws() {
-        collection.addJtxObjects(emptyList())
+        shouldThrow<IllegalArgumentException> {
+            collection.addJtxObjects(emptyList())
+        }
     }
 
     @Test
