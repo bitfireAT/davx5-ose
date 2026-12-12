@@ -169,11 +169,13 @@ class HttpClientBuilderTest {
 
         queue.engine.requestHistory[0].headers[HttpHeaders.Cookie].shouldBeNull()
         // cookie should be sent with second request
-        val cookies2 = parseClientCookiesHeader(queue.engine.requestHistory[1].headers[HttpHeaders.Cookie].shouldNotBeNull())
-        cookies2 shouldContainExactly mapOf("cookie1" to "1", "cookie2" to "2")
+        parseClientCookiesHeader(queue.engine.requestHistory[1].headers[HttpHeaders.Cookie].shouldNotBeNull()).let { cookies ->
+            cookies shouldContainExactly mapOf("cookie1" to "1", "cookie2" to "2")
+        }
         // second response let first cookie expire and overwrote second cookie
-        val cookies3 = parseClientCookiesHeader(queue.engine.requestHistory[2].headers[HttpHeaders.Cookie].shouldNotBeNull())
-        cookies3 shouldContainExactly mapOf("cookie2" to "2a")
+        parseClientCookiesHeader(queue.engine.requestHistory[2].headers[HttpHeaders.Cookie].shouldNotBeNull()).let { cookies ->
+            cookies shouldContainExactly mapOf("cookie2" to "2a")
+        }
     }
 
     @Test
