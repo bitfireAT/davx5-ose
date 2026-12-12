@@ -9,7 +9,11 @@ import android.content.Entity
 import android.provider.CalendarContract.Events
 import androidx.core.content.contentValuesOf
 import at.bitfire.dateValue
-import junit.framework.TestCase.assertEquals
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.collections.shouldBeSingle
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.optional.shouldBePresent
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.DateList
 import net.fortuna.ical4j.model.Parameter
 import net.fortuna.ical4j.model.ParameterList
@@ -20,7 +24,6 @@ import net.fortuna.ical4j.model.property.ExDate
 import net.fortuna.ical4j.model.property.ExRule
 import net.fortuna.ical4j.model.property.RDate
 import net.fortuna.ical4j.model.property.RRule
-import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -32,7 +35,6 @@ import kotlin.jvm.optionals.getOrNull
 class RecurrenceFieldsHandlerTest {
 
     private val handler = RecurrenceFieldsHandler()
-
 
     @Test
     fun `Recurring exception`() {
@@ -46,12 +48,16 @@ class RecurrenceFieldsHandlerTest {
                 Events.EXDATE to "20260201T010203Z"
             )
         )
+
         handler.process(entity, Entity(ContentValues()), result)
+
         // exceptions must never have recurrence properties
-        assertNull(result.getProperty<RRule<*>>(Property.RRULE).getOrNull())
-        assertNull(result.getProperty<RDate<*>>(Property.RDATE).getOrNull())
-        assertNull(result.getProperty<ExRule<*>>(Property.EXRULE).getOrNull())
-        assertNull(result.getProperty<ExDate<*>>(Property.EXDATE).getOrNull())
+        assertSoftly(result) {
+            getProperty<RRule<*>>(Property.RRULE).getOrNull().shouldBeNull()
+            getProperty<RDate<*>>(Property.RDATE).getOrNull().shouldBeNull()
+            getProperty<ExRule<*>>(Property.EXRULE).getOrNull().shouldBeNull()
+            getProperty<ExDate<*>>(Property.EXDATE).getOrNull().shouldBeNull()
+        }
     }
 
     @Test
@@ -64,12 +70,16 @@ class RecurrenceFieldsHandlerTest {
                 Events.EXDATE to "20260201T010203Z"
             )
         )
+
         handler.process(entity, entity, result)
+
         // non-recurring events must never have recurrence properties
-        assertNull(result.getProperty<RRule<*>>(Property.RRULE).getOrNull())
-        assertNull(result.getProperty<RDate<*>>(Property.RDATE).getOrNull())
-        assertNull(result.getProperty<ExRule<*>>(Property.EXRULE).getOrNull())
-        assertNull(result.getProperty<ExDate<*>>(Property.EXDATE).getOrNull())
+        assertSoftly(result) {
+            getProperty<RRule<*>>(Property.RRULE).getOrNull().shouldBeNull()
+            getProperty<RDate<*>>(Property.RDATE).getOrNull().shouldBeNull()
+            getProperty<ExRule<*>>(Property.EXRULE).getOrNull().shouldBeNull()
+            getProperty<ExDate<*>>(Property.EXDATE).getOrNull().shouldBeNull()
+        }
     }
 
     @Test
@@ -85,23 +95,15 @@ class RecurrenceFieldsHandlerTest {
                 Events.EXDATE to "20260201T010203Z"
             )
         )
+
         handler.process(entity, entity, result)
-        assertEquals(
-            listOf(RRule<Temporal>("FREQ=DAILY;COUNT=10")),
-            result.getProperties<RRule<Temporal>>(Property.RRULE)
-        )
-        assertEquals(
-            listOf(RDate<Temporal>(ParameterList(), "20251015T010203Z")),
-            result.getProperties<RDate<Temporal>>(Property.RDATE)
-        )
-        assertEquals(
-            "FREQ=WEEKLY;COUNT=1",
-            result.getProperties<ExRule<Temporal>>(Property.EXRULE).joinToString { it.value }
-        )
-        assertEquals(
-            "20260201T010203Z",
-            result.getProperties<ExDate<Temporal>>(Property.EXDATE).joinToString { it.value }
-        )
+
+        assertSoftly(result) {
+            getProperties<RRule<Temporal>>(Property.RRULE) shouldBe listOf(RRule<Temporal>("FREQ=DAILY;COUNT=10"))
+            getProperties<RDate<Temporal>>(Property.RDATE) shouldBe listOf(RDate<Temporal>(ParameterList(), "20251015T010203Z"))
+            getProperties<ExRule<Temporal>>(Property.EXRULE).joinToString { it.value } shouldBe "FREQ=WEEKLY;COUNT=1"
+            getProperties<ExDate<Temporal>>(Property.EXDATE).joinToString { it.value } shouldBe "20260201T010203Z"
+        }
     }
 
     @Test
@@ -117,23 +119,20 @@ class RecurrenceFieldsHandlerTest {
                 Events.EXDATE to "20260201T010203Z"
             )
         )
+
         handler.process(entity, entity, result)
-        assertEquals(
-            listOf(RRule<Temporal>("FREQ=DAILY;COUNT=10")),
-            result.getProperties<RRule<Temporal>>(Property.RRULE)
-        )
-        assertEquals(
-            listOf(RDate(ParameterList(listOf(Value.DATE)), DateList(listOf(dateValue("20251015"))))),
-            result.getProperties<RDate<LocalDate>>(Property.RDATE)
-        )
-        assertEquals(
-            "FREQ=WEEKLY;COUNT=1",
-            result.getProperties<ExRule<Temporal>>(Property.EXRULE).joinToString { it.value }
-        )
-        // All-day EXDATE must have VALUE=DATE
-        val exDates = result.getProperties<ExDate<Temporal>>(Property.EXDATE)
-        assertEquals(Value.DATE, exDates.first().getParameter<Value>(Parameter.VALUE).get())
-        assertEquals("20260201", exDates.joinToString { it.value })
+
+        assertSoftly(result) {
+            getProperties<RRule<Temporal>>(Property.RRULE) shouldBe listOf(RRule<Temporal>("FREQ=DAILY;COUNT=10"))
+            getProperties<RDate<LocalDate>>(Property.RDATE) shouldBe
+                listOf(RDate(ParameterList(listOf(Value.DATE)), DateList(listOf(dateValue("20251015")))))
+            getProperties<ExRule<Temporal>>(Property.EXRULE).joinToString { it.value } shouldBe "FREQ=WEEKLY;COUNT=1"
+            assertSoftly(getProperties<ExDate<Temporal>>(Property.EXDATE).shouldBeSingle()) {
+                value shouldBe "20260201"
+                // all-day EXDATE must have VALUE=DATE
+                getParameter<Value>(Parameter.VALUE).shouldBePresent() shouldBe Value.DATE
+            }
+        }
     }
 
     @Test
@@ -147,9 +146,13 @@ class RecurrenceFieldsHandlerTest {
                 // so the whole event isn't recurring anymore
             )
         )
+
         handler.process(entity, entity, result)
-        assertNull(result.getProperty<RRule<*>>(Property.RRULE).getOrNull())
-        assertNull(result.getProperty<ExDate<*>>(Property.EXDATE).getOrNull())
+
+        assertSoftly(result) {
+            getProperty<RRule<*>>(Property.RRULE).getOrNull().shouldBeNull()
+            getProperty<ExDate<*>>(Property.EXDATE).getOrNull().shouldBeNull()
+        }
     }
 
     @Test
@@ -162,8 +165,10 @@ class RecurrenceFieldsHandlerTest {
                 Events.EXRULE to "FREQ=DAILY;UNTIL=20251002T111300Z"
             )
         )
+
         handler.process(entity, entity, result)
-        assertNull(result.getProperty<ExRule<*>>(Property.EXRULE).getOrNull())
+
+        result.getProperty<ExRule<*>>(Property.EXRULE).getOrNull().shouldBeNull()
     }
 
     @Test
@@ -179,11 +184,7 @@ class RecurrenceFieldsHandlerTest {
 
         handler.process(entity, entity, result)
 
-        assertEquals(
-            ExDate<Temporal>("20251003T111413Z"),
-            result.getRequiredProperty<ExDate<*>>(Property.EXDATE)
-        )
+        result.getRequiredProperty<ExDate<*>>(Property.EXDATE) shouldBe ExDate<Temporal>("20251003T111413Z")
     }
-
 
 }

@@ -7,9 +7,9 @@ package at.bitfire.synctools.mapping.calendar.builder
 import at.bitfire.dateTimeValue
 import at.bitfire.dateValue
 import at.bitfire.synctools.mapping.calendar.builder.AndroidRecurrenceMapper.androidRecurrenceDatesString
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.TimeZone
 import net.fortuna.ical4j.model.TimeZoneRegistryFactory
-import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class AndroidRecurrenceMapperTest {
@@ -19,51 +19,51 @@ class AndroidRecurrenceMapperTest {
     val tzToronto: TimeZone = tzRegistry.getTimeZone("America/Toronto")!!
 
     @Test
-    fun testAndroidRecurrenceDatesString_Date() {
+    fun `androidRecurrenceDatesString() with DATE`() {
         // DATEs (without time) have to be converted to <date>THHmmssZ for Android
         val dates = listOf(dateValue("20150101"), dateValue("20150702"))
         val startDate = dateValue("20150101")
 
         val result = androidRecurrenceDatesString(dates, startDate)
 
-        assertEquals("20150101T000000Z,20150702T000000Z", result)
+        result shouldBe "20150101T000000Z,20150702T000000Z"
     }
 
     @Test
-    fun testAndroidRecurrenceDatesString_Date_AlthoughDtStartIsDateTime() {
+    fun `androidRecurrenceDatesString() with DATE although DTSTART is DATE-TIME`() {
         // DATEs (without time) have to be converted to <date>THHmmssZ for Android
         val dates = listOf(dateValue("20150101"), dateValue("20150702"))
         val startDate = dateTimeValue("20150101T043210", tzBerlin)
 
         val result = androidRecurrenceDatesString(dates, startDate)
 
-        assertEquals("20150101T033210Z,20150702T023210Z", result)
+        result shouldBe "20150101T033210Z,20150702T023210Z"
     }
 
     @Test
-    fun testAndroidRecurrenceDatesString_Date_AlthoughDtStartIsDateTime_MonthWithLessDays() {
+    fun `androidRecurrenceDatesString() with DATE although DTSTART is DATE-TIME in shorter month`() {
         // DATEs (without time) have to be converted to <date>THHmmssZ for Android
         val dates = listOf(dateValue("20240531"))
         val startDate = dateTimeValue("20240401T114500", tzBerlin)
 
         val result = androidRecurrenceDatesString(dates, startDate)
 
-        assertEquals("20240531T094500Z", result)
+        result shouldBe "20240531T094500Z"
     }
 
     @Test
-    fun testAndroidRecurrenceDatesString_Time_AlthoughDtStartIsAllDay() {
+    fun `androidRecurrenceDatesString() with DATE-TIME although DTSTART is all-day`() {
         // DATE-TIME (floating time or UTC) recurrences for all-day events have to be converted to <date>T000000Z for Android
         val dates = listOf(dateTimeValue("20150101T000000"), dateTimeValue("20150702T000000Z"))
         val startDate = dateValue("20150101")
 
         val result = androidRecurrenceDatesString(dates, startDate)
 
-        assertEquals("20150101T000000Z,20150702T000000Z", result)
+        result shouldBe "20150101T000000Z,20150702T000000Z"
     }
 
     @Test
-    fun testAndroidRecurrenceDatesString_TwoTimesWithSameTimezone() {
+    fun `androidRecurrenceDatesString() with two times in same time zone`() {
         // two separate entries, both with timezone Toronto
         val dates = listOf(
             dateTimeValue("20150103T113030", tzToronto),
@@ -73,11 +73,11 @@ class AndroidRecurrenceMapperTest {
 
         val result = androidRecurrenceDatesString(dates, startDate)
 
-        assertEquals("America/Toronto;20150103T113030,20150704T113040", result)
+        result shouldBe "America/Toronto;20150103T113030,20150704T113040"
     }
 
     @Test
-    fun testAndroidRecurrenceDatesString_TwoTimesWithDifferentTimezone() {
+    fun `androidRecurrenceDatesString() with two times in different time zones`() {
         // two separate entries, one with timezone Toronto, one with Berlin
         // 2015/01/03 11:30:30 Toronto [-5] = 2015/01/03 16:30:30 UTC
         // DST: 2015/07/04 11:30:40 Berlin  [+2] = 2015/07/04 09:30:40 UTC = 2015/07/04 05:30:40 Toronto [-4]
@@ -89,11 +89,11 @@ class AndroidRecurrenceMapperTest {
 
         val result = androidRecurrenceDatesString(dates, startDate)
 
-        assertEquals("America/Toronto;20150103T113030,20150704T053040", result)
+        result shouldBe "America/Toronto;20150103T113030,20150704T053040"
     }
 
     @Test
-    fun testAndroidRecurrenceDatesString_TwoTimesWithOneUtc() {
+    fun `androidRecurrenceDatesString() with two times, one in UTC`() {
         // two separate entries, one with timezone Toronto, one with Berlin
         // 2015/01/03 11:30:30 Toronto [-5] = 2015/01/03 16:30:30 UTC
         // DST: 2015/07/04 11:30:40 Berlin  [+2] = 2015/07/04 09:30:40 UTC = 2015/07/04 05:30:40 Toronto [-4]
@@ -105,17 +105,17 @@ class AndroidRecurrenceMapperTest {
 
         val result = androidRecurrenceDatesString(dates, startDate)
 
-        assertEquals("20150103T113030Z,20150704T093040Z", result)
+        result shouldBe "20150103T113030Z,20150704T093040Z"
     }
 
     @Test
-    fun testAndroidRecurrenceDatesString_UtcTime() {
+    fun `androidRecurrenceDatesString() with UTC times`() {
         val dates = listOf(dateTimeValue("20150101T103010Z"), dateTimeValue("20150102T103020Z"))
         val startDate = dateTimeValue("20150101T103010Z")
 
         val result = androidRecurrenceDatesString(dates, startDate)
 
-        assertEquals("20150101T103010Z,20150102T103020Z", result)
+        result shouldBe "20150101T103010Z,20150102T103020Z"
     }
 
 }

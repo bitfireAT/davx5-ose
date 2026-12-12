@@ -10,14 +10,14 @@ import android.provider.CalendarContract.ExtendedProperties
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.icalendar.propertyListOf
 import at.bitfire.synctools.mapping.UnknownProperty
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldBeSingle
 import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VEvent
 import net.fortuna.ical4j.model.parameter.XParameter
 import net.fortuna.ical4j.model.property.DtStamp
 import net.fortuna.ical4j.model.property.Uid
 import net.fortuna.ical4j.model.property.XProperty
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -30,17 +30,20 @@ class UnknownPropertiesBuilderTest {
     @Test
     fun `No unknown properties`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent(),
             main = VEvent(),
             to = result
         )
-        assertTrue(result.subValues.isEmpty())
+
+        result.subValues.shouldBeEmpty()
     }
 
     @Test
     fun `Unknown property with value and parameters`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent(propertyListOf(
                 XProperty("X-Some-Property", "Some Value")
@@ -50,8 +53,8 @@ class UnknownPropertiesBuilderTest {
             main = VEvent(),
             to = result
         )
-        assertEquals(1, result.subValues.size)
-        result.subValues.first().values shouldBe contentValuesOf(
+
+        result.subValues.shouldBeSingle().values shouldBe contentValuesOf(
             ExtendedProperties.NAME to UnknownProperty.CONTENT_ITEM_TYPE,
             ExtendedProperties.VALUE to "[\"X-Some-Property\",\"Some Value\",{\"Param1\":\"Value1\",\"Param2\":\"Value2\"}]"
         )
@@ -59,14 +62,17 @@ class UnknownPropertiesBuilderTest {
 
 
     @Test
-    fun unknownProperties() {
+    fun `unknownProperties() returns only unknown properties`() {
         val unknown = XProperty("x-test", "value")
-        val result = builder.unknownProperties(VEvent(propertyListOf(
+        val event = VEvent(propertyListOf(
             Uid(),      // processed property
             DtStamp(),  // ignored property
             unknown     // unknown property
-        )))
-        assertEquals(listOf(unknown), result)
+        ))
+
+        val result = builder.unknownProperties(event)
+
+        result shouldBe listOf(unknown)
     }
 
 }

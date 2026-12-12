@@ -24,11 +24,13 @@ class UidBuilderTest {
     @Test
     fun `No UID`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent(),
             main = VEvent(),
             to = result
         )
+
         result.entityValues shouldBe contentValuesOf(
             Events.UID_2445 to null
         )
@@ -38,11 +40,13 @@ class UidBuilderTest {
     fun `UID is set`() {
         val result = Entity(ContentValues())
         val event = VEvent(propertyListOf(Uid("some-uid")))
+
         builder.build(
             from = event,
             main = event,
             to = result
         )
+
         result.entityValues shouldBe contentValuesOf(
             Events.UID_2445 to "some-uid"
         )

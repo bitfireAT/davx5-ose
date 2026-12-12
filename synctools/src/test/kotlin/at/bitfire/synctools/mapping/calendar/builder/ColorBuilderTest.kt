@@ -35,11 +35,13 @@ class ColorBuilderTest {
     @Test
     fun `No COLOR`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent(),
             main = VEvent(),
             to = result
         )
+
         result.entityValues shouldBe contentValuesOf(
             Events.EVENT_COLOR_KEY to null,
             Events.EVENT_COLOR to null
@@ -50,13 +52,14 @@ class ColorBuilderTest {
     fun `COLOR is darkseagreen`() {
         val color = Css3Color.darkseagreen
         every { builder.hasColor(color.name) } returns true
-
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent(propertyListOf(Color(ParameterList(), color.name))),
             main = VEvent(),
             to = result
         )
+
         result.entityValues shouldBe contentValuesOf(
             Events.EVENT_COLOR_KEY to color.name
         )
@@ -66,13 +69,14 @@ class ColorBuilderTest {
     fun `COLOR is darkseagreen (which is not available)`() {
         val color = Css3Color.darkseagreen
         every { builder.hasColor(color.name) } returns false
-
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent(propertyListOf(Color(ParameterList(), color.name))),
             main = VEvent(),
             to = result
         )
+
         result.entityValues shouldBe contentValuesOf(
             Events.EVENT_COLOR_KEY to null,
             Events.EVENT_COLOR to null

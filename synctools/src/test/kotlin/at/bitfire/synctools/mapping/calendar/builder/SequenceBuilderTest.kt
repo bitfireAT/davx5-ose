@@ -24,11 +24,13 @@ class SequenceBuilderTest {
     @Test
     fun `No SEQUENCE`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent(),
             main = VEvent(),
             to = result
         )
+
         result.entityValues shouldBe contentValuesOf(
             EventsContract.COLUMN_SEQUENCE to 0
         )
@@ -37,11 +39,13 @@ class SequenceBuilderTest {
     @Test
     fun `SEQUENCE is 0`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent(propertyListOf(Sequence(0))),
             main = VEvent(),
             to = result
         )
+
         result.entityValues shouldBe contentValuesOf(
             EventsContract.COLUMN_SEQUENCE to 0
         )
@@ -50,11 +54,13 @@ class SequenceBuilderTest {
     @Test
     fun `SEQUENCE is 1`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent(propertyListOf(Sequence(1))),
             main = VEvent(),
             to = result
         )
+
         result.entityValues shouldBe contentValuesOf(
             EventsContract.COLUMN_SEQUENCE to 1
         )

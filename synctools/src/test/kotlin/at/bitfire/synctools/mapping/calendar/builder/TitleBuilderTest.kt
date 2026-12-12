@@ -7,12 +7,11 @@ package at.bitfire.synctools.mapping.calendar.builder
 import android.content.ContentValues
 import android.content.Entity
 import android.provider.CalendarContract.Events
+import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.icalendar.propertyListOf
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VEvent
 import net.fortuna.ical4j.model.property.Summary
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -25,36 +24,46 @@ class TitleBuilderTest {
     @Test
     fun `No SUMMARY`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent(),
             main = VEvent(),
             to = result
         )
-        assertTrue(result.entityValues.containsKey(Events.TITLE))
-        assertNull(result.entityValues.get(Events.TITLE))
+
+        result.entityValues shouldBe contentValuesOf(
+            Events.TITLE to null
+        )
     }
 
     @Test
     fun `SUMMARY is blank`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent(propertyListOf(Summary(""))),
             main = VEvent(),
             to = result
         )
-        assertTrue(result.entityValues.containsKey(Events.TITLE))
-        assertNull(result.entityValues.get(Events.TITLE))
+
+        result.entityValues shouldBe contentValuesOf(
+            Events.TITLE to null
+        )
     }
 
     @Test
     fun `SUMMARY is text`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent(propertyListOf(Summary("Event Summary"))),
             main = VEvent(),
             to = result
         )
-        assertEquals("Event Summary", result.entityValues.getAsString(Events.TITLE))
+
+        result.entityValues shouldBe contentValuesOf(
+            Events.TITLE to "Event Summary"
+        )
     }
 
 }

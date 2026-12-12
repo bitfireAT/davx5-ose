@@ -23,11 +23,13 @@ class SyncIdBuilderTest {
     fun `Main event only sets _SYNC_ID`() {
         val result = Entity(ContentValues())
         val event = VEvent()
+
         builder.build(
             from = event,
             main = event,
             to = result
         )
+
         result.entityValues shouldBe contentValuesOf(
             Events._SYNC_ID to "sync-id",
             Events.ORIGINAL_SYNC_ID to null
@@ -37,11 +39,13 @@ class SyncIdBuilderTest {
     @Test
     fun `Exception only sets ORIGINAL_SYNC_ID`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent(),
             main = VEvent(),
             to = result
         )
+
         result.entityValues shouldBe contentValuesOf(
             Events._SYNC_ID to null,
             Events.ORIGINAL_SYNC_ID to "sync-id"

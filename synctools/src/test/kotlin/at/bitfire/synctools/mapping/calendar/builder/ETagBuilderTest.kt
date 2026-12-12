@@ -23,11 +23,13 @@ class ETagBuilderTest {
     fun `Main event sets ETag`() {
         val result = Entity(ContentValues())
         val event = VEvent()
+
         builder.build(
             from = event,
             main = event,
             to = result
         )
+
         result.entityValues shouldBe contentValuesOf(
             EventsContract.COLUMN_ETAG to "ETag",
             EventsContract.COLUMN_SCHEDULE_TAG to "ScheduleTag"
@@ -37,11 +39,13 @@ class ETagBuilderTest {
     @Test
     fun `Exception doesn't set ETag`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent(),
             main = VEvent(),
             to = result
         )
+
         result.entityValues shouldBe contentValuesOf(
             EventsContract.COLUMN_ETAG to null,
             EventsContract.COLUMN_SCHEDULE_TAG to null

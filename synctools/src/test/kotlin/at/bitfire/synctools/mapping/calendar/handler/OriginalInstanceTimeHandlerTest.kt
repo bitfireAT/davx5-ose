@@ -10,9 +10,9 @@ import android.provider.CalendarContract.Events
 import androidx.core.content.contentValuesOf
 import at.bitfire.DefaultTimezoneRule
 import at.bitfire.synctools.icalendar.recurrenceId
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VEvent
 import net.fortuna.ical4j.model.property.RecurrenceId
-import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -44,7 +44,7 @@ class OriginalInstanceTimeHandlerTest {
 
         handler.process(from, main, result)
 
-        assertEquals(RecurrenceId(LocalDate.of(2020, 7, 7)), result.recurrenceId)
+        result.recurrenceId shouldBe RecurrenceId(LocalDate.of(2020, 7, 7))
     }
 
     @Test
@@ -61,8 +61,7 @@ class OriginalInstanceTimeHandlerTest {
 
         handler.process(from, main, result)
 
-        val viennaDateTime = ZonedDateTime.of(2025, 9, 22, 16, 13, 48, 0, tzVienna)
-        assertEquals(RecurrenceId(viennaDateTime), result.recurrenceId)
+        result.recurrenceId shouldBe RecurrenceId(ZonedDateTime.of(2025, 9, 22, 16, 13, 48, 0, tzVienna))
     }
 
     @Test
@@ -79,8 +78,7 @@ class OriginalInstanceTimeHandlerTest {
 
         handler.process(from, main, result)
 
-        val viennaDateTime = ZonedDateTime.of(2025, 9, 22, 16, 13, 48, 0, tzVienna)
-        assertEquals(RecurrenceId(viennaDateTime), result.recurrenceId)
+        result.recurrenceId shouldBe RecurrenceId(ZonedDateTime.of(2025, 9, 22, 16, 13, 48, 0, tzVienna))
     }
 
     @Test
@@ -97,8 +95,7 @@ class OriginalInstanceTimeHandlerTest {
 
         handler.process(from, main, result)
 
-        val defaultTzDateTime = ZonedDateTime.of(2025, 9, 23, 2, 13, 48, 0, tzRule.defaultZoneId)
-        assertEquals(RecurrenceId(defaultTzDateTime), result.recurrenceId)
+        result.recurrenceId shouldBe RecurrenceId(ZonedDateTime.of(2025, 9, 23, 2, 13, 48, 0, tzRule.defaultZoneId))
     }
 
     @Test
@@ -115,7 +112,7 @@ class OriginalInstanceTimeHandlerTest {
 
         handler.process(from, main, result)
 
-        assertEquals(RecurrenceId(Instant.ofEpochMilli(1758550428000L)), result.recurrenceId)
+        result.recurrenceId shouldBe RecurrenceId(Instant.ofEpochMilli(1758550428000L))
     }
 
 }

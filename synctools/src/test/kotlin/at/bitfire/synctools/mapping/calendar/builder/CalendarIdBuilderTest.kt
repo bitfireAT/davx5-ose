@@ -22,11 +22,13 @@ class CalendarIdBuilderTest {
     @Test
     fun `CALENDAR_ID set`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent(),
             main = VEvent(),
             to = result
         )
+
         result.entityValues shouldBe contentValuesOf(
             Events.CALENDAR_ID to 1753
         )

@@ -8,9 +8,9 @@ import android.content.ContentValues
 import android.content.Entity
 import android.provider.CalendarContract.Events
 import androidx.core.content.contentValuesOf
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VEvent
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -24,8 +24,10 @@ class TitleHandlerTest {
     fun `No title`() {
         val result = VEvent()
         val entity = Entity(ContentValues())
+
         handler.process(entity, entity, result)
-        assertNull(result.summary)
+
+        result.summary.shouldBeNull()
     }
 
     @Test
@@ -34,8 +36,10 @@ class TitleHandlerTest {
             Events.TITLE to "   "
         ))
         val result = VEvent()
+
         handler.process(entity, entity, result)
-        assertNull(result.summary)
+
+        result.summary.shouldBeNull()
     }
 
     @Test
@@ -44,8 +48,10 @@ class TitleHandlerTest {
             Events.TITLE to "Two words "
         ))
         val result = VEvent()
+
         handler.process(entity, entity, result)
-        assertEquals("Two words", result.summary?.value)
+
+        result.summary?.value shouldBe "Two words"
     }
 
 }

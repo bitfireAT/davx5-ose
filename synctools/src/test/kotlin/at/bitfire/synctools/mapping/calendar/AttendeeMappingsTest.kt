@@ -6,12 +6,16 @@ package at.bitfire.synctools.mapping.calendar
 
 import android.content.ContentValues
 import android.provider.CalendarContract.Attendees
+import androidx.core.content.contentValuesOf
+import at.bitfire.synctools.test.containColumnsOf
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.should
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.Parameter
 import net.fortuna.ical4j.model.parameter.CuType
 import net.fortuna.ical4j.model.parameter.Role
 import net.fortuna.ical4j.model.property.Attendee
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -28,945 +32,867 @@ class AttendeeMappingsTest {
     }
 
     @Test
-    fun testAndroidToICalendar_TypeRequired_RelationshipAttendee() {
-        testAndroidToICalendar(ContentValues().apply {
-            put(Attendees.ATTENDEE_TYPE, Attendees.TYPE_REQUIRED)
-            put(Attendees.ATTENDEE_RELATIONSHIP, Attendees.RELATIONSHIP_ATTENDEE)
-        }) {
-            assertNull(cuType)
-            assertNull(role)
+    fun `androidToICalendar() with TYPE_REQUIRED and RELATIONSHIP_ATTENDEE`() {
+        val result = androidToICalendar(contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_REQUIRED,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_ATTENDEE
+        ))
+
+        assertSoftly(result) {
+            cuType.shouldBeNull()
+            role.shouldBeNull()
         }
     }
 
     @Test
-    fun testAndroidToICalendar_TypeRequired_RelationshipOrganizer() {
-        testAndroidToICalendar(ContentValues().apply {
-            put(Attendees.ATTENDEE_TYPE, Attendees.TYPE_REQUIRED)
-            put(Attendees.ATTENDEE_RELATIONSHIP, Attendees.RELATIONSHIP_ORGANIZER)
-        }) {
-            assertNull(cuType)
-            assertNull(role)
+    fun `androidToICalendar() with TYPE_REQUIRED and RELATIONSHIP_ORGANIZER`() {
+        val result = androidToICalendar(contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_REQUIRED,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_ORGANIZER
+        ))
+
+        assertSoftly(result) {
+            cuType.shouldBeNull()
+            role.shouldBeNull()
         }
     }
 
     @Test
-    fun testAndroidToICalendar_TypeRequired_RelationshipPerformer() {
-        testAndroidToICalendar(ContentValues().apply {
-            put(Attendees.ATTENDEE_TYPE, Attendees.TYPE_REQUIRED)
-            put(Attendees.ATTENDEE_RELATIONSHIP, Attendees.RELATIONSHIP_PERFORMER)
-        }) {
-            assertEquals(CuType.GROUP, cuType)
-            assertNull(role)
+    fun `androidToICalendar() with TYPE_REQUIRED and RELATIONSHIP_PERFORMER`() {
+        val result = androidToICalendar(contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_REQUIRED,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_PERFORMER
+        ))
+
+        assertSoftly(result) {
+            cuType shouldBe CuType.GROUP
+            role.shouldBeNull()
         }
     }
 
     @Test
-    fun testAndroidToICalendar_TypeRequired_RelationshipSpeaker() {
-        testAndroidToICalendar(ContentValues().apply {
-            put(Attendees.ATTENDEE_TYPE, Attendees.TYPE_REQUIRED)
-            put(Attendees.ATTENDEE_RELATIONSHIP, Attendees.RELATIONSHIP_SPEAKER)
-        }) {
-            assertNull(cuType)
-            assertEquals(Role.CHAIR, role)
+    fun `androidToICalendar() with TYPE_REQUIRED and RELATIONSHIP_SPEAKER`() {
+        val result = androidToICalendar(contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_REQUIRED,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_SPEAKER
+        ))
+
+        assertSoftly(result) {
+            cuType.shouldBeNull()
+            role shouldBe Role.CHAIR
         }
     }
 
     @Test
-    fun testAndroidToICalendar_TypeRequired_RelationshipNone() {
-        testAndroidToICalendar(ContentValues().apply {
-            put(Attendees.ATTENDEE_TYPE, Attendees.TYPE_REQUIRED)
-            put(Attendees.ATTENDEE_RELATIONSHIP, Attendees.RELATIONSHIP_NONE)
-        }) {
-            assertEquals(CuType.UNKNOWN, cuType)
-            assertNull(role)
-        }
-    }
+    fun `androidToICalendar() with TYPE_REQUIRED and RELATIONSHIP_NONE`() {
+        val result = androidToICalendar(contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_REQUIRED,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_NONE
+        ))
 
-
-    @Test
-    fun testAndroidToICalendar_TypeOptional_RelationshipAttendee() {
-        testAndroidToICalendar(ContentValues().apply {
-            put(Attendees.ATTENDEE_TYPE, Attendees.TYPE_OPTIONAL)
-            put(Attendees.ATTENDEE_RELATIONSHIP, Attendees.RELATIONSHIP_ATTENDEE)
-        }) {
-            assertNull(cuType)
-            assertEquals(Role.OPT_PARTICIPANT, role)
-        }
-    }
-
-    @Test
-    fun testAndroidToICalendar_TypeOptional_RelationshipOrganizer() {
-        testAndroidToICalendar(ContentValues().apply {
-            put(Attendees.ATTENDEE_TYPE, Attendees.TYPE_OPTIONAL)
-            put(Attendees.ATTENDEE_RELATIONSHIP, Attendees.RELATIONSHIP_ORGANIZER)
-        }) {
-            assertNull(cuType)
-            assertEquals(Role.OPT_PARTICIPANT, role)
-        }
-    }
-
-    @Test
-    fun testAndroidToICalendar_TypeOptional_RelationshipPerformer() {
-        testAndroidToICalendar(ContentValues().apply {
-            put(Attendees.ATTENDEE_TYPE, Attendees.TYPE_OPTIONAL)
-            put(Attendees.ATTENDEE_RELATIONSHIP, Attendees.RELATIONSHIP_PERFORMER)
-        }) {
-            assertEquals(CuType.GROUP, cuType)
-            assertEquals(Role.OPT_PARTICIPANT, role)
-        }
-    }
-
-    @Test
-    fun testAndroidToICalendar_TypeOptional_RelationshipSpeaker() {
-        testAndroidToICalendar(ContentValues().apply {
-            put(Attendees.ATTENDEE_TYPE, Attendees.TYPE_OPTIONAL)
-            put(Attendees.ATTENDEE_RELATIONSHIP, Attendees.RELATIONSHIP_SPEAKER)
-        }) {
-            assertNull(cuType)
-            assertEquals(Role.CHAIR, role)
-        }
-    }
-
-    @Test
-    fun testAndroidToICalendar_TypeOptional_RelationshipNone() {
-        testAndroidToICalendar(ContentValues().apply {
-            put(Attendees.ATTENDEE_TYPE, Attendees.TYPE_OPTIONAL)
-            put(Attendees.ATTENDEE_RELATIONSHIP, Attendees.RELATIONSHIP_NONE)
-        }) {
-            assertEquals(CuType.UNKNOWN, cuType)
-            assertEquals(Role.OPT_PARTICIPANT, role)
+        assertSoftly(result) {
+            cuType shouldBe CuType.UNKNOWN
+            role.shouldBeNull()
         }
     }
 
 
     @Test
-    fun testAndroidToICalendar_TypeNone_RelationshipAttendee() {
-        testAndroidToICalendar(ContentValues().apply {
-            put(Attendees.ATTENDEE_TYPE, Attendees.TYPE_NONE)
-            put(Attendees.ATTENDEE_RELATIONSHIP, Attendees.RELATIONSHIP_ATTENDEE)
-        }) {
-            assertNull(cuType)
-            assertNull(role)
+    fun `androidToICalendar() with TYPE_OPTIONAL and RELATIONSHIP_ATTENDEE`() {
+        val result = androidToICalendar(contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_OPTIONAL,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_ATTENDEE
+        ))
+
+        assertSoftly(result) {
+            cuType.shouldBeNull()
+            role shouldBe Role.OPT_PARTICIPANT
         }
     }
 
     @Test
-    fun testAndroidToICalendar_TypeNone_RelationshipOrganizer() {
-        testAndroidToICalendar(ContentValues().apply {
-            put(Attendees.ATTENDEE_TYPE, Attendees.TYPE_NONE)
-            put(Attendees.ATTENDEE_RELATIONSHIP, Attendees.RELATIONSHIP_ORGANIZER)
-        }) {
-            assertNull(cuType)
-            assertNull(role)
+    fun `androidToICalendar() with TYPE_OPTIONAL and RELATIONSHIP_ORGANIZER`() {
+        val result = androidToICalendar(contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_OPTIONAL,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_ORGANIZER
+        ))
+
+        assertSoftly(result) {
+            cuType.shouldBeNull()
+            role shouldBe Role.OPT_PARTICIPANT
         }
     }
 
     @Test
-    fun testAndroidToICalendar_TypeNone_RelationshipPerformer() {
-        testAndroidToICalendar(ContentValues().apply {
-            put(Attendees.ATTENDEE_TYPE, Attendees.TYPE_NONE)
-            put(Attendees.ATTENDEE_RELATIONSHIP, Attendees.RELATIONSHIP_PERFORMER)
-        }) {
-            assertEquals(CuType.GROUP, cuType)
-            assertNull(role)
+    fun `androidToICalendar() with TYPE_OPTIONAL and RELATIONSHIP_PERFORMER`() {
+        val result = androidToICalendar(contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_OPTIONAL,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_PERFORMER
+        ))
+
+        assertSoftly(result) {
+            cuType shouldBe CuType.GROUP
+            role shouldBe Role.OPT_PARTICIPANT
         }
     }
 
     @Test
-    fun testAndroidToICalendar_TypeNone_RelationshipSpeaker() {
-        testAndroidToICalendar(ContentValues().apply {
-            put(Attendees.ATTENDEE_TYPE, Attendees.TYPE_NONE)
-            put(Attendees.ATTENDEE_RELATIONSHIP, Attendees.RELATIONSHIP_SPEAKER)
-        }) {
-            assertNull(cuType)
-            assertEquals(Role.CHAIR, role)
+    fun `androidToICalendar() with TYPE_OPTIONAL and RELATIONSHIP_SPEAKER`() {
+        val result = androidToICalendar(contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_OPTIONAL,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_SPEAKER
+        ))
+
+        assertSoftly(result) {
+            cuType.shouldBeNull()
+            role shouldBe Role.CHAIR
         }
     }
 
     @Test
-    fun testAndroidToICalendar_TypeNone_RelationshipNone() {
-        testAndroidToICalendar(ContentValues().apply {
-            put(Attendees.ATTENDEE_TYPE, Attendees.TYPE_NONE)
-            put(Attendees.ATTENDEE_RELATIONSHIP, Attendees.RELATIONSHIP_NONE)
-        }) {
-            assertEquals(CuType.UNKNOWN, cuType)
-            assertNull(role)
-        }
-    }
+    fun `androidToICalendar() with TYPE_OPTIONAL and RELATIONSHIP_NONE`() {
+        val result = androidToICalendar(contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_OPTIONAL,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_NONE
+        ))
 
-
-    @Test
-    fun testAndroidToICalendar_TypeResource_RelationshipAttendee() {
-        testAndroidToICalendar(ContentValues().apply {
-            put(Attendees.ATTENDEE_TYPE, Attendees.TYPE_RESOURCE)
-            put(Attendees.ATTENDEE_RELATIONSHIP, Attendees.RELATIONSHIP_ATTENDEE)
-        }) {
-            assertEquals(CuType.RESOURCE, cuType)
-            assertNull(role)
-        }
-    }
-
-    @Test
-    fun testAndroidToICalendar_TypeResource_RelationshipOrganizer() {
-        testAndroidToICalendar(ContentValues().apply {
-            put(Attendees.ATTENDEE_TYPE, Attendees.TYPE_RESOURCE)
-            put(Attendees.ATTENDEE_RELATIONSHIP, Attendees.RELATIONSHIP_ORGANIZER)
-        }) {
-            assertEquals(CuType.RESOURCE, cuType)
-            assertNull(role)
-        }
-    }
-
-    @Test
-    fun testAndroidToICalendar_TypeResource_RelationshipPerformer() {
-        testAndroidToICalendar(ContentValues().apply {
-            put(Attendees.ATTENDEE_TYPE, Attendees.TYPE_RESOURCE)
-            put(Attendees.ATTENDEE_RELATIONSHIP, Attendees.RELATIONSHIP_PERFORMER)
-        }) {
-            assertEquals(CuType.ROOM, cuType)
-            assertNull(role)
-        }
-    }
-
-    @Test
-    fun testAndroidToICalendar_TypeResource_RelationshipSpeaker() {
-        testAndroidToICalendar(ContentValues().apply {
-            put(Attendees.ATTENDEE_TYPE, Attendees.TYPE_RESOURCE)
-            put(Attendees.ATTENDEE_RELATIONSHIP, Attendees.RELATIONSHIP_SPEAKER)
-        }) {
-            assertEquals(CuType.RESOURCE, cuType)
-            assertEquals(Role.CHAIR, role)
-        }
-    }
-
-    @Test
-    fun testAndroidToICalendar_TypeResource_RelationshipNone() {
-        testAndroidToICalendar(ContentValues().apply {
-            put(Attendees.ATTENDEE_TYPE, Attendees.TYPE_RESOURCE)
-            put(Attendees.ATTENDEE_RELATIONSHIP, Attendees.RELATIONSHIP_NONE)
-        }) {
-            assertEquals(CuType.RESOURCE, cuType)
-            assertNull(role)
+        assertSoftly(result) {
+            cuType shouldBe CuType.UNKNOWN
+            role shouldBe Role.OPT_PARTICIPANT
         }
     }
 
 
     @Test
-    fun testICalendarToAndroid_CuTypeNone_RoleNone() {
-        testICalendarToAndroid(Attendee("mailto:attendee@example.com")) {
-            assertEquals(
-                Attendees.TYPE_REQUIRED,
-                getAsInteger(Attendees.ATTENDEE_TYPE)
-            )
-            assertEquals(
-                Attendees.RELATIONSHIP_ATTENDEE,
-                getAsInteger(Attendees.ATTENDEE_RELATIONSHIP)
-            )
+    fun `androidToICalendar() with TYPE_NONE and RELATIONSHIP_ATTENDEE`() {
+        val result = androidToICalendar(contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_NONE,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_ATTENDEE
+        ))
+
+        assertSoftly(result) {
+            cuType.shouldBeNull()
+            role.shouldBeNull()
         }
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeNone_RoleChair() {
-        testICalendarToAndroid(
+    fun `androidToICalendar() with TYPE_NONE and RELATIONSHIP_ORGANIZER`() {
+        val result = androidToICalendar(contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_NONE,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_ORGANIZER
+        ))
+
+        assertSoftly(result) {
+            cuType.shouldBeNull()
+            role.shouldBeNull()
+        }
+    }
+
+    @Test
+    fun `androidToICalendar() with TYPE_NONE and RELATIONSHIP_PERFORMER`() {
+        val result = androidToICalendar(contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_NONE,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_PERFORMER
+        ))
+
+        assertSoftly(result) {
+            cuType shouldBe CuType.GROUP
+            role.shouldBeNull()
+        }
+    }
+
+    @Test
+    fun `androidToICalendar() with TYPE_NONE and RELATIONSHIP_SPEAKER`() {
+        val result = androidToICalendar(contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_NONE,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_SPEAKER
+        ))
+
+        assertSoftly(result) {
+            cuType.shouldBeNull()
+            role shouldBe Role.CHAIR
+        }
+    }
+
+    @Test
+    fun `androidToICalendar() with TYPE_NONE and RELATIONSHIP_NONE`() {
+        val result = androidToICalendar(contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_NONE,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_NONE
+        ))
+
+        assertSoftly(result) {
+            cuType shouldBe CuType.UNKNOWN
+            role.shouldBeNull()
+        }
+    }
+
+
+    @Test
+    fun `androidToICalendar() with TYPE_RESOURCE and RELATIONSHIP_ATTENDEE`() {
+        val result = androidToICalendar(contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_RESOURCE,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_ATTENDEE
+        ))
+
+        assertSoftly(result) {
+            cuType shouldBe CuType.RESOURCE
+            role.shouldBeNull()
+        }
+    }
+
+    @Test
+    fun `androidToICalendar() with TYPE_RESOURCE and RELATIONSHIP_ORGANIZER`() {
+        val result = androidToICalendar(contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_RESOURCE,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_ORGANIZER
+        ))
+
+        assertSoftly(result) {
+            cuType shouldBe CuType.RESOURCE
+            role.shouldBeNull()
+        }
+    }
+
+    @Test
+    fun `androidToICalendar() with TYPE_RESOURCE and RELATIONSHIP_PERFORMER`() {
+        val result = androidToICalendar(contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_RESOURCE,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_PERFORMER
+        ))
+
+        assertSoftly(result) {
+            cuType shouldBe CuType.ROOM
+            role.shouldBeNull()
+        }
+    }
+
+    @Test
+    fun `androidToICalendar() with TYPE_RESOURCE and RELATIONSHIP_SPEAKER`() {
+        val result = androidToICalendar(contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_RESOURCE,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_SPEAKER
+        ))
+
+        assertSoftly(result) {
+            cuType shouldBe CuType.RESOURCE
+            role shouldBe Role.CHAIR
+        }
+    }
+
+    @Test
+    fun `androidToICalendar() with TYPE_RESOURCE and RELATIONSHIP_NONE`() {
+        val result = androidToICalendar(contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_RESOURCE,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_NONE
+        ))
+
+        assertSoftly(result) {
+            cuType shouldBe CuType.RESOURCE
+            role.shouldBeNull()
+        }
+    }
+
+
+    @Test
+    fun `iCalendarToAndroid() with no CUTYPE and no ROLE`() {
+        val result = iCalendarToAndroid(Attendee("mailto:attendee@example.com"))
+
+        result shouldBe contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_REQUIRED,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_ATTENDEE
+        )
+    }
+
+    @Test
+    fun `iCalendarToAndroid() with no CUTYPE and ROLE=CHAIR`() {
+        val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add(Role.CHAIR)
-        ) {
-            assertEquals(
-                Attendees.TYPE_REQUIRED,
-                getAsInteger(Attendees.ATTENDEE_TYPE)
-            )
-            assertEquals(
-                Attendees.RELATIONSHIP_SPEAKER,
-                getAsInteger(Attendees.ATTENDEE_RELATIONSHIP)
-            )
-        }
+        )
+
+        result shouldBe contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_REQUIRED,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_SPEAKER
+        )
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeNone_RoleReqParticipant() {
-        testICalendarToAndroid(
+    fun `iCalendarToAndroid() with no CUTYPE and ROLE=REQ-PARTICIPANT`() {
+        val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add(Role.REQ_PARTICIPANT)
-        ) {
-            assertEquals(
-                Attendees.TYPE_REQUIRED,
-                getAsInteger(Attendees.ATTENDEE_TYPE)
-            )
-            assertEquals(
-                Attendees.RELATIONSHIP_ATTENDEE,
-                getAsInteger(Attendees.ATTENDEE_RELATIONSHIP)
-            )
-        }
+        )
+
+        result shouldBe contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_REQUIRED,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_ATTENDEE
+        )
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeNone_RoleOptParticipant() {
-        testICalendarToAndroid(
+    fun `iCalendarToAndroid() with no CUTYPE and ROLE=OPT-PARTICIPANT`() {
+        val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add(Role.OPT_PARTICIPANT)
-        ) {
-            assertEquals(
-                Attendees.TYPE_OPTIONAL,
-                getAsInteger(Attendees.ATTENDEE_TYPE)
-            )
-            assertEquals(
-                Attendees.RELATIONSHIP_ATTENDEE,
-                getAsInteger(Attendees.ATTENDEE_RELATIONSHIP)
-            )
-        }
+        )
+
+        result shouldBe contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_OPTIONAL,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_ATTENDEE
+        )
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeNone_RoleNonParticipant() {
-        testICalendarToAndroid(
+    fun `iCalendarToAndroid() with no CUTYPE and ROLE=NON-PARTICIPANT`() {
+        val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add(Role.NON_PARTICIPANT)
-        ) {
-            assertEquals(
-                Attendees.TYPE_NONE,
-                getAsInteger(Attendees.ATTENDEE_TYPE)
-            )
-            assertEquals(
-                Attendees.RELATIONSHIP_ATTENDEE,
-                getAsInteger(Attendees.ATTENDEE_RELATIONSHIP)
-            )
-        }
+        )
+
+        result shouldBe contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_NONE,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_ATTENDEE
+        )
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeNone_RoleXValue() {
-        testICalendarToAndroid(
+    fun `iCalendarToAndroid() with no CUTYPE and custom ROLE`() {
+        val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add(RoleFancy)
-        ) {
-            assertEquals(
-                Attendees.TYPE_REQUIRED,
-                getAsInteger(Attendees.ATTENDEE_TYPE)
-            )
-            assertEquals(
-                Attendees.RELATIONSHIP_ATTENDEE,
-                getAsInteger(Attendees.ATTENDEE_RELATIONSHIP)
-            )
-        }
+        )
+
+        result shouldBe contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_REQUIRED,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_ATTENDEE
+        )
     }
 
 
     @Test
-    fun testICalendarToAndroid_CuTypeIndividual_RoleNone() {
-        testICalendarToAndroid(
+    fun `iCalendarToAndroid() with CUTYPE=INDIVIDUAL and no ROLE`() {
+        val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add(CuType.INDIVIDUAL)
-        ) {
-            assertEquals(
-                Attendees.TYPE_REQUIRED,
-                getAsInteger(Attendees.ATTENDEE_TYPE)
-            )
-            assertEquals(
-                Attendees.RELATIONSHIP_ATTENDEE,
-                getAsInteger(Attendees.ATTENDEE_RELATIONSHIP)
-            )
-        }
+        )
+
+        result shouldBe contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_REQUIRED,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_ATTENDEE
+        )
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeIndividual_RoleChair() {
-        testICalendarToAndroid(
+    fun `iCalendarToAndroid() with CUTYPE=INDIVIDUAL and ROLE=CHAIR`() {
+        val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuType.INDIVIDUAL)
                 .add(Role.CHAIR)
-        ) {
-            assertEquals(
-                Attendees.TYPE_REQUIRED,
-                getAsInteger(Attendees.ATTENDEE_TYPE)
-            )
-            assertEquals(
-                Attendees.RELATIONSHIP_SPEAKER,
-                getAsInteger(Attendees.ATTENDEE_RELATIONSHIP)
-            )
-        }
+        )
+
+        result shouldBe contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_REQUIRED,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_SPEAKER
+        )
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeIndividual_RoleReqParticipant() {
-        testICalendarToAndroid(
+    fun `iCalendarToAndroid() with CUTYPE=INDIVIDUAL and ROLE=REQ-PARTICIPANT`() {
+        val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuType.INDIVIDUAL)
                 .add(Role.REQ_PARTICIPANT)
-        ) {
-            assertEquals(
-                Attendees.TYPE_REQUIRED,
-                getAsInteger(Attendees.ATTENDEE_TYPE)
-            )
-            assertEquals(
-                Attendees.RELATIONSHIP_ATTENDEE,
-                getAsInteger(Attendees.ATTENDEE_RELATIONSHIP)
-            )
-        }
+        )
+
+        result shouldBe contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_REQUIRED,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_ATTENDEE
+        )
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeIndividual_RoleOptParticipant() {
-        testICalendarToAndroid(
+    fun `iCalendarToAndroid() with CUTYPE=INDIVIDUAL and ROLE=OPT-PARTICIPANT`() {
+        val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuType.INDIVIDUAL)
                 .add(Role.OPT_PARTICIPANT)
-        ) {
-            assertEquals(
-                Attendees.TYPE_OPTIONAL,
-                getAsInteger(Attendees.ATTENDEE_TYPE)
-            )
-            assertEquals(
-                Attendees.RELATIONSHIP_ATTENDEE,
-                getAsInteger(Attendees.ATTENDEE_RELATIONSHIP)
-            )
-        }
+        )
+
+        result shouldBe contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_OPTIONAL,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_ATTENDEE
+        )
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeIndividual_RoleNonParticipant() {
-        testICalendarToAndroid(
+    fun `iCalendarToAndroid() with CUTYPE=INDIVIDUAL and ROLE=NON-PARTICIPANT`() {
+        val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuType.INDIVIDUAL)
                 .add(Role.NON_PARTICIPANT)
-        ) {
-            assertEquals(
-                Attendees.TYPE_NONE,
-                getAsInteger(Attendees.ATTENDEE_TYPE)
-            )
-            assertEquals(
-                Attendees.RELATIONSHIP_ATTENDEE,
-                getAsInteger(Attendees.ATTENDEE_RELATIONSHIP)
-            )
-        }
+        )
+
+        result shouldBe contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_NONE,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_ATTENDEE
+        )
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeIndividual_RoleXValue() {
-        testICalendarToAndroid(
+    fun `iCalendarToAndroid() with CUTYPE=INDIVIDUAL and custom ROLE`() {
+        val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuType.INDIVIDUAL)
                 .add(RoleFancy)
-        ) {
-            assertEquals(
-                Attendees.TYPE_REQUIRED,
-                getAsInteger(Attendees.ATTENDEE_TYPE)
-            )
-            assertEquals(
-                Attendees.RELATIONSHIP_ATTENDEE,
-                getAsInteger(Attendees.ATTENDEE_RELATIONSHIP)
-            )
-        }
+        )
+
+        result shouldBe contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_REQUIRED,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_ATTENDEE
+        )
     }
 
 
     @Test
-    fun testICalendarToAndroid_CuTypeUnknown_RoleNone() {
-        testICalendarToAndroid(
+    fun `iCalendarToAndroid() with CUTYPE=UNKNOWN and no ROLE`() {
+        val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add(CuType.UNKNOWN)
-        ) {
-            assertEquals(
-                Attendees.TYPE_REQUIRED,
-                getAsInteger(Attendees.ATTENDEE_TYPE)
-            )
-            assertEquals(
-                Attendees.RELATIONSHIP_NONE,
-                getAsInteger(Attendees.ATTENDEE_RELATIONSHIP)
-            )
-        }
+        )
+
+        result shouldBe contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_REQUIRED,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_NONE
+        )
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeUnknown_RoleChair() {
-        testICalendarToAndroid(
+    fun `iCalendarToAndroid() with CUTYPE=UNKNOWN and ROLE=CHAIR`() {
+        val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuType.UNKNOWN)
                 .add(Role.CHAIR)
-        ) {
-            assertEquals(
-                Attendees.TYPE_REQUIRED,
-                getAsInteger(Attendees.ATTENDEE_TYPE)
-            )
-            assertEquals(
-                Attendees.RELATIONSHIP_SPEAKER,
-                getAsInteger(Attendees.ATTENDEE_RELATIONSHIP)
-            )
-        }
+        )
+
+        result shouldBe contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_REQUIRED,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_SPEAKER
+        )
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeUnknown_RoleReqParticipant() {
-        testICalendarToAndroid(
+    fun `iCalendarToAndroid() with CUTYPE=UNKNOWN and ROLE=REQ-PARTICIPANT`() {
+        val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuType.UNKNOWN)
                 .add(Role.REQ_PARTICIPANT)
-        ) {
-            assertEquals(
-                Attendees.TYPE_REQUIRED,
-                getAsInteger(Attendees.ATTENDEE_TYPE)
-            )
-            assertEquals(
-                Attendees.RELATIONSHIP_NONE,
-                getAsInteger(Attendees.ATTENDEE_RELATIONSHIP)
-            )
-        }
+        )
+
+        result shouldBe contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_REQUIRED,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_NONE
+        )
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeUnknown_RoleOptParticipant() {
-        testICalendarToAndroid(
+    fun `iCalendarToAndroid() with CUTYPE=UNKNOWN and ROLE=OPT-PARTICIPANT`() {
+        val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuType.UNKNOWN)
                 .add<Attendee>(Role.OPT_PARTICIPANT)
-        ) {
-            assertEquals(
-                Attendees.TYPE_OPTIONAL,
-                getAsInteger(Attendees.ATTENDEE_TYPE)
-            )
-            assertEquals(
-                Attendees.RELATIONSHIP_NONE,
-                getAsInteger(Attendees.ATTENDEE_RELATIONSHIP)
-            )
-        }
+        )
+
+        result shouldBe contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_OPTIONAL,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_NONE
+        )
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeUnknown_RoleNonParticipant() {
-        testICalendarToAndroid(
+    fun `iCalendarToAndroid() with CUTYPE=UNKNOWN and ROLE=NON-PARTICIPANT`() {
+        val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuType.UNKNOWN)
                 .add(Role.NON_PARTICIPANT)
-        ) {
-            assertEquals(
-                Attendees.TYPE_NONE,
-                getAsInteger(Attendees.ATTENDEE_TYPE)
-            )
-            assertEquals(
-                Attendees.RELATIONSHIP_NONE,
-                getAsInteger(Attendees.ATTENDEE_RELATIONSHIP)
-            )
-        }
+        )
+
+        result shouldBe contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_NONE,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_NONE
+        )
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeUnknown_RoleXValue() {
-        testICalendarToAndroid(
+    fun `iCalendarToAndroid() with CUTYPE=UNKNOWN and custom ROLE`() {
+        val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuType.UNKNOWN)
                 .add(RoleFancy)
-        ) {
-            assertEquals(
-                Attendees.TYPE_REQUIRED,
-                getAsInteger(Attendees.ATTENDEE_TYPE)
-            )
-            assertEquals(
-                Attendees.RELATIONSHIP_NONE,
-                getAsInteger(Attendees.ATTENDEE_RELATIONSHIP)
-            )
-        }
+        )
+
+        result shouldBe contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_REQUIRED,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_NONE
+        )
     }
 
 
     @Test
-    fun testICalendarToAndroid_CuTypeGroup_RoleNone() {
-        testICalendarToAndroid(
+    fun `iCalendarToAndroid() with CUTYPE=GROUP and no ROLE`() {
+        val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add(CuType.GROUP)
-        ) {
-            assertEquals(
-                Attendees.TYPE_REQUIRED,
-                getAsInteger(Attendees.ATTENDEE_TYPE)
-            )
-            assertEquals(
-                Attendees.RELATIONSHIP_PERFORMER,
-                getAsInteger(Attendees.ATTENDEE_RELATIONSHIP)
-            )
-        }
+        )
+
+        result shouldBe contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_REQUIRED,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_PERFORMER
+        )
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeGroup_RoleChair() {
-        testICalendarToAndroid(
+    fun `iCalendarToAndroid() with CUTYPE=GROUP and ROLE=CHAIR`() {
+        val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuType.GROUP)
                 .add(Role.CHAIR)
-        ) {
-            assertEquals(
-                Attendees.TYPE_REQUIRED,
-                getAsInteger(Attendees.ATTENDEE_TYPE)
-            )
-            assertEquals(
-                Attendees.RELATIONSHIP_SPEAKER,
-                getAsInteger(Attendees.ATTENDEE_RELATIONSHIP)
-            )
-        }
+        )
+
+        result shouldBe contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_REQUIRED,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_SPEAKER
+        )
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeGroup_RoleReqParticipant() {
-        testICalendarToAndroid(
+    fun `iCalendarToAndroid() with CUTYPE=GROUP and ROLE=REQ-PARTICIPANT`() {
+        val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuType.GROUP)
                 .add(Role.REQ_PARTICIPANT)
-        ) {
-            assertEquals(
-                Attendees.TYPE_REQUIRED,
-                getAsInteger(Attendees.ATTENDEE_TYPE)
-            )
-            assertEquals(
-                Attendees.RELATIONSHIP_PERFORMER,
-                getAsInteger(Attendees.ATTENDEE_RELATIONSHIP)
-            )
-        }
+        )
+
+        result shouldBe contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_REQUIRED,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_PERFORMER
+        )
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeGroup_RoleOptParticipant() {
-        testICalendarToAndroid(
+    fun `iCalendarToAndroid() with CUTYPE=GROUP and ROLE=OPT-PARTICIPANT`() {
+        val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuType.GROUP)
                 .add(Role.OPT_PARTICIPANT)
-        ) {
-            assertEquals(
-                Attendees.TYPE_OPTIONAL,
-                getAsInteger(Attendees.ATTENDEE_TYPE)
-            )
-            assertEquals(
-                Attendees.RELATIONSHIP_PERFORMER,
-                getAsInteger(Attendees.ATTENDEE_RELATIONSHIP)
-            )
-        }
+        )
+
+        result shouldBe contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_OPTIONAL,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_PERFORMER
+        )
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeGroup_RoleNonParticipant() {
-        testICalendarToAndroid(
+    fun `iCalendarToAndroid() with CUTYPE=GROUP and ROLE=NON-PARTICIPANT`() {
+        val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuType.GROUP)
                 .add(Role.NON_PARTICIPANT)
-        ) {
-            assertEquals(
-                Attendees.TYPE_NONE,
-                getAsInteger(Attendees.ATTENDEE_TYPE)
-            )
-            assertEquals(
-                Attendees.RELATIONSHIP_PERFORMER,
-                getAsInteger(Attendees.ATTENDEE_RELATIONSHIP)
-            )
-        }
+        )
+
+        result shouldBe contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_NONE,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_PERFORMER
+        )
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeGroup_RoleXValue() {
-        testICalendarToAndroid(
+    fun `iCalendarToAndroid() with CUTYPE=GROUP and custom ROLE`() {
+        val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuType.GROUP)
                 .add(RoleFancy)
-        ) {
-            assertEquals(
-                Attendees.TYPE_REQUIRED,
-                getAsInteger(Attendees.ATTENDEE_TYPE)
-            )
-            assertEquals(
-                Attendees.RELATIONSHIP_PERFORMER,
-                getAsInteger(Attendees.ATTENDEE_RELATIONSHIP)
-            )
-        }
+        )
+
+        result shouldBe contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_REQUIRED,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_PERFORMER
+        )
     }
 
 
     @Test
-    fun testICalendarToAndroid_CuTypeResource_RoleNone() {
-        testICalendarToAndroid(
+    fun `iCalendarToAndroid() with CUTYPE=RESOURCE and no ROLE`() {
+        val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add(CuType.RESOURCE)
-        ) {
-            assertEquals(
-                Attendees.TYPE_RESOURCE,
-                getAsInteger(Attendees.ATTENDEE_TYPE)
-            )
-            assertEquals(
-                Attendees.RELATIONSHIP_NONE,
-                getAsInteger(Attendees.ATTENDEE_RELATIONSHIP)
-            )
-        }
+        )
+
+        result shouldBe contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_RESOURCE,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_NONE
+        )
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeResource_RoleChair() {
-        testICalendarToAndroid(
+    fun `iCalendarToAndroid() with CUTYPE=RESOURCE and ROLE=CHAIR`() {
+        val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuType.RESOURCE)
                 .add(Role.CHAIR)
-        ) {
-            assertEquals(
-                Attendees.TYPE_RESOURCE,
-                getAsInteger(Attendees.ATTENDEE_TYPE)
-            )
-            assertEquals(
-                Attendees.RELATIONSHIP_SPEAKER,
-                getAsInteger(Attendees.ATTENDEE_RELATIONSHIP)
-            )
-        }
+        )
+
+        result shouldBe contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_RESOURCE,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_SPEAKER
+        )
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeResource_RoleReqParticipant() {
-        testICalendarToAndroid(
+    fun `iCalendarToAndroid() with CUTYPE=RESOURCE and ROLE=REQ-PARTICIPANT`() {
+        val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuType.RESOURCE)
                 .add(Role.REQ_PARTICIPANT)
-        ) {
-            assertEquals(
-                Attendees.TYPE_RESOURCE,
-                getAsInteger(Attendees.ATTENDEE_TYPE)
-            )
-            assertEquals(
-                Attendees.RELATIONSHIP_NONE,
-                getAsInteger(Attendees.ATTENDEE_RELATIONSHIP)
-            )
-        }
+        )
+
+        result shouldBe contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_RESOURCE,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_NONE
+        )
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeResource_RoleOptParticipant() {
-        testICalendarToAndroid(
+    fun `iCalendarToAndroid() with CUTYPE=RESOURCE and ROLE=OPT-PARTICIPANT`() {
+        val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuType.RESOURCE)
                 .add(Role.OPT_PARTICIPANT)
-        ) {
-            assertEquals(
-                Attendees.TYPE_RESOURCE,
-                getAsInteger(Attendees.ATTENDEE_TYPE)
-            )
-            assertEquals(
-                Attendees.RELATIONSHIP_NONE,
-                getAsInteger(Attendees.ATTENDEE_RELATIONSHIP)
-            )
-        }
+        )
+
+        result shouldBe contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_RESOURCE,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_NONE
+        )
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeResource_RoleNonParticipant() {
-        testICalendarToAndroid(
+    fun `iCalendarToAndroid() with CUTYPE=RESOURCE and ROLE=NON-PARTICIPANT`() {
+        val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuType.RESOURCE)
                 .add(Role.NON_PARTICIPANT)
-        ) {
-            assertEquals(
-                Attendees.TYPE_RESOURCE,
-                getAsInteger(Attendees.ATTENDEE_TYPE)
-            )
-            assertEquals(
-                Attendees.RELATIONSHIP_NONE,
-                getAsInteger(Attendees.ATTENDEE_RELATIONSHIP)
-            )
-        }
+        )
+
+        result shouldBe contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_RESOURCE,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_NONE
+        )
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeResource_RoleXValue() {
-        testICalendarToAndroid(
+    fun `iCalendarToAndroid() with CUTYPE=RESOURCE and custom ROLE`() {
+        val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuType.RESOURCE)
                 .add(RoleFancy)
-        ) {
-            assertEquals(
-                Attendees.TYPE_RESOURCE,
-                getAsInteger(Attendees.ATTENDEE_TYPE)
-            )
-            assertEquals(
-                Attendees.RELATIONSHIP_NONE,
-                getAsInteger(Attendees.ATTENDEE_RELATIONSHIP)
-            )
-        }
+        )
+
+        result shouldBe contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_RESOURCE,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_NONE
+        )
     }
 
 
     @Test
-    fun testICalendarToAndroid_CuTypeRoom_RoleNone() {
-        testICalendarToAndroid(
+    fun `iCalendarToAndroid() with CUTYPE=ROOM and no ROLE`() {
+        val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add(CuType.ROOM)
-        ) {
-            assertEquals(
-                Attendees.TYPE_RESOURCE,
-                getAsInteger(Attendees.ATTENDEE_TYPE)
-            )
-            assertEquals(
-                Attendees.RELATIONSHIP_PERFORMER,
-                getAsInteger(Attendees.ATTENDEE_RELATIONSHIP)
-            )
-        }
+        )
+
+        result shouldBe contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_RESOURCE,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_PERFORMER
+        )
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeRoom_RoleChair() {
-        testICalendarToAndroid(
+    fun `iCalendarToAndroid() with CUTYPE=ROOM and ROLE=CHAIR`() {
+        val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuType.ROOM)
                 .add(Role.CHAIR)
-        ) {
-            assertEquals(
-                Attendees.TYPE_RESOURCE,
-                getAsInteger(Attendees.ATTENDEE_TYPE)
-            )
-            assertEquals(
-                Attendees.RELATIONSHIP_PERFORMER,
-                getAsInteger(Attendees.ATTENDEE_RELATIONSHIP)
-            )
-        }
+        )
+
+        result shouldBe contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_RESOURCE,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_PERFORMER
+        )
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeRoom_RoleReqParticipant() {
-        testICalendarToAndroid(
+    fun `iCalendarToAndroid() with CUTYPE=ROOM and ROLE=REQ-PARTICIPANT`() {
+        val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuType.ROOM)
                 .add(Role.REQ_PARTICIPANT)
-        ) {
-            assertEquals(
-                Attendees.TYPE_RESOURCE,
-                getAsInteger(Attendees.ATTENDEE_TYPE)
-            )
-            assertEquals(
-                Attendees.RELATIONSHIP_PERFORMER,
-                getAsInteger(Attendees.ATTENDEE_RELATIONSHIP)
-            )
-        }
+        )
+
+        result shouldBe contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_RESOURCE,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_PERFORMER
+        )
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeRoom_RoleOptParticipant() {
-        testICalendarToAndroid(
+    fun `iCalendarToAndroid() with CUTYPE=ROOM and ROLE=OPT-PARTICIPANT`() {
+        val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuType.ROOM)
                 .add(Role.OPT_PARTICIPANT)
-        ) {
-            assertEquals(Attendees.TYPE_RESOURCE, getAsInteger(Attendees.ATTENDEE_TYPE))
-            assertEquals(Attendees.RELATIONSHIP_PERFORMER, getAsInteger(Attendees.ATTENDEE_RELATIONSHIP))
-        }
+        )
+
+        result shouldBe contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_RESOURCE,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_PERFORMER
+        )
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeRoom_RoleNonParticipant() {
-        testICalendarToAndroid(
+    fun `iCalendarToAndroid() with CUTYPE=ROOM and ROLE=NON-PARTICIPANT`() {
+        val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuType.ROOM)
                 .add(Role.NON_PARTICIPANT)
-        ) {
-            assertEquals(Attendees.TYPE_RESOURCE, getAsInteger(Attendees.ATTENDEE_TYPE))
-            assertEquals(Attendees.RELATIONSHIP_PERFORMER, getAsInteger(Attendees.ATTENDEE_RELATIONSHIP))
-        }
+        )
+
+        result shouldBe contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_RESOURCE,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_PERFORMER
+        )
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeRoom_RoleXValue() {
-        testICalendarToAndroid(
+    fun `iCalendarToAndroid() with CUTYPE=ROOM and custom ROLE`() {
+        val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuType.ROOM)
                 .add(RoleFancy)
-        ) {
-            assertEquals(Attendees.TYPE_RESOURCE, getAsInteger(Attendees.ATTENDEE_TYPE))
-            assertEquals(Attendees.RELATIONSHIP_PERFORMER, getAsInteger(Attendees.ATTENDEE_RELATIONSHIP))
-        }
+        )
+
+        result shouldBe contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_RESOURCE,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_PERFORMER
+        )
     }
 
 
     @Test
-    fun testICalendarToAndroid_CuTypeXValue_RoleNone() {
-        testICalendarToAndroid(
+    fun `iCalendarToAndroid() with custom CUTYPE and no ROLE`() {
+        val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add(CuTypeFancy)
-        ) {
-            assertEquals(Attendees.TYPE_REQUIRED, getAsInteger(Attendees.ATTENDEE_TYPE))
-            assertEquals(Attendees.RELATIONSHIP_ATTENDEE, getAsInteger(Attendees.ATTENDEE_RELATIONSHIP))
-        }
+        )
+
+        result shouldBe contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_REQUIRED,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_ATTENDEE
+        )
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeXValue_RoleChair() {
-        testICalendarToAndroid(
+    fun `iCalendarToAndroid() with custom CUTYPE and ROLE=CHAIR`() {
+        val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuTypeFancy)
                 .add(Role.CHAIR)
-        ) {
-            assertEquals(Attendees.TYPE_REQUIRED, getAsInteger(Attendees.ATTENDEE_TYPE))
-            assertEquals(Attendees.RELATIONSHIP_SPEAKER, getAsInteger(Attendees.ATTENDEE_RELATIONSHIP))
-        }
+        )
+
+        result shouldBe contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_REQUIRED,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_SPEAKER
+        )
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeXValue_RoleReqParticipant() {
-        testICalendarToAndroid(
+    fun `iCalendarToAndroid() with custom CUTYPE and ROLE=REQ-PARTICIPANT`() {
+        val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuTypeFancy)
                 .add<Attendee>(Role.REQ_PARTICIPANT)
-        ) {
-            assertEquals(Attendees.TYPE_REQUIRED, getAsInteger(Attendees.ATTENDEE_TYPE))
-            assertEquals(Attendees.RELATIONSHIP_ATTENDEE, getAsInteger(Attendees.ATTENDEE_RELATIONSHIP))
-        }
+        )
+
+        result shouldBe contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_REQUIRED,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_ATTENDEE
+        )
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeXValue_RoleOptParticipant() {
-        testICalendarToAndroid(
+    fun `iCalendarToAndroid() with custom CUTYPE and ROLE=OPT-PARTICIPANT`() {
+        val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuTypeFancy)
                 .add(Role.OPT_PARTICIPANT)
-        ) {
-            assertEquals(Attendees.TYPE_OPTIONAL, getAsInteger(Attendees.ATTENDEE_TYPE))
-            assertEquals(Attendees.RELATIONSHIP_ATTENDEE, getAsInteger(Attendees.ATTENDEE_RELATIONSHIP))
-        }
+        )
+
+        result shouldBe contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_OPTIONAL,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_ATTENDEE
+        )
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeXValue_RoleNonParticipant() {
-        testICalendarToAndroid(
+    fun `iCalendarToAndroid() with custom CUTYPE and ROLE=NON-PARTICIPANT`() {
+        val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuTypeFancy)
                 .add(Role.NON_PARTICIPANT)
-        ) {
-            assertEquals(Attendees.TYPE_NONE, getAsInteger(Attendees.ATTENDEE_TYPE))
-            assertEquals(Attendees.RELATIONSHIP_ATTENDEE, getAsInteger(Attendees.ATTENDEE_RELATIONSHIP))
-        }
+        )
+
+        result shouldBe contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_NONE,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_ATTENDEE
+        )
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeXValue_RoleXValue() {
-        testICalendarToAndroid(
+    fun `iCalendarToAndroid() with custom CUTYPE and custom ROLE`() {
+        val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuTypeFancy)
                 .add(RoleFancy)
-        ) {
-            assertEquals(Attendees.TYPE_REQUIRED, getAsInteger(Attendees.ATTENDEE_TYPE))
-            assertEquals(Attendees.RELATIONSHIP_ATTENDEE, getAsInteger(Attendees.ATTENDEE_RELATIONSHIP))
-        }
+        )
+
+        result shouldBe contentValuesOf(
+            Attendees.ATTENDEE_TYPE to Attendees.TYPE_REQUIRED,
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_ATTENDEE
+        )
     }
 
 
     @Test
-    fun testICalendarToAndroid_Organizer() {
-        testICalendarToAndroid(Attendee("mailto:$DEFAULT_ORGANIZER")) {
-            assertEquals(Attendees.RELATIONSHIP_ORGANIZER, getAsInteger(Attendees.ATTENDEE_RELATIONSHIP))
-        }
+    fun `iCalendarToAndroid() maps organizer to RELATIONSHIP_ORGANIZER`() {
+        val result = iCalendarToAndroid(Attendee("mailto:$DEFAULT_ORGANIZER"))
+
+        result should containColumnsOf(contentValuesOf(
+            Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_ORGANIZER
+        ))
     }
 
 
 
     // helpers
 
-    private fun testICalendarToAndroid(attendee: Attendee, organizer: String = DEFAULT_ORGANIZER, test: (ContentValues).() -> Unit) {
-        val values = ContentValues()
-        AttendeeMappings.iCalendarToAndroid(attendee, values, organizer)
-        test(values)
-    }
+    private fun iCalendarToAndroid(attendee: Attendee, organizer: String = DEFAULT_ORGANIZER) =
+        ContentValues().also { AttendeeMappings.iCalendarToAndroid(attendee, it, organizer) }
 
-    private fun testAndroidToICalendar(values: ContentValues, test: (Attendee).() -> Unit) {
-        val attendee = Attendee()
-        AttendeeMappings.androidToICalendar(values, attendee)
-        test(attendee)
-    }
+    private fun androidToICalendar(values: ContentValues) =
+        Attendee().also { AttendeeMappings.androidToICalendar(values, it) }
 
 }
 

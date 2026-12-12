@@ -13,7 +13,11 @@ import at.bitfire.synctools.icalendar.plusAssign
 import at.bitfire.synctools.icalendar.propertyListOf
 import at.bitfire.synctools.test.containColumnsOf
 import at.bitfire.synctools.util.getTimeZoneOrThrow
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.collections.shouldBeSingle
+import io.kotest.matchers.optional.shouldBePresent
 import io.kotest.matchers.should
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.ComponentList
 import net.fortuna.ical4j.model.Property
 import net.fortuna.ical4j.model.TimeZoneRegistryFactory
@@ -25,7 +29,6 @@ import net.fortuna.ical4j.model.property.DtEnd
 import net.fortuna.ical4j.model.property.DtStart
 import net.fortuna.ical4j.model.property.Trigger
 import net.fortuna.ical4j.model.property.immutable.ImmutableAction
-import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -45,6 +48,7 @@ class RemindersBuilderTest {
     @Test
     fun `No trigger`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent().apply {
                 this += DtStart(Instant.now())
@@ -53,6 +57,7 @@ class RemindersBuilderTest {
             main = VEvent(),
             to = result
         )
+
         assertReminder(result,
             Reminders.METHOD to Reminders.METHOD_DEFAULT,
             Reminders.MINUTES to Reminders.MINUTES_DEFAULT
@@ -62,6 +67,7 @@ class RemindersBuilderTest {
     @Test
     fun `Trigger TYPE is AUDIO`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent().apply {
                 this += DtStart(Instant.now())
@@ -72,6 +78,7 @@ class RemindersBuilderTest {
             main = VEvent(),
             to = result
         )
+
         assertReminder(result,
             Reminders.METHOD to Reminders.METHOD_ALERT,
             Reminders.MINUTES to 10
@@ -81,6 +88,7 @@ class RemindersBuilderTest {
     @Test
     fun `Trigger TYPE is DISPLAY`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent().apply {
                 this += DtStart(Instant.now())
@@ -91,6 +99,7 @@ class RemindersBuilderTest {
             main = VEvent(),
             to = result
         )
+
         assertReminder(result,
             Reminders.METHOD to Reminders.METHOD_ALERT,
             Reminders.MINUTES to 10
@@ -100,6 +109,7 @@ class RemindersBuilderTest {
     @Test
     fun `Trigger TYPE is EMAIL`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent().apply {
                 this += DtStart(Instant.now())
@@ -110,6 +120,7 @@ class RemindersBuilderTest {
             main = VEvent(),
             to = result
         )
+
         assertReminder(result,
             Reminders.METHOD to Reminders.METHOD_EMAIL,
             Reminders.MINUTES to 2
@@ -119,6 +130,7 @@ class RemindersBuilderTest {
     @Test
     fun `Trigger TYPE is custom`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent().apply {
                 this += DtStart(Instant.now())
@@ -129,6 +141,7 @@ class RemindersBuilderTest {
             main = VEvent(),
             to = result
         )
+
         assertReminder(result,
             Reminders.METHOD to Reminders.METHOD_DEFAULT,
             Reminders.MINUTES to 2
@@ -138,6 +151,7 @@ class RemindersBuilderTest {
     @Test
     fun `Trigger is relative to start and a DURATION`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent().apply {
                 this += DtStart(dateTimeValue("20260508T120000Z"))
@@ -146,12 +160,14 @@ class RemindersBuilderTest {
             main = VEvent(),
             to = result
         )
+
         assertReminder(result, Reminders.MINUTES to 1440)
     }
 
     @Test
     fun `Trigger is relative to start and a DURATION less than one minute`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent().apply {
                 this += DtStart(Instant.now())
@@ -160,12 +176,14 @@ class RemindersBuilderTest {
             main = VEvent(),
             to = result
         )
+
         assertReminder(result, Reminders.MINUTES to 0)
     }
 
     @Test
     fun `Trigger is relative to start and a positive DURATION`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent().apply {
                 this += DtStart(Instant.now())
@@ -174,6 +192,7 @@ class RemindersBuilderTest {
             main = VEvent(),
             to = result
         )
+
         // positive duration -> reminder is AFTER reference time -> negative minutes field
         assertReminder(result, Reminders.MINUTES to -10)
     }
@@ -181,6 +200,7 @@ class RemindersBuilderTest {
     @Test
     fun `Trigger is relative to end and a DURATION`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent(propertyListOf(
                 DtStart(dateTimeValue("20200621T120000", tzVienna)),
@@ -193,12 +213,14 @@ class RemindersBuilderTest {
             main = VEvent(),
             to = result
         )
+
         assertReminder(result, Reminders.MINUTES to 1320)
     }
 
     @Test
     fun `Trigger is relative to end and a DURATION less than one minute`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent(propertyListOf(
                 DtStart(dateTimeValue("20200621T120000", tzVienna)),
@@ -211,23 +233,27 @@ class RemindersBuilderTest {
             main = VEvent(),
             to = result
         )
+
         assertReminder(result, Reminders.MINUTES to 0)
     }
 
     @Test
     fun `Trigger is relative to end and a positive DURATION`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent(propertyListOf(
                 DtStart(dateTimeValue("20200621T120000", tzVienna)),
                 DtEnd(dateTimeValue("20200621T140000", tzVienna))
             ), ComponentList(listOf(
                 VAlarm(Duration.ofMinutes(10)).apply {
-                    triggerProperty.add<Trigger>(Related.END)                }
+                    triggerProperty.add<Trigger>(Related.END)
+                }
             ))),
             main = VEvent(),
             to = result
         )
+
         // positive duration -> reminder is AFTER reference time -> negative minutes field
         assertReminder(result, Reminders.MINUTES to -130)
     }
@@ -235,6 +261,7 @@ class RemindersBuilderTest {
     @Test
     fun `Trigger is absolute`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent(propertyListOf(
                 DtStart(dateTimeValue("20200621T120000", tzVienna))
@@ -244,6 +271,7 @@ class RemindersBuilderTest {
             main = VEvent(),
             to = result
         )
+
         // positive duration -> reminder is AFTER reference time -> negative minutes field
         assertReminder(result, Reminders.MINUTES to 60)
     }
@@ -251,6 +279,7 @@ class RemindersBuilderTest {
     @Test
     fun `Trigger is absolute and in other time zone`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent(propertyListOf(
                 DtStart(dateTimeValue("20200621T120000", tzVienna))
@@ -260,18 +289,21 @@ class RemindersBuilderTest {
             main = VEvent(),
             to = result
         )
+
         assertReminder(result, Reminders.MINUTES to 420)
     }
 
 
     // helpers
 
-    private fun assertReminder(result: Entity, vararg values: Pair<String, Any?>) {
-        assertEquals(1, result.subValues.size)
-        result.subValues.first { it.uri == Reminders.CONTENT_URI }.values should containColumnsOf(contentValuesOf(*values))
+    private fun assertReminder(result: Entity, vararg expected: Pair<String, Any?>) {
+        assertSoftly(result.subValues.shouldBeSingle()) {
+            uri shouldBe Reminders.CONTENT_URI
+            values should containColumnsOf(contentValuesOf(*expected))
+        }
     }
 
 }
 
 private val VAlarm.triggerProperty: Trigger
-    get() = getProperty<Trigger>(Property.TRIGGER).get()
+    get() = getProperty<Trigger>(Property.TRIGGER).shouldBePresent()

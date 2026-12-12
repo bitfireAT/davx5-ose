@@ -8,12 +8,12 @@ import android.content.ContentValues
 import android.content.Entity
 import android.provider.CalendarContract.Events
 import androidx.core.content.contentValuesOf
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.Property
 import net.fortuna.ical4j.model.component.VEvent
 import net.fortuna.ical4j.model.property.Transp
 import net.fortuna.ical4j.model.property.immutable.ImmutableTransp
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -28,9 +28,11 @@ class AvailabilityHandlerTest {
     fun `No availability`() {
         val result = VEvent()
         val entity = Entity(ContentValues())
+
         handler.process(entity, entity, result)
+
         // OPAQUE is default value
-        assertNull(result.transp)
+        result.transp.shouldBeNull()
     }
 
     @Test
@@ -39,9 +41,11 @@ class AvailabilityHandlerTest {
         val entity = Entity(contentValuesOf(
             Events.AVAILABILITY to Events.AVAILABILITY_BUSY
         ))
+
         handler.process(entity, entity, result)
+
         // OPAQUE is default value
-        assertNull(result.transp)
+        result.transp.shouldBeNull()
     }
 
     @Test
@@ -50,8 +54,10 @@ class AvailabilityHandlerTest {
         val entity = Entity(contentValuesOf(
             Events.AVAILABILITY to Events.AVAILABILITY_FREE
         ))
+
         handler.process(entity, entity, result)
-        assertEquals(ImmutableTransp.TRANSPARENT, result.transp)
+
+        result.transp shouldBe ImmutableTransp.TRANSPARENT
     }
 
     @Test
@@ -60,9 +66,11 @@ class AvailabilityHandlerTest {
         val entity = Entity(contentValuesOf(
             Events.AVAILABILITY to Events.AVAILABILITY_TENTATIVE
         ))
+
         handler.process(entity, entity, result)
+
         // OPAQUE is default value
-        assertNull(result.transp)
+        result.transp.shouldBeNull()
     }
 
 }
