@@ -4,15 +4,42 @@
 
 package at.bitfire.davdroid.db
 
+import androidx.room.ProvidedTypeConverter
 import androidx.room.TypeConverter
 import at.bitfire.dav4jvm.ktor.toContentTypeOrNull
 import at.bitfire.dav4jvm.ktor.toUrlOrNull
+import at.bitfire.davdroid.security.EncryptedCredentials
 import at.bitfire.synctools.util.SensitiveString
 import at.bitfire.synctools.util.SensitiveString.Companion.toSensitiveString
 import io.ktor.http.ContentType
 import io.ktor.http.Url
+import kotlinx.serialization.json.Json
+import java.util.logging.Level
+import java.util.logging.Logger
 
-class Converters {
+/**
+ * Room type converters.
+ */
+@ProvidedTypeConverter
+class Converters(private val logger: Logger) {
+
+    @TypeConverter
+    fun credentialsToString(credentials: EncryptedCredentials?): String? =
+        credentials?.let { Json.encodeToString(EncryptedCredentials.serializer(), it) }
+
+    @TypeConverter
+    fun stringToCredentials(value: String?): EncryptedCredentials? =
+        value?.let {
+            try {
+                Json.decodeFromString(EncryptedCredentials.serializer(), it)
+            } catch (e: Exception) {
+                // Don't let one unreadable value (decryption failed, for instance when the key is lost after a device restore,
+                // or corrupt data) make the whole table unreadable. Requests then are sent without credentials, so that the
+                // user is asked to authenticate again.
+                logger.log(Level.WARNING, "Couldn't read stored credentials", e)
+                null
+            }
+        }
 
     @TypeConverter
     fun urlToString(url: Url?) =
