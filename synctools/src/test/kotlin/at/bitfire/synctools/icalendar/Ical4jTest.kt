@@ -7,6 +7,7 @@ package at.bitfire.synctools.icalendar
 import at.bitfire.dateTimeValue
 import at.bitfire.synctools.icalendar.validation.ICalPreprocessor
 import at.bitfire.synctools.util.getTimeZoneOrThrow
+import io.kotest.matchers.string.shouldContain
 import net.fortuna.ical4j.data.CalendarBuilder
 import net.fortuna.ical4j.data.CalendarOutputter
 import net.fortuna.ical4j.model.Calendar
@@ -249,7 +250,7 @@ class Ical4jTest {
             ICalendarGenerator().write(AssociatedEvents(main = vEvent, exceptions = emptyList(), prodId = null), writer)
 
             val ics = writer.toString()
-            assertTrue("Generated iCalendar:\n$ics", ics.contains("DTSTART;TZID=$tzId:20261210T050000"))
+            ics shouldContain "DTSTART;TZID=$tzId:20261210T050000"
         }
     }
 
