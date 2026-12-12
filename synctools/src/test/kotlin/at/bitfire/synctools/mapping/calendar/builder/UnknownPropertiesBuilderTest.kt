@@ -10,7 +10,7 @@ import android.provider.CalendarContract.ExtendedProperties
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.icalendar.propertyListOf
 import at.bitfire.synctools.mapping.UnknownProperty
-import at.bitfire.synctools.test.assertContentValuesEqual
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VEvent
 import net.fortuna.ical4j.model.parameter.XParameter
 import net.fortuna.ical4j.model.property.DtStamp
@@ -51,12 +51,9 @@ class UnknownPropertiesBuilderTest {
             to = result
         )
         assertEquals(1, result.subValues.size)
-        assertContentValuesEqual(
-            contentValuesOf(
-                ExtendedProperties.NAME to UnknownProperty.CONTENT_ITEM_TYPE,
-                ExtendedProperties.VALUE to "[\"X-Some-Property\",\"Some Value\",{\"Param1\":\"Value1\",\"Param2\":\"Value2\"}]"
-            ),
-            result.subValues.first().values
+        result.subValues.first().values shouldBe contentValuesOf(
+            ExtendedProperties.NAME to UnknownProperty.CONTENT_ITEM_TYPE,
+            ExtendedProperties.VALUE to "[\"X-Some-Property\",\"Some Value\",{\"Param1\":\"Value1\",\"Param2\":\"Value2\"}]"
         )
     }
 

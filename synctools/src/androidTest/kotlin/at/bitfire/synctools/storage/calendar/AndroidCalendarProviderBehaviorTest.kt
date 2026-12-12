@@ -15,13 +15,13 @@ import androidx.test.rule.GrantPermissionRule
 import at.bitfire.synctools.storage.LocalStorageClient
 import at.bitfire.synctools.storage.LocalStorageException
 import at.bitfire.synctools.storage.calendar.EventsContract.asSyncAdapter
-import at.bitfire.synctools.test.assertContentValuesEqual
+import at.bitfire.synctools.test.containColumnsOf
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.should
 import junit.framework.TestCase.assertEquals
 import org.junit.After
 import org.junit.AfterClass
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
 import org.junit.BeforeClass
 import org.junit.ClassRule
 import org.junit.Test
@@ -104,7 +104,7 @@ class AndroidCalendarProviderBehaviorTest {
         // Google Calendar 2025.44.1-827414499-release correctly shows this event [2025/11/29]
 
         val event2 = calendar.getEventRow(id)
-        assertContentValuesEqual(values, event2!!, onlyFieldsInExpected = true)
+        event2.shouldNotBeNull() should containColumnsOf(values)
     }
 
     /**
@@ -122,7 +122,7 @@ class AndroidCalendarProviderBehaviorTest {
         val id = calendar.addEvent(Entity(values))
 
         val event2 = calendar.getEventRow(id)
-        assertContentValuesEqual(values, event2!!, onlyFieldsInExpected = true)
+        event2.shouldNotBeNull() should containColumnsOf(values)
     }
 
     @Test
@@ -204,7 +204,7 @@ class AndroidCalendarProviderBehaviorTest {
         val id = calendar.addEvent(Entity(values))
 
         val event2 = calendar.getEventRow(id)
-        assertContentValuesEqual(values, event2!!, onlyFieldsInExpected = true)
+        event2.shouldNotBeNull() should containColumnsOf(values)
     }
 
     /**
@@ -222,7 +222,7 @@ class AndroidCalendarProviderBehaviorTest {
         val id = calendar.addEvent(Entity(values))
 
         val event2 = calendar.getEventRow(id)
-        assertContentValuesEqual(values, event2!!, onlyFieldsInExpected = true)
+        event2.shouldNotBeNull() should containColumnsOf(values)
     }
 
 

@@ -11,7 +11,7 @@ import android.provider.CalendarContract.ExtendedProperties
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.icalendar.propertyListOf
 import at.bitfire.synctools.mapping.UnknownProperty
-import at.bitfire.synctools.test.assertContentValuesEqual
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VEvent
 import net.fortuna.ical4j.model.property.Clazz
 import net.fortuna.ical4j.model.property.immutable.ImmutableClazz
@@ -33,9 +33,9 @@ class AccessLevelBuilderTest {
             main = VEvent(),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldBe contentValuesOf(
             Events.ACCESS_LEVEL to Events.ACCESS_DEFAULT
-        ), result.entityValues)
+        )
         assertEquals(0, result.subValues.size)
     }
 
@@ -47,9 +47,9 @@ class AccessLevelBuilderTest {
             main = VEvent(),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldBe contentValuesOf(
             Events.ACCESS_LEVEL to Events.ACCESS_PUBLIC
-        ), result.entityValues)
+        )
         assertEquals(0, result.subValues.size)
     }
 
@@ -61,9 +61,9 @@ class AccessLevelBuilderTest {
             main = VEvent(),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldBe contentValuesOf(
             Events.ACCESS_LEVEL to Events.ACCESS_PRIVATE
-        ), result.entityValues)
+        )
         assertEquals(0, result.subValues.size)
     }
 
@@ -76,17 +76,14 @@ class AccessLevelBuilderTest {
             to = result
         )
 
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldBe contentValuesOf(
             Events.ACCESS_LEVEL to Events.ACCESS_CONFIDENTIAL
-        ), result.entityValues)
+        )
 
         assertEquals(1, result.subValues.size)
-        assertContentValuesEqual(
-            contentValuesOf(
-                ExtendedProperties.NAME to UnknownProperty.CONTENT_ITEM_TYPE,
-                ExtendedProperties.VALUE to "[\"CLASS\",\"CONFIDENTIAL\"]"
-            ),
-            result.subValues.first().values
+        result.subValues.first().values shouldBe contentValuesOf(
+            ExtendedProperties.NAME to UnknownProperty.CONTENT_ITEM_TYPE,
+            ExtendedProperties.VALUE to "[\"CLASS\",\"CONFIDENTIAL\"]"
         )
     }
 
@@ -99,17 +96,14 @@ class AccessLevelBuilderTest {
             to = result
         )
 
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldBe contentValuesOf(
             Events.ACCESS_LEVEL to Events.ACCESS_PRIVATE
-        ), result.entityValues)
+        )
 
         assertEquals(1, result.subValues.size)
-        assertContentValuesEqual(
-            contentValuesOf(
-                ExtendedProperties.NAME to UnknownProperty.CONTENT_ITEM_TYPE,
-                ExtendedProperties.VALUE to "[\"CLASS\",\"TOP-SECRET\"]"
-            ),
-            result.subValues.first().values
+        result.subValues.first().values shouldBe contentValuesOf(
+            ExtendedProperties.NAME to UnknownProperty.CONTENT_ITEM_TYPE,
+            ExtendedProperties.VALUE to "[\"CLASS\",\"TOP-SECRET\"]"
         )
     }
 

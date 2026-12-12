@@ -6,13 +6,14 @@ package at.bitfire.synctools
 
 import android.os.Bundle
 import androidx.test.runner.AndroidJUnitRunner
+import at.bitfire.synctools.test.registerProviderEqs
 import java.util.logging.LogManager
 
 /**
- * Custom test runner that enables verbose logging to Android logcat during tests.
+ * Test runner that sets up global test configuration (verbose logging to logcat, Kotest Eqs).
  */
 @Suppress("unused")
-class LoggingTestRunner: AndroidJUnitRunner() {
+class CustomAndroidTestRunner: AndroidJUnitRunner() {
 
     override fun onCreate(arguments: Bundle?) {
         super.onCreate(arguments)
@@ -22,6 +23,9 @@ class LoggingTestRunner: AndroidJUnitRunner() {
             val javaLogManager = LogManager.getLogManager()
             javaLogManager.readConfiguration(it)
         }
+
+        // compare provider rows with plain shouldBe
+        registerProviderEqs()
     }
 
 }

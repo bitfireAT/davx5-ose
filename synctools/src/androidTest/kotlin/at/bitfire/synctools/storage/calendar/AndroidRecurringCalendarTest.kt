@@ -14,10 +14,12 @@ import androidx.core.content.contentValuesOf
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import at.bitfire.synctools.storage.LocalStorageClient
-import at.bitfire.synctools.test.assertContentValuesEqual
-import at.bitfire.synctools.test.assertEventAndExceptionsEqual
+import at.bitfire.synctools.test.containColumnsOf
 import at.bitfire.synctools.test.withEventId
 import at.bitfire.synctools.verifyCompat
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.should
+import io.kotest.matchers.shouldBe
 import io.mockk.junit4.MockKRule
 import io.mockk.spyk
 import kotlinx.coroutines.flow.toList
@@ -94,7 +96,7 @@ class AndroidRecurringCalendarTest {
 
         // verify
         val event2 = recurringCalendar.getById(mainEventId)
-        assertEventAndExceptionsEqual(addedWithId, event2!!, onlyFieldsInExpected = true)
+        event2.shouldNotBeNull() should containColumnsOf(addedWithId)
     }
 
     @Test
@@ -102,7 +104,7 @@ class AndroidRecurringCalendarTest {
         val (mainEventId, event) = insertRecurring(syncId = "testFindEventAndExceptions")
         val addedWithId = event.withEventId(mainEventId)
         val result = recurringCalendar.findEventAndExceptions("${Events._SYNC_ID}=?", arrayOf("testFindEventAndExceptions"))
-        assertEventAndExceptionsEqual(addedWithId, result!!, onlyFieldsInExpected = true)
+        result.shouldNotBeNull() should containColumnsOf(addedWithId)
     }
 
     @Test
@@ -149,8 +151,8 @@ class AndroidRecurringCalendarTest {
         ).toList()
         val orderedResult = result.sortedBy { it.main.entityValues.getAsInteger(Events._ID) }
         assertEquals(2, orderedResult.size)
-        assertEventAndExceptionsEqual(event1.withEventId(id1), orderedResult[0], onlyFieldsInExpected = true)
-        assertEventAndExceptionsEqual(event2.withEventId(id2), orderedResult[1], onlyFieldsInExpected = true)
+        orderedResult[0] should containColumnsOf(event1.withEventId(id1))
+        orderedResult[1] should containColumnsOf(event2.withEventId(id2))
     }
 
     @Test
@@ -227,11 +229,7 @@ class AndroidRecurringCalendarTest {
 
         // Verify update
         val event2 = recurringCalendar.getById(addedEventId)
-        assertEventAndExceptionsEqual(
-            updatedEventAndExceptions.withEventId(addedEventId),
-            event2!!,
-            onlyFieldsInExpected = true
-        )
+        event2.shouldNotBeNull() should containColumnsOf(updatedEventAndExceptions.withEventId(addedEventId))
     }
 
     @Test
@@ -274,14 +272,10 @@ class AndroidRecurringCalendarTest {
 
         // Verify update = deletion + re-creation
         assertNull(recurringCalendar.getById(mainEventId))
-        val updatedEvent2 = recurringCalendar.getById(updatedEventId)!!
+        val updatedEvent2 = recurringCalendar.getById(updatedEventId).shouldNotBeNull()
         if (!updatedEvent2.main.entityValues.containsKey(Events.STATUS))      // STATUS will not be returned if it's null
             updatedEvent2.main.entityValues.putNull(Events.STATUS)      // add for equality check
-        assertEventAndExceptionsEqual(
-            updatedEventAndExceptions.withEventId(updatedEventId),
-            updatedEvent2,
-            onlyFieldsInExpected = true
-        )
+        updatedEvent2 should containColumnsOf(updatedEventAndExceptions.withEventId(updatedEventId))
     }
 
     @Test
@@ -355,7 +349,7 @@ class AndroidRecurringCalendarTest {
         val cleaned = recurringCalendar.cleanUp(original)
 
         // verify that cleanUp didn't modify anything
-        assertEventAndExceptionsEqual(original, cleaned)
+        cleaned shouldBe original
     }
 
     @Test
@@ -397,10 +391,7 @@ class AndroidRecurringCalendarTest {
         )), "SomeSyncID")
 
         // all fields should have been dropped, but ORIGINAL_SYNC_ID should have been added
-        assertContentValuesEqual(
-            contentValuesOf(Events.ORIGINAL_SYNC_ID to "SomeSyncID"),
-            result.entityValues
-        )
+        result.entityValues shouldBe contentValuesOf(Events.ORIGINAL_SYNC_ID to "SomeSyncID")
     }
 
     
@@ -453,16 +444,14 @@ class AndroidRecurringCalendarTest {
         // should update main event and purge the deleted exception
         recurringCalendar.processDeletedExceptions()
 
-        val result = recurringCalendar.getById(mainId)!!
-        assertEventAndExceptionsEqual(
-            EventAndExceptions(
-                main = Entity(ContentValues(mainValues).apply {
-                    put(Events.DIRTY, 1)
-                    put(EventsContract.COLUMN_SEQUENCE, 16)
-                }),
-                exceptions = listOf(exNotDeleted)
-            ), result, onlyFieldsInExpected = true
-        )
+        val result = recurringCalendar.getById(mainId).shouldNotBeNull()
+        result should containColumnsOf(EventAndExceptions(
+            main = Entity(ContentValues(mainValues).apply {
+                put(Events.DIRTY, 1)
+                put(EventsContract.COLUMN_SEQUENCE, 16)
+            }),
+            exceptions = listOf(exNotDeleted)
+        ))
     }
 
     @Test
@@ -498,18 +487,16 @@ class AndroidRecurringCalendarTest {
         // should mark main event as dirty and increase exception SEQUENCE
         recurringCalendar.processDirtyExceptions()
 
-        val result = recurringCalendar.getById(mainId)!!
-        assertEventAndExceptionsEqual(
-            EventAndExceptions(
-                main = Entity(ContentValues(mainValues).apply {
-                    put(Events.DIRTY, 1)
-                }),
-                exceptions = listOf(Entity(ContentValues(exDirtyValues).apply {
-                    put(Events.DIRTY, 0)
-                    put(EventsContract.COLUMN_SEQUENCE, 1)
-                }))
-            ), result, onlyFieldsInExpected = true
-        )
+        val result = recurringCalendar.getById(mainId).shouldNotBeNull()
+        result should containColumnsOf(EventAndExceptions(
+            main = Entity(ContentValues(mainValues).apply {
+                put(Events.DIRTY, 1)
+            }),
+            exceptions = listOf(Entity(ContentValues(exDirtyValues).apply {
+                put(Events.DIRTY, 0)
+                put(EventsContract.COLUMN_SEQUENCE, 1)
+            }))
+        ))
     }
 
 

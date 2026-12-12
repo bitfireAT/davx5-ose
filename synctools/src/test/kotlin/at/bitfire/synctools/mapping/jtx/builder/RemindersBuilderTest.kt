@@ -8,8 +8,8 @@ import android.content.ContentValues
 import android.content.Entity
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.icalendar.plusAssign
-import at.bitfire.synctools.test.assertContentValuesEqual
 import at.techbee.jtx.JtxContract
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.ParameterList
 import net.fortuna.ical4j.model.component.VAlarm
 import net.fortuna.ical4j.model.component.VToDo
@@ -55,21 +55,18 @@ class RemindersBuilderTest {
         assertEquals(1, output.subValues.size)
         val alarmSubValue = output.subValues.first()
         assertEquals(JtxContract.JtxAlarm.CONTENT_URI, alarmSubValue.uri)
-        assertContentValuesEqual(
-            expected = contentValuesOf(
-                JtxContract.JtxAlarm.ACTION to "AUDIO",
-                JtxContract.JtxAlarm.ATTACH to "https://domain.example/alarm.mp3",
-                JtxContract.JtxAlarm.DESCRIPTION to "description",
-                JtxContract.JtxAlarm.DURATION to "PT5M",
-                JtxContract.JtxAlarm.REPEAT to 3,
-                JtxContract.JtxAlarm.SUMMARY to "summary",
-                JtxContract.JtxAlarm.TRIGGER_RELATIVE_TO to "START",
-                JtxContract.JtxAlarm.TRIGGER_RELATIVE_DURATION to "PT-1H",
-                JtxContract.JtxAlarm.TRIGGER_TIME to null,
-                JtxContract.JtxAlarm.TRIGGER_TIMEZONE to null,
-                JtxContract.JtxAlarm.OTHER to null,
-            ),
-            actual = alarmSubValue.values
+        alarmSubValue.values shouldBe contentValuesOf(
+            JtxContract.JtxAlarm.ACTION to "AUDIO",
+            JtxContract.JtxAlarm.ATTACH to "https://domain.example/alarm.mp3",
+            JtxContract.JtxAlarm.DESCRIPTION to "description",
+            JtxContract.JtxAlarm.DURATION to "PT5M",
+            JtxContract.JtxAlarm.REPEAT to 3,
+            JtxContract.JtxAlarm.SUMMARY to "summary",
+            JtxContract.JtxAlarm.TRIGGER_RELATIVE_TO to "START",
+            JtxContract.JtxAlarm.TRIGGER_RELATIVE_DURATION to "PT-1H",
+            JtxContract.JtxAlarm.TRIGGER_TIME to null,
+            JtxContract.JtxAlarm.TRIGGER_TIMEZONE to null,
+            JtxContract.JtxAlarm.OTHER to null,
         )
     }
 

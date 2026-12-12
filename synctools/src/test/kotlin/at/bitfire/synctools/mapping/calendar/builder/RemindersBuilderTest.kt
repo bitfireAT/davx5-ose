@@ -11,8 +11,9 @@ import androidx.core.content.contentValuesOf
 import at.bitfire.dateTimeValue
 import at.bitfire.synctools.icalendar.plusAssign
 import at.bitfire.synctools.icalendar.propertyListOf
-import at.bitfire.synctools.test.assertContentValuesEqual
+import at.bitfire.synctools.test.containColumnsOf
 import at.bitfire.synctools.util.getTimeZoneOrThrow
+import io.kotest.matchers.should
 import net.fortuna.ical4j.model.ComponentList
 import net.fortuna.ical4j.model.Property
 import net.fortuna.ical4j.model.TimeZoneRegistryFactory
@@ -267,11 +268,7 @@ class RemindersBuilderTest {
 
     private fun assertReminder(result: Entity, vararg values: Pair<String, Any?>) {
         assertEquals(1, result.subValues.size)
-        assertContentValuesEqual(
-            contentValuesOf(*values),
-            result.subValues.first { it.uri == Reminders.CONTENT_URI }.values,
-            onlyFieldsInExpected = true
-        )
+        result.subValues.first { it.uri == Reminders.CONTENT_URI }.values should containColumnsOf(contentValuesOf(*values))
     }
 
 }

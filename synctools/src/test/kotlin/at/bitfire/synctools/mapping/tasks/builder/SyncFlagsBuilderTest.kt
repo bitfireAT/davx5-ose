@@ -8,7 +8,7 @@ import android.content.ContentValues
 import android.content.Entity
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.storage.tasks.DmfsTasksContract.COLUMN_FLAGS
-import at.bitfire.synctools.test.assertContentValuesEqual
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VToDo
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -24,9 +24,9 @@ class SyncFlagsBuilderTest {
             from = VToDo(),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldBe contentValuesOf(
             COLUMN_FLAGS to 123
-        ), result.entityValues)
+        )
     }
 
 }

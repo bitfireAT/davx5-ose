@@ -9,7 +9,7 @@ import android.content.Entity
 import android.provider.CalendarContract.Events
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.icalendar.propertyListOf
-import at.bitfire.synctools.test.assertContentValuesEqual
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VEvent
 import net.fortuna.ical4j.model.property.Uid
 import org.junit.Test
@@ -29,9 +29,9 @@ class UidBuilderTest {
             main = VEvent(),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldBe contentValuesOf(
             Events.UID_2445 to null
-        ), result.entityValues)
+        )
     }
 
     @Test
@@ -43,9 +43,9 @@ class UidBuilderTest {
             main = event,
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldBe contentValuesOf(
             Events.UID_2445 to "some-uid"
-        ), result.entityValues)
+        )
     }
 
 }

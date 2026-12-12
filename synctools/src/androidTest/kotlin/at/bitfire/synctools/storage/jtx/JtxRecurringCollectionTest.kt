@@ -9,11 +9,13 @@ import android.content.ContentValues
 import android.content.Entity
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.storage.LocalStorageException
-import at.bitfire.synctools.test.assertJtxObjectAndExceptionsEqual
+import at.bitfire.synctools.test.containColumnsOf
 import at.bitfire.synctools.test.withJtxId
 import at.bitfire.synctools.verifyCompat
 import at.techbee.jtx.JtxContract
 import at.techbee.jtx.JtxContract.JtxICalObject.Component
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.should
 import io.mockk.junit4.MockKRule
 import io.mockk.spyk
 import kotlinx.coroutines.flow.toList
@@ -72,7 +74,7 @@ class JtxRecurringCollectionTest : JtxProviderTest() {
 
         // verify stored data
         val result = recurringCollection.getById(mainId)
-        assertJtxObjectAndExceptionsEqual(addedWithId, result!!, onlyFieldsInExpected = true)
+        result.shouldNotBeNull() should containColumnsOf(addedWithId)
     }
 
     @Test
@@ -85,7 +87,7 @@ class JtxRecurringCollectionTest : JtxProviderTest() {
             "${JtxContract.JtxICalObject.UID}=?",
             arrayOf(uid)
         )
-        assertJtxObjectAndExceptionsEqual(addedWithId, result!!, onlyFieldsInExpected = true)
+        result.shouldNotBeNull() should containColumnsOf(addedWithId)
     }
 
     @Test
@@ -136,8 +138,8 @@ class JtxRecurringCollectionTest : JtxProviderTest() {
 
         val orderedResult = result.sortedBy { it.main.entityValues.getAsLong(JtxContract.JtxICalObject.ID) }
         assertEquals(2, orderedResult.size)
-        assertJtxObjectAndExceptionsEqual(obj1.withJtxId(id1), orderedResult[0], onlyFieldsInExpected = true)
-        assertJtxObjectAndExceptionsEqual(obj2.withJtxId(id2), orderedResult[1], onlyFieldsInExpected = true)
+        orderedResult[0] should containColumnsOf(obj1.withJtxId(id1))
+        orderedResult[1] should containColumnsOf(obj2.withJtxId(id2))
     }
 
     @Test
@@ -209,11 +211,7 @@ class JtxRecurringCollectionTest : JtxProviderTest() {
         }
 
         val result = recurringCollection.getById(addedId)
-        assertJtxObjectAndExceptionsEqual(
-            updatedObj.toJtxObjectAndExceptions().withJtxId(addedId),
-            result!!,
-            onlyFieldsInExpected = true
-        )
+        result.shouldNotBeNull() should containColumnsOf(updatedObj.toJtxObjectAndExceptions().withJtxId(addedId))
     }
 
     @Test
@@ -551,16 +549,14 @@ class JtxRecurringCollectionTest : JtxProviderTest() {
         // should update main object and purge the deleted exception
         recurringCollection.processDeletedExceptions()
 
-        val result = recurringCollection.getById(mainId)!!
-        assertJtxObjectAndExceptionsEqual(
-            JtxObjectAndExceptions(
-                main = Entity(ContentValues(mainValues).apply {
-                    put(JtxContract.JtxICalObject.DIRTY, 1)
-                    put(JtxContract.JtxICalObject.SEQUENCE, 16)
-                }),
-                exceptions = listOf(exNotDeleted)
-            ), result, onlyFieldsInExpected = true
-        )
+        val result = recurringCollection.getById(mainId).shouldNotBeNull()
+        result should containColumnsOf(JtxObjectAndExceptions(
+            main = Entity(ContentValues(mainValues).apply {
+                put(JtxContract.JtxICalObject.DIRTY, 1)
+                put(JtxContract.JtxICalObject.SEQUENCE, 16)
+            }),
+            exceptions = listOf(exNotDeleted)
+        ))
     }
 
     @Test
@@ -602,18 +598,16 @@ class JtxRecurringCollectionTest : JtxProviderTest() {
         // should mark main as dirty and increase exception SEQUENCE
         recurringCollection.processDirtyExceptions()
 
-        val result = recurringCollection.getById(mainId)!!
-        assertJtxObjectAndExceptionsEqual(
-            JtxObjectAndExceptions(
-                main = Entity(ContentValues(mainValues).apply {
-                    put(JtxContract.JtxICalObject.DIRTY, 1)
-                }),
-                exceptions = listOf(Entity(ContentValues(exDirtyValues).apply {
-                    put(JtxContract.JtxICalObject.DIRTY, 0)
-                    put(JtxContract.JtxICalObject.SEQUENCE, 2)
-                }))
-            ), result, onlyFieldsInExpected = true
-        )
+        val result = recurringCollection.getById(mainId).shouldNotBeNull()
+        result should containColumnsOf(JtxObjectAndExceptions(
+            main = Entity(ContentValues(mainValues).apply {
+                put(JtxContract.JtxICalObject.DIRTY, 1)
+            }),
+            exceptions = listOf(Entity(ContentValues(exDirtyValues).apply {
+                put(JtxContract.JtxICalObject.DIRTY, 0)
+                put(JtxContract.JtxICalObject.SEQUENCE, 2)
+            }))
+        ))
     }
 
     @Test
