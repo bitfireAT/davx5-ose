@@ -12,7 +12,7 @@ import at.bitfire.davdroid.db.Collection
 import at.bitfire.davdroid.resource.local.LocalDataStore
 import at.bitfire.synctools.storage.LocalStorageClient
 import at.bitfire.synctools.storage.LocalStorageException
-import at.bitfire.synctools.test.assertThrows
+import io.kotest.assertions.throwables.shouldThrow
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -197,7 +197,7 @@ class SyncerTest {
         coEvery { syncer.sync(client) } throws CancellationException()
 
         // Cancellation is not a sync error, but has to be passed on to the worker
-        assertThrows<CancellationException> {
+        shouldThrow<CancellationException> {
             syncer()
         }
         assertFalse(syncResult.hasError)

@@ -5,7 +5,7 @@
 package at.bitfire.davdroid.util
 
 import at.bitfire.davdroid.util.DavUtils.toUrl
-import at.bitfire.synctools.test.assertThrows
+import io.kotest.assertions.throwables.shouldThrowWithMessage
 import io.ktor.http.ContentType
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -61,10 +61,14 @@ class DavUtilsTest {
         assertEquals("collection", DavUtils.extractCollectionName("https://domain.example/path/collection/".toUrl()))
         assertEquals("decoded", DavUtils.extractCollectionName("https://domain.example/decode%64/".toUrl()))
 
-        assertThrows<IllegalArgumentException> {
+        shouldThrowWithMessage<IllegalArgumentException>(
+            "Not a collection URL (path does not end with a slash): https://domain.example/file"
+        ) {
             DavUtils.extractCollectionName("https://domain.example/file".toUrl())
         }
-        assertThrows<IllegalArgumentException> {
+        shouldThrowWithMessage<IllegalArgumentException>(
+            "Not a collection URL (path does not end with a slash): https://domain.example/collection/file"
+        ) {
             DavUtils.extractCollectionName("https://domain.example/collection/file".toUrl())
         }
     }
@@ -80,13 +84,19 @@ class DavUtilsTest {
         assertEquals("A/B", DavUtils.extractFileName("https://domain.example/A%2FB".toUrl()))
         assertEquals("/", DavUtils.extractFileName("https://domain.example/%2F".toUrl()))
 
-        assertThrows<IllegalArgumentException> {
+        shouldThrowWithMessage<IllegalArgumentException>(
+            "Not a member URL (path is empty or ends with a slash): https://domain.example"
+        ) {
             DavUtils.extractFileName("https://domain.example".toUrl())
         }
-        assertThrows<IllegalArgumentException> {
+        shouldThrowWithMessage<IllegalArgumentException>(
+            "Not a member URL (path is empty or ends with a slash): https://domain.example/"
+        ) {
             DavUtils.extractFileName("https://domain.example/".toUrl())
         }
-        assertThrows<IllegalArgumentException> {
+        shouldThrowWithMessage<IllegalArgumentException>(
+            "Not a member URL (path is empty or ends with a slash): https://domain.example/path/"
+        ) {
             DavUtils.extractFileName("https://domain.example/path/".toUrl())
         }
     }
