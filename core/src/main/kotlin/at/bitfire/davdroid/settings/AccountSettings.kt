@@ -6,6 +6,7 @@ package at.bitfire.davdroid.settings
 import android.accounts.AccountManager
 import androidx.annotation.WorkerThread
 import at.bitfire.davdroid.accounts.AccountId
+import at.bitfire.davdroid.di.qualifier.IoDispatcher
 import at.bitfire.davdroid.settings.migration.AccountSettingsMigration
 import at.bitfire.davdroid.sync.AutomaticSyncManager
 import at.bitfire.davdroid.sync.SyncDataType
@@ -16,7 +17,9 @@ import at.bitfire.synctools.vcard.GroupMethod
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import net.openid.appauth.AuthState
 import java.util.Collections
 import java.util.logging.Level
@@ -33,6 +36,7 @@ class AccountSettings @AssistedInject constructor(
     @Assisted val abortOnMissingMigration: Boolean,
     @Assisted private val store: AccountSettingsStore,
     private val automaticSyncManager: AutomaticSyncManager,
+    @IoDispatcher val ioDispatcher: CoroutineDispatcher,
     private val logger: Logger,
     private val migrations: Map<Int, @JvmSuppressWildcards Provider<AccountSettingsMigration>>,
     private val settingsManager: SettingsManager,
@@ -342,7 +346,7 @@ class AccountSettings @AssistedInject constructor(
                     syncNotificationManager.dismissMigrationError(fromVersion, toVersion)
                 } catch (e: Exception) {
                     logger.log(Level.SEVERE, "Couldn't run AccountSettings migration $fromVersion → $toVersion", e)
-                    runBlocking {
+                    CoroutineScope(ioDispatcher).launch {
                         syncNotificationManager.notifyMigrationFailed(fromVersion, toVersion, e)
                     }
                 }
