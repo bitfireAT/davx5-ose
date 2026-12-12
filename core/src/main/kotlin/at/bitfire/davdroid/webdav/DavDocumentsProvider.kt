@@ -144,7 +144,7 @@ class DavDocumentsProvider : DocumentsProvider() {
         sourceParentDocumentId: String,
         targetParentDocumentId: String
     ) = runOperation {
-        entryPoint.moveDocumentOperation().invoke(sourceDocumentId, sourceParentDocumentId, targetParentDocumentId)
+        entryPoint.moveDocumentOperation().invoke(sourceDocumentId, targetParentDocumentId)
     }
 
     override fun renameDocument(documentId: String, displayName: String): String? = runOperation {

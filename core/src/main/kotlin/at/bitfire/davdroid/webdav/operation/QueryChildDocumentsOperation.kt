@@ -6,7 +6,6 @@ package at.bitfire.davdroid.webdav.operation
 
 import android.content.Context
 import android.provider.DocumentsContract.Document
-import android.provider.DocumentsContract.buildChildDocumentsUri
 import at.bitfire.dav4jvm.ktor.DavCollection
 import at.bitfire.dav4jvm.ktor.Response
 import at.bitfire.dav4jvm.ktor.responsesWithRelation
@@ -21,12 +20,12 @@ import at.bitfire.dav4jvm.property.webdav.QuotaAvailableBytes
 import at.bitfire.dav4jvm.property.webdav.QuotaUsedBytes
 import at.bitfire.dav4jvm.property.webdav.ResourceType
 import at.bitfire.dav4jvm.property.webdav.WebDAV
-import at.bitfire.davdroid.R
 import at.bitfire.davdroid.db.AppDatabase
 import at.bitfire.davdroid.db.WebDavDocument
 import at.bitfire.davdroid.db.WebDavDocumentDao
 import at.bitfire.davdroid.di.qualifier.ApplicationScope
 import at.bitfire.davdroid.webdav.DavHttpClientBuilder
+import at.bitfire.davdroid.webdav.DocumentProviderUtils
 import at.bitfire.davdroid.webdav.DocumentSortByMapper
 import at.bitfire.davdroid.webdav.DocumentsCursor
 import at.bitfire.davdroid.webdav.FolderRefreshTracker
@@ -50,7 +49,6 @@ class QueryChildDocumentsOperation @Inject constructor(
     private val refreshTracker: FolderRefreshTracker
 ) {
 
-    private val authority = context.getString(R.string.webdav_authority)
     private val documentDao = db.webDavDocumentDao()
 
     suspend operator fun invoke(
@@ -73,8 +71,7 @@ class QueryChildDocumentsOperation @Inject constructor(
 
         // Register watcher
         val result = DocumentsCursor(columns)
-        val notificationUri = buildChildDocumentsUri(authority, parentDocumentId)
-        result.setNotificationUri(context.contentResolver, notificationUri)
+        result.setNotificationUri(context.contentResolver, DocumentProviderUtils.childrenUri(context, parentId))
 
         // Dispatch worker querying for the children and keep track of it
         when (val state = refreshTracker.stateOrStartRefresh(parentId)) {
@@ -89,7 +86,7 @@ class QueryChildDocumentsOperation @Inject constructor(
                     }
                     refreshTracker.finishRefresh(parentId, error)
                     // notify - effectively calling this method again
-                    context.contentResolver.notifyChange(notificationUri, null)
+                    DocumentProviderUtils.notifyChanged(context, childrenOfIds = listOf(parentId))
                 }
                 result.loading = true
             }

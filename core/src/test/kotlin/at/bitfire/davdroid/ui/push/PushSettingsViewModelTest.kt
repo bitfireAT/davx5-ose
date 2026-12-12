@@ -9,8 +9,6 @@ import android.content.pm.PackageInfo
 import androidx.test.platform.app.InstrumentationRegistry
 import app.cash.turbine.TurbineContext
 import app.cash.turbine.turbineScope
-import assertk.assertThat
-import assertk.assertions.isEqualTo
 import at.bitfire.davdroid.push.PushDistributorManager
 import at.bitfire.davdroid.push.PushNotificationManager
 import at.bitfire.davdroid.push.PushRegistrationManager
@@ -18,6 +16,8 @@ import at.bitfire.davdroid.repository.DavCollectionRepository
 import at.bitfire.davdroid.ui.push.PushSettingsContract.Event
 import at.bitfire.davdroid.ui.push.PushSettingsContract.State.Content
 import at.bitfire.davdroid.ui.push.PushSettingsContract.State.Loading
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -28,7 +28,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment.getApplication
 import org.robolectric.Shadows.shadowOf
-import kotlin.test.assertIs
 
 @RunWith(RobolectricTestRunner::class)
 class PushSettingsViewModelTest {
@@ -243,7 +242,7 @@ private class PushSettingsScreenRobot(
      * Launches the screen and asserts the first emitted state is [Loading].
      */
     suspend fun startScreen() {
-        assertThat(viewModelTurbine.awaitItem()).isEqualTo(Loading)
+        viewModelTurbine.awaitItem() shouldBe Loading
     }
 
     fun enablePush() {
@@ -267,8 +266,7 @@ private class PushSettingsScreenRobot(
      * Waits for the next state to be emitted, asserts it's a [Content] instance, and runs [block].
      */
     suspend fun screenContent(block: ContentAsserter.() -> Unit) {
-        val state = viewModelTurbine.awaitItem()
-        assertIs<Content>(state)
+        val state = viewModelTurbine.awaitItem().shouldBeInstanceOf<Content>()
 
         ContentAsserter(state).block()
     }
@@ -290,25 +288,19 @@ private class PushSettingsScreenRobot(
 
 private class ContentAsserter(private val content: Content) {
     fun assertPushEnabledEquals(expected: Boolean) {
-        assertThat(content.isPushEnabled).isEqualTo(expected)
+        content.isPushEnabled shouldBe expected
     }
 
     fun assertDefaultDistributor(expected: String?) {
-        assertThat(content.defaultPushDistributor).isEqualTo(expected)
+        content.defaultPushDistributor shouldBe expected
     }
 
     fun assertSelectedDistributor(expected: String?) {
-        assertThat(content.selectedPushDistributor).isEqualTo(expected)
+        content.selectedPushDistributor shouldBe expected
     }
 
     fun assertPushDistributors(expected: Map<String, String>) {
-        assertThat(content.pushDistributors)
-            .transform { pushDistributorInfos ->
-                pushDistributorInfos.associate { pushDistributorInfo ->
-                    pushDistributorInfo.packageName to pushDistributorInfo.appName
-                }
-            }
-            .isEqualTo(expected)
+        content.pushDistributors.associate { it.packageName to it.appName } shouldBe expected
     }
 }
 

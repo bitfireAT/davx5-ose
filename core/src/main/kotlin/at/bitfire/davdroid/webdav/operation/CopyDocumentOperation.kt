@@ -56,7 +56,7 @@ class CopyDocumentOperation @Inject constructor(
             )
         ).toString()
 
-        DocumentProviderUtils.notifyFolderChanged(context, targetParentDocumentId)
+        DocumentProviderUtils.notifyChanged(context, childrenOfIds = listOf(dstFolder.id))
 
         return dstDocId
     }

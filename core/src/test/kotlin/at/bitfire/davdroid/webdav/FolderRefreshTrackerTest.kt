@@ -4,14 +4,11 @@
 
 package at.bitfire.davdroid.webdav
 
-import assertk.assertThat
-import assertk.assertions.isEqualTo
-import assertk.assertions.isInstanceOf
-import assertk.assertions.isNotNull
-import assertk.assertions.isNull
-import assertk.assertions.prop
 import at.bitfire.davdroid.webdav.FolderRefreshTracker.Companion.REFRESH_COOLDOWN
 import at.bitfire.davdroid.webdav.FolderRefreshTracker.State
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.Test
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TestTimeSource
@@ -26,7 +23,7 @@ class FolderRefreshTrackerTest {
     fun `stateOrStartRefresh() without state returns null`() {
         val state = tracker.stateOrStartRefresh(1)
 
-        assertThat(state).isNull()
+        state.shouldBeNull()
     }
 
     @Test
@@ -35,7 +32,7 @@ class FolderRefreshTrackerTest {
 
         val state = tracker.stateOrStartRefresh(1)
 
-        assertThat(state).isEqualTo(State.Running)
+        state shouldBe State.Running
     }
 
     @Test
@@ -45,7 +42,7 @@ class FolderRefreshTrackerTest {
 
         val state = tracker.stateOrStartRefresh(1)
 
-        assertThat(state).isEqualTo(State.Running)
+        state shouldBe State.Running
     }
 
     @Test
@@ -56,7 +53,7 @@ class FolderRefreshTrackerTest {
 
         val state = tracker.stateOrStartRefresh(1)
 
-        assertThat(state).isNotNull().isInstanceOf<State.Finished>().prop(State.Finished::error).isEqualTo("error")
+        state.shouldBeInstanceOf<State.Finished>().error shouldBe "error"
     }
 
     @Test
@@ -66,7 +63,7 @@ class FolderRefreshTrackerTest {
 
         val state = tracker.stateOrStartRefresh(1)
 
-        assertThat(state).isNotNull().isInstanceOf<State.Finished>().prop(State.Finished::error).isNull()
+        state.shouldBeInstanceOf<State.Finished>().error.shouldBeNull()
     }
 
     @Test
@@ -77,7 +74,7 @@ class FolderRefreshTrackerTest {
 
         val state = tracker.stateOrStartRefresh(1)
 
-        assertThat(state).isNull()
+        state.shouldBeNull()
     }
 
     @Test
@@ -89,7 +86,7 @@ class FolderRefreshTrackerTest {
 
         val state = tracker.stateOrStartRefresh(1)
 
-        assertThat(state).isEqualTo(State.Running)
+        state shouldBe State.Running
     }
 
     @Test
@@ -98,7 +95,7 @@ class FolderRefreshTrackerTest {
 
         val state = tracker.stateOrStartRefresh(2)
 
-        assertThat(state).isNull()
+        state.shouldBeNull()
     }
 
 }

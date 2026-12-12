@@ -4,14 +4,6 @@
 
 package at.bitfire.davdroid.webdav.operation
 
-import assertk.assertFailure
-import assertk.assertThat
-import assertk.assertions.isEqualTo
-import assertk.assertions.isFalse
-import assertk.assertions.isInstanceOf
-import assertk.assertions.isNotNull
-import assertk.assertions.isNull
-import assertk.assertions.isTrue
 import at.bitfire.dav4jvm.ktor.exception.HttpException
 import at.bitfire.davdroid.db.WebDavDocument
 import at.bitfire.davdroid.di.qualifier.ApplicationScope
@@ -19,6 +11,15 @@ import at.bitfire.davdroid.webdav.DocumentsCursor
 import at.bitfire.davdroid.webdav.FolderRefreshTracker
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidTest
+import io.kotest.assertions.assertSoftly
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeSingle
+import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.request.HttpRequestData
@@ -35,8 +36,6 @@ import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import javax.inject.Inject
@@ -70,17 +69,21 @@ class QueryChildDocumentsOperationTest : WebDavOperationTest() {
         val cursor = operation(root.id.toString(), null, null)
         awaitRefreshFinished()
 
-        assertThat(cursor.loading).isTrue()
-        assertThat(cursor.info).isNull()
-        assertThat(cursor.error).isNull()
+        assertSoftly(cursor) {
+            loading.shouldBeTrue()
+            info.shouldBeNull()
+            error.shouldBeNull()
+        }
     }
 
     @Test
     fun testInvoke_propfindSucceeds_noError() = runTest(testScheduler) {
         val followUp = awaitRefreshFinished()
 
-        assertThat(followUp.error).isNull()
-        assertThat(followUp.count).isEqualTo(3)
+        assertSoftly(followUp) {
+            error.shouldBeNull()
+            count shouldBe 3
+        }
     }
 
     @Test
@@ -89,9 +92,11 @@ class QueryChildDocumentsOperationTest : WebDavOperationTest() {
 
         val followUp = awaitRefreshFinished()
 
-        assertThat(followUp.error).isEqualTo("HTTP 500 Internal Server Error")
-        assertThat(followUp.loading).isFalse()
-        assertThat(followUp.info).isNull()
+        assertSoftly(followUp) {
+            error shouldBe "HTTP 500 Internal Server Error"
+            loading.shouldBeFalse()
+            info.shouldBeNull()
+        }
     }
 
     @Test
@@ -100,8 +105,8 @@ class QueryChildDocumentsOperationTest : WebDavOperationTest() {
 
         val second = operation(root.id.toString(), null, null)
 
-        assertThat(second.loading).isFalse()
-        assertThat(propfindCount()).isEqualTo(1)
+        second.loading.shouldBeFalse()
+        propfindCount() shouldBe 1
     }
 
     @Test
@@ -111,9 +116,11 @@ class QueryChildDocumentsOperationTest : WebDavOperationTest() {
 
         val second = operation(root.id.toString(), null, null)
 
-        assertThat(second.loading).isFalse()
-        assertThat(second.error).isEqualTo("HTTP 500 Internal Server Error")
-        assertThat(propfindCount()).isEqualTo(1)
+        assertSoftly(second) {
+            loading.shouldBeFalse()
+            error shouldBe "HTTP 500 Internal Server Error"
+        }
+        propfindCount() shouldBe 1
     }
 
     @Test
@@ -125,9 +132,11 @@ class QueryChildDocumentsOperationTest : WebDavOperationTest() {
         val next = operation(root.id.toString(), null, null)
         awaitRefreshFinished()
 
-        assertThat(next.loading).isTrue()
-        assertThat(next.error).isNull()
-        assertThat(propfindCount()).isEqualTo(2)
+        assertSoftly(next) {
+            loading.shouldBeTrue()
+            error.shouldBeNull()
+        }
+        propfindCount() shouldBe 2
     }
 
     private fun propfindCount() =
@@ -150,31 +159,33 @@ class QueryChildDocumentsOperationTest : WebDavOperationTest() {
         operation.queryChildren(root)
 
         // Assert new children were inserted into db
-        assertEquals(3, documentDao.getChildren(root.id).size)
-        assertEquals("Library", documentDao.getChildren(root.id)[0].displayName)
-        assertEquals("MeowMeow_Cats.docx", documentDao.getChildren(root.id)[1].displayName)
-        assertEquals("Secret_Document.pages", documentDao.getChildren(root.id)[2].displayName)
+        documentDao.getChildren(root.id).map { it.displayName }
+            .shouldContainExactly("Library", "MeowMeow_Cats.docx", "Secret_Document.pages")
     }
 
     @Test
     fun testDoQueryChildren_update() = runTest {
         // Create parent and root in database
-        assertEquals("Test Mount", documentDao.get(root.id)!!.displayName)
+        documentDao.get(root.id).shouldNotBeNull().displayName shouldBe "Test Mount"
 
         // Create a folder
         val folderId = documentDao.insert(
             WebDavDocument(mountId = root.mountId, parentId = root.id, name = "My_Books", isDirectory = true, displayName = "My Books")
         )
-        assertEquals("My_Books", documentDao.get(folderId)!!.name)
-        assertEquals("My Books", documentDao.get(folderId)!!.displayName)
+        assertSoftly(documentDao.get(folderId).shouldNotBeNull()) {
+            name shouldBe "My_Books"
+            displayName shouldBe "My Books"
+        }
 
         // Query - should update the parent displayname and folder name
         operation.queryChildren(root)
 
         // Assert parent and children were updated in database
-        assertEquals("Cats WebDAV", documentDao.get(root.id)!!.displayName)
-        assertEquals("Library", documentDao.getChildren(root.id)[0].name)
-        assertEquals("Library", documentDao.getChildren(root.id)[0].displayName)
+        documentDao.get(root.id).shouldNotBeNull().displayName shouldBe "Cats WebDAV"
+        assertSoftly(documentDao.getChildren(root.id).first()) {
+            name shouldBe "Library"
+            displayName shouldBe "Library"
+        }
     }
 
     @Test
@@ -186,7 +197,7 @@ class QueryChildDocumentsOperationTest : WebDavOperationTest() {
         operation.queryChildren(root)
 
         // Assert folder got deleted
-        assertEquals(null, documentDao.get(folder.id))
+        documentDao.get(folder.id).shouldBeNull()
     }
 
     @Test
@@ -196,12 +207,10 @@ class QueryChildDocumentsOperationTest : WebDavOperationTest() {
         handler = { respond("", HttpStatusCode.InternalServerError) }
 
         // Query - PROPFIND fails and propagates the error
-        assertFailure { operation.queryChildren(root) }
-            .isInstanceOf<HttpException>()
+        shouldThrow<HttpException> { operation.queryChildren(root) }
 
         // Child must NOT have been deleted despite the PROPFIND failure
-        assertThat(documentDao.get(child.id)).isNotNull()
-        assertThat(documentDao.get(child.id)!!.name).isEqualTo("some_file.txt")
+        documentDao.get(child.id).shouldNotBeNull().name shouldBe "some_file.txt"
     }
 
     @Test
@@ -215,8 +224,8 @@ class QueryChildDocumentsOperationTest : WebDavOperationTest() {
         operation.queryChildren(parent2)
 
         // Assert the two folders names have changed
-        assertEquals("childOne.txt", documentDao.getChildren(parent1.id)[0].name)
-        assertEquals("childTwo.txt", documentDao.getChildren(parent2.id)[0].name)
+        documentDao.getChildren(parent1.id).shouldBeSingle().name shouldBe "childOne.txt"
+        documentDao.getChildren(parent2.id).shouldBeSingle().name shouldBe "childTwo.txt"
     }
 
     @Test
@@ -225,9 +234,10 @@ class QueryChildDocumentsOperationTest : WebDavOperationTest() {
 
         operation.queryChildren(folder)
 
-        val propfind = mockEngine.requestHistory.single()
-        assertEquals("PROPFIND", propfind.method.value)
-        assertEquals("https://mock.example.com/webdav/parent1/", propfind.url.toString())
+        assertSoftly(mockEngine.requestHistory.shouldBeSingle()) {
+            method.value shouldBe "PROPFIND"
+            url.toString() shouldBe "https://mock.example.com/webdav/parent1/"
+        }
     }
 
     @Test
@@ -236,9 +246,10 @@ class QueryChildDocumentsOperationTest : WebDavOperationTest() {
 
         operation.queryChildren(parent)
 
-        val child = documentDao.getChildren(parent.id).single()
-        assertEquals("blank.txt", child.name)
-        assertNull(child.displayName)
+        assertSoftly(documentDao.getChildren(parent.id).shouldBeSingle()) {
+            name shouldBe "blank.txt"
+            displayName.shouldBeNull()
+        }
     }
 
     @Test
@@ -247,7 +258,7 @@ class QueryChildDocumentsOperationTest : WebDavOperationTest() {
 
         operation.queryChildren(parent)
 
-        assertEquals("Spaced", documentDao.getChildren(parent.id).single().displayName)
+        documentDao.getChildren(parent.id).shouldBeSingle().displayName shouldBe "Spaced"
     }
 
 
