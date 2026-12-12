@@ -80,7 +80,7 @@ class JtxCollectionTest : JtxProviderTest() {
         val jtxEntity = sampleEntityWithSubValues()
         val id = collection.addJtxObject(jtxEntity)
 
-        val result = collection.getJtxObject(id)!!
+        val result = collection.getJtxObject(id).shouldNotBeNull()
         result should containColumnsOf(jtxEntity.entity)
     }
 
@@ -362,7 +362,7 @@ class JtxCollectionTest : JtxProviderTest() {
         })
         collection.updateJtxObject(id, updatedEntity)
 
-        val result = collection.getJtxObject(id)!!
+        val result = collection.getJtxObject(id).shouldNotBeNull()
         result should containColumnsOf(updatedEntity.entity)
     }
 

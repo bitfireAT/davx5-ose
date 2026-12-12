@@ -272,7 +272,7 @@ class AndroidRecurringCalendarTest {
 
         // Verify update = deletion + re-creation
         assertNull(recurringCalendar.getById(mainEventId))
-        val updatedEvent2 = recurringCalendar.getById(updatedEventId)!!
+        val updatedEvent2 = recurringCalendar.getById(updatedEventId).shouldNotBeNull()
         if (!updatedEvent2.main.entityValues.containsKey(Events.STATUS))      // STATUS will not be returned if it's null
             updatedEvent2.main.entityValues.putNull(Events.STATUS)      // add for equality check
         updatedEvent2 should containColumnsOf(updatedEventAndExceptions.withEventId(updatedEventId))
@@ -444,7 +444,7 @@ class AndroidRecurringCalendarTest {
         // should update main event and purge the deleted exception
         recurringCalendar.processDeletedExceptions()
 
-        val result = recurringCalendar.getById(mainId)!!
+        val result = recurringCalendar.getById(mainId).shouldNotBeNull()
         result should containColumnsOf(EventAndExceptions(
             main = Entity(ContentValues(mainValues).apply {
                 put(Events.DIRTY, 1)
@@ -487,7 +487,7 @@ class AndroidRecurringCalendarTest {
         // should mark main event as dirty and increase exception SEQUENCE
         recurringCalendar.processDirtyExceptions()
 
-        val result = recurringCalendar.getById(mainId)!!
+        val result = recurringCalendar.getById(mainId).shouldNotBeNull()
         result should containColumnsOf(EventAndExceptions(
             main = Entity(ContentValues(mainValues).apply {
                 put(Events.DIRTY, 1)

@@ -549,7 +549,7 @@ class JtxRecurringCollectionTest : JtxProviderTest() {
         // should update main object and purge the deleted exception
         recurringCollection.processDeletedExceptions()
 
-        val result = recurringCollection.getById(mainId)!!
+        val result = recurringCollection.getById(mainId).shouldNotBeNull()
         result should containColumnsOf(JtxObjectAndExceptions(
             main = Entity(ContentValues(mainValues).apply {
                 put(JtxContract.JtxICalObject.DIRTY, 1)
@@ -598,7 +598,7 @@ class JtxRecurringCollectionTest : JtxProviderTest() {
         // should mark main as dirty and increase exception SEQUENCE
         recurringCollection.processDirtyExceptions()
 
-        val result = recurringCollection.getById(mainId)!!
+        val result = recurringCollection.getById(mainId).shouldNotBeNull()
         result should containColumnsOf(JtxObjectAndExceptions(
             main = Entity(ContentValues(mainValues).apply {
                 put(JtxContract.JtxICalObject.DIRTY, 1)

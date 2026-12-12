@@ -95,7 +95,7 @@ class AndroidCalendarTest {
         val id = calendar.addEvent(entity)
 
         // verify that event has been inserted
-        val result = calendar.getEvent(id)!!
+        val result = calendar.getEvent(id).shouldNotBeNull()
         result should containColumnsOf(entity)
     }
 
@@ -127,7 +127,7 @@ class AndroidCalendarTest {
         val id = ContentUris.parseId(batch.getResult(idx)!!.uri!!)
 
         // verify that event has been inserted
-        val result = calendar.getEvent(id)!!
+        val result = calendar.getEvent(id).shouldNotBeNull()
         result should containColumnsOf(entity)
     }
 
@@ -399,7 +399,7 @@ class AndroidCalendarTest {
         entity.entityValues.put(Events.TITLE, "New Title")
         assertEquals(id, calendar.updateEvent(id, entity))
 
-        val result = calendar.getEvent(id)!!
+        val result = calendar.getEvent(id).shouldNotBeNull()
         result should containColumnsOf(entity)
     }
 
@@ -423,7 +423,7 @@ class AndroidCalendarTest {
         assertNull(calendar.getEvent(id))
 
         // new event doesn't have status
-        val newEvent = calendar.getEvent(newId)!!
+        val newEvent = calendar.getEvent(newId).shouldNotBeNull()
         assertNull(newEvent.entityValues.getAsInteger(Events.STATUS))   // verify that it's null
         val expected = Entity(ContentValues(entity.entityValues).apply {
             remove(Events.STATUS)       // is null in provider and thus not returned by getEvent
