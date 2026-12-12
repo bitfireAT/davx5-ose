@@ -11,11 +11,13 @@ import android.content.Entity
 import android.os.ParcelFileDescriptor
 import androidx.core.content.contentValuesOf
 import androidx.core.net.toUri
-import at.bitfire.synctools.test.assertEntitiesEqual
+import at.bitfire.synctools.test.containColumnsOf
 import at.techbee.jtx.JtxContract
 import at.techbee.jtx.JtxContract.JtxICalObject.Component
 import at.techbee.jtx.JtxContract.asSyncAdapter
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.should
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -79,7 +81,7 @@ class JtxCollectionTest : JtxProviderTest() {
         val id = collection.addJtxObject(jtxEntity)
 
         val result = collection.getJtxObject(id)!!
-        assertEntitiesEqual(jtxEntity.entity, result, onlyFieldsInExpected = true)
+        result should containColumnsOf(jtxEntity.entity)
     }
 
     @Test
@@ -242,7 +244,7 @@ class JtxCollectionTest : JtxProviderTest() {
             arrayOf("Test Object")
         )
         assertNotNull(result)
-        assertEntitiesEqual(jtxEntity.entity, result!!, onlyFieldsInExpected = true)
+        result.shouldNotBeNull() should containColumnsOf(jtxEntity.entity)
     }
 
     @Test
@@ -361,7 +363,7 @@ class JtxCollectionTest : JtxProviderTest() {
         collection.updateJtxObject(id, updatedEntity)
 
         val result = collection.getJtxObject(id)!!
-        assertEntitiesEqual(updatedEntity.entity, result, onlyFieldsInExpected = true)
+        result should containColumnsOf(updatedEntity.entity)
     }
 
     @Test

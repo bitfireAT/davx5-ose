@@ -9,7 +9,7 @@ import android.content.Entity
 import androidx.core.content.contentValuesOf
 import at.bitfire.DefaultTimezoneRule
 import at.bitfire.synctools.mapping.tasks.VToDoUtil
-import at.bitfire.synctools.test.assertContentValuesEqual
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.property.DtStart
 import net.fortuna.ical4j.model.property.Due
 import org.dmfs.tasks.contract.TaskContract.Tasks
@@ -38,10 +38,10 @@ class AllDayBuilderTest {
             from = VToDoUtil.build(),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldBe contentValuesOf(
             Tasks.IS_ALLDAY to 1,
             Tasks.TZ to null
-        ), result.entityValues)
+        )
     }
 
     @Test
@@ -51,10 +51,10 @@ class AllDayBuilderTest {
             from = VToDoUtil.build(DtStart(LocalDate.of(2025, 1, 15))),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldBe contentValuesOf(
             Tasks.IS_ALLDAY to 1,
             Tasks.TZ to null
-        ), result.entityValues)
+        )
     }
 
     @Test
@@ -64,10 +64,10 @@ class AllDayBuilderTest {
             from = VToDoUtil.build(DtStart(ZonedDateTime.of(2025, 1, 15, 10, 0, 0, 0, ZoneOffset.UTC))),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldBe contentValuesOf(
             Tasks.IS_ALLDAY to 0,
             Tasks.TZ to "Etc/UTC"
-        ), result.entityValues)
+        )
     }
 
     @Test
@@ -77,10 +77,10 @@ class AllDayBuilderTest {
             from = VToDoUtil.build(Due(LocalDate.of(2025, 1, 15))),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldBe contentValuesOf(
             Tasks.IS_ALLDAY to 1,
             Tasks.TZ to null
-        ), result.entityValues)
+        )
     }
 
     @Test
@@ -90,10 +90,10 @@ class AllDayBuilderTest {
             from = VToDoUtil.build(Due(ZonedDateTime.of(2025, 1, 15, 10, 0, 0, 0, ZoneOffset.UTC))),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldBe contentValuesOf(
             Tasks.IS_ALLDAY to 0,
             Tasks.TZ to "Etc/UTC"
-        ), result.entityValues)
+        )
     }
 
     @Test
@@ -103,10 +103,10 @@ class AllDayBuilderTest {
             from = VToDoUtil.build(DtStart(ZonedDateTime.of(2025, 1, 15, 10, 0, 0, 0, defaultTimezone.defaultZoneId))),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldBe contentValuesOf(
             Tasks.IS_ALLDAY to 0,
             Tasks.TZ to defaultTimezone.defaultZoneId.id
-        ), result.entityValues)
+        )
     }
 
     @Test
@@ -116,10 +116,10 @@ class AllDayBuilderTest {
             from = VToDoUtil.build(DtStart(LocalDateTime.of(2025, 1, 15, 10, 0, 0))),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldBe contentValuesOf(
             Tasks.IS_ALLDAY to 0,
             Tasks.TZ to defaultTimezone.defaultZoneId.id
-        ), result.entityValues)
+        )
     }
 
     @Test
@@ -129,10 +129,10 @@ class AllDayBuilderTest {
             from = VToDoUtil.build(Due(ZonedDateTime.of(2025, 1, 15, 10, 0, 0, 0, defaultTimezone.defaultZoneId))),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldBe contentValuesOf(
             Tasks.IS_ALLDAY to 0,
             Tasks.TZ to defaultTimezone.defaultZoneId.id
-        ), result.entityValues)
+        )
     }
 
     @Test
@@ -142,10 +142,10 @@ class AllDayBuilderTest {
             from = VToDoUtil.build(Due(LocalDateTime.of(2025, 1, 15, 10, 0, 0))),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldBe contentValuesOf(
             Tasks.IS_ALLDAY to 0,
             Tasks.TZ to defaultTimezone.defaultZoneId.id
-        ), result.entityValues)
+        )
     }
 
 }

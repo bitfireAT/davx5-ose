@@ -7,8 +7,8 @@ package at.bitfire.synctools.mapping.jtx.builder
 import androidx.core.content.contentValuesOf
 import at.bitfire.parameterListOf
 import at.bitfire.synctools.icalendar.propertyListOf
-import at.bitfire.synctools.test.assertContentValuesEqual
 import at.techbee.jtx.JtxContract
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.ParameterList
 import net.fortuna.ical4j.model.component.VToDo
 import net.fortuna.ical4j.model.parameter.FmtType
@@ -58,14 +58,11 @@ class AttachmentsBuilderTest {
         assertEquals(1, result.size)
         val subValue = result.first()
         assertEquals(JtxContract.JtxAttachment.CONTENT_URI, subValue.uri)
-        assertContentValuesEqual(
-            contentValuesOf(
-                JtxContract.JtxAttachment.URI to "https://domain.example/file.ext",
-                JtxContract.JtxAttachment.FMTTYPE to "application/octet-stream",
-                JtxContract.JtxAttachment.FILENAME to "file.ext",
-                JtxContract.JtxAttachment.OTHER to """{"key":"value"}"""
-            ),
-            subValue.values
+        subValue.values shouldBe contentValuesOf(
+            JtxContract.JtxAttachment.URI to "https://domain.example/file.ext",
+            JtxContract.JtxAttachment.FMTTYPE to "application/octet-stream",
+            JtxContract.JtxAttachment.FILENAME to "file.ext",
+            JtxContract.JtxAttachment.OTHER to """{"key":"value"}"""
         )
         assertNull(subValue.binaryData)
     }
@@ -90,14 +87,11 @@ class AttachmentsBuilderTest {
         assertEquals(1, result.size)
         val subValue = result.first()
         assertEquals(JtxContract.JtxAttachment.CONTENT_URI, subValue.uri)
-        assertContentValuesEqual(
-            contentValuesOf(
-                JtxContract.JtxAttachment.URI to null,
-                JtxContract.JtxAttachment.FMTTYPE to "text/plain",
-                JtxContract.JtxAttachment.FILENAME to "file.ext",
-                JtxContract.JtxAttachment.OTHER to null
-            ),
-            subValue.values
+        subValue.values shouldBe contentValuesOf(
+            JtxContract.JtxAttachment.URI to null,
+            JtxContract.JtxAttachment.FMTTYPE to "text/plain",
+            JtxContract.JtxAttachment.FILENAME to "file.ext",
+            JtxContract.JtxAttachment.OTHER to null
         )
         assertContentEquals(binary, subValue.binaryData!!.array())
     }
@@ -125,26 +119,20 @@ class AttachmentsBuilderTest {
         assertEquals(2, result.size)
         val subValueOne = result.first { "file1" in it.values.getAsString(JtxContract.JtxAttachment.URI) }
         assertEquals(JtxContract.JtxAttachment.CONTENT_URI, subValueOne.uri)
-        assertContentValuesEqual(
-            contentValuesOf(
-                JtxContract.JtxAttachment.URI to "https://domain.example/file1.ext",
-                JtxContract.JtxAttachment.FMTTYPE to null,
-                JtxContract.JtxAttachment.FILENAME to null,
-                JtxContract.JtxAttachment.OTHER to null
-            ),
-            subValueOne.values
+        subValueOne.values shouldBe contentValuesOf(
+            JtxContract.JtxAttachment.URI to "https://domain.example/file1.ext",
+            JtxContract.JtxAttachment.FMTTYPE to null,
+            JtxContract.JtxAttachment.FILENAME to null,
+            JtxContract.JtxAttachment.OTHER to null
         )
         assertNull(subValueOne.binaryData)
         val subValueTwo = result.first { "file2" in it.values.getAsString(JtxContract.JtxAttachment.URI) }
         assertEquals(JtxContract.JtxAttachment.CONTENT_URI, subValueTwo.uri)
-        assertContentValuesEqual(
-            contentValuesOf(
-                JtxContract.JtxAttachment.URI to "https://domain.example/file2.ext",
-                JtxContract.JtxAttachment.FMTTYPE to null,
-                JtxContract.JtxAttachment.FILENAME to null,
-                JtxContract.JtxAttachment.OTHER to null
-            ),
-            subValueTwo.values
+        subValueTwo.values shouldBe contentValuesOf(
+            JtxContract.JtxAttachment.URI to "https://domain.example/file2.ext",
+            JtxContract.JtxAttachment.FMTTYPE to null,
+            JtxContract.JtxAttachment.FILENAME to null,
+            JtxContract.JtxAttachment.OTHER to null
         )
         assertNull(subValueTwo.binaryData)
     }

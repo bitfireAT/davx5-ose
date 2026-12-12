@@ -11,7 +11,7 @@ import androidx.core.content.contentValuesOf
 import at.bitfire.dateTimeValue
 import at.bitfire.dateValue
 import at.bitfire.synctools.icalendar.propertyListOf
-import at.bitfire.synctools.test.assertContentValuesEqual
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.DateList
 import net.fortuna.ical4j.model.ParameterList
 import net.fortuna.ical4j.model.Period
@@ -47,12 +47,12 @@ class RecurrenceFieldsBuilderTest {
             main = VEvent(),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldBe contentValuesOf(
             Events.RRULE to null,
             Events.RDATE to null,
             Events.EXRULE to null,
             Events.EXDATE to null
-        ), result.entityValues)
+        )
     }
 
     @Test
@@ -67,12 +67,12 @@ class RecurrenceFieldsBuilderTest {
             main = main,
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldBe contentValuesOf(
             Events.RRULE to null,
             Events.RDATE to null,
             Events.EXRULE to null,
             Events.EXDATE to null
-        ), result.entityValues)
+        )
     }
 
     @Test
@@ -87,12 +87,12 @@ class RecurrenceFieldsBuilderTest {
             main = event,
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldBe contentValuesOf(
             Events.RRULE to "FREQ=DAILY;COUNT=10",
             Events.RDATE to null,
             Events.EXRULE to null,
             Events.EXDATE to null
-        ), result.entityValues)
+        )
     }
 
     @Test
@@ -108,12 +108,12 @@ class RecurrenceFieldsBuilderTest {
             main = event,
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldBe contentValuesOf(
             Events.RRULE to "FREQ=YEARLY;BYMONTH=4;BYDAY=-1SU\nFREQ=YEARLY;BYMONTH=10;BYDAY=1SU",
             Events.RDATE to null,
             Events.EXRULE to null,
             Events.EXDATE to null
-        ), result.entityValues)
+        )
     }
 
     @Test
@@ -128,12 +128,12 @@ class RecurrenceFieldsBuilderTest {
             main = event,
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldBe contentValuesOf(
             Events.RRULE to null,
             Events.RDATE to "20250917T000000Z,20250918T000000Z",
             Events.EXRULE to null,
             Events.EXDATE to null
-        ), result.entityValues)
+        )
     }
 
     @Test
@@ -149,12 +149,12 @@ class RecurrenceFieldsBuilderTest {
             main = event,
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldBe contentValuesOf(
             Events.RRULE to "FREQ=DAILY",
             Events.RDATE to null,
             Events.EXRULE to null,
             Events.EXDATE to null
-        ), result.entityValues)
+        )
     }
 
     @Test
@@ -170,12 +170,12 @@ class RecurrenceFieldsBuilderTest {
 
         builder.build(from = event, main = event, to = result)
 
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldBe contentValuesOf(
             Events.RRULE to null,
             Events.RDATE to null,   // RDATE PERIOD not supported yet
             Events.EXRULE to null,
             Events.EXDATE to null
-        ), result.entityValues)
+        )
     }
 
     @Test
@@ -191,12 +191,12 @@ class RecurrenceFieldsBuilderTest {
             main = event,
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldBe contentValuesOf(
             Events.RRULE to "FREQ=DAILY",
             Events.RDATE to null,
             Events.EXRULE to "FREQ=WEEKLY",
             Events.EXDATE to null
-        ), result.entityValues)
+        )
     }
 
     @Test
@@ -212,12 +212,12 @@ class RecurrenceFieldsBuilderTest {
             main = event,
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldBe contentValuesOf(
             Events.RRULE to "FREQ=DAILY",
             Events.RDATE to null,
             Events.EXRULE to null,
             Events.EXDATE to "20250920T000000Z"
-        ), result.entityValues)
+        )
     }
 
 }

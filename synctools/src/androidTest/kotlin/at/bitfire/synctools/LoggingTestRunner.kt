@@ -6,6 +6,7 @@ package at.bitfire.synctools
 
 import android.os.Bundle
 import androidx.test.runner.AndroidJUnitRunner
+import at.bitfire.synctools.test.registerProviderEqs
 import java.util.logging.LogManager
 
 /**
@@ -22,6 +23,9 @@ class LoggingTestRunner: AndroidJUnitRunner() {
             val javaLogManager = LogManager.getLogManager()
             javaLogManager.readConfiguration(it)
         }
+
+        // compare provider rows with plain shouldBe
+        registerProviderEqs()
     }
 
 }

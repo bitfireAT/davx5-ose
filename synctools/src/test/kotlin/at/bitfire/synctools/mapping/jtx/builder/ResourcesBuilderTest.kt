@@ -8,8 +8,8 @@ import android.content.ContentValues
 import android.content.Entity
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.icalendar.plusAssign
-import at.bitfire.synctools.test.assertContentValuesEqual
 import at.techbee.jtx.JtxContract
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VJournal
 import net.fortuna.ical4j.model.component.VToDo
 import net.fortuna.ical4j.model.property.Resources
@@ -46,14 +46,11 @@ class ResourcesBuilderTest {
         assertEquals(1, output.subValues.size)
         val subValue = output.subValues.first()
         assertEquals(JtxContract.JtxResource.CONTENT_URI, subValue.uri)
-        assertContentValuesEqual(
-            expected = contentValuesOf(
-                JtxContract.JtxResource.TEXT to "resource",
-                JtxContract.JtxResource.ID to 0L,
-                JtxContract.JtxResource.LANGUAGE to null,
-                JtxContract.JtxResource.OTHER to null
-            ),
-            actual = subValue.values
+        subValue.values shouldBe contentValuesOf(
+            JtxContract.JtxResource.TEXT to "resource",
+            JtxContract.JtxResource.ID to 0L,
+            JtxContract.JtxResource.LANGUAGE to null,
+            JtxContract.JtxResource.OTHER to null
         )
     }
 

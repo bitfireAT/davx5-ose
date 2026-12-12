@@ -104,6 +104,7 @@ dependencies {
     implementation(libs.commons.lang)
 
     // test fixtures
+    testFixturesApi(libs.kotest.assertions.core)
     testFixturesImplementation(libs.androidx.test.rules)
 
     // instrumented tests

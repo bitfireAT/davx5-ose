@@ -9,8 +9,8 @@ import android.content.Entity
 import androidx.core.content.contentValuesOf
 import at.bitfire.DefaultTimezoneRule
 import at.bitfire.synctools.icalendar.propertyListOf
-import at.bitfire.synctools.test.assertContentValuesEqual
 import at.techbee.jtx.JtxContract
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VToDo
 import net.fortuna.ical4j.model.property.DtStamp
 import org.junit.Rule
@@ -46,10 +46,7 @@ class DtStampBuilderTest {
 
         builder.build(from = task, main = task, to = output)
 
-        assertContentValuesEqual(
-            contentValuesOf(JtxContract.JtxICalObject.DTSTAMP to 3_000_000L),
-            output.entityValues
-        )
+        output.entityValues shouldBe contentValuesOf(JtxContract.JtxICalObject.DTSTAMP to 3_000_000L)
     }
 
 }

@@ -17,8 +17,10 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import at.bitfire.synctools.storage.BatchOperation
 import at.bitfire.synctools.storage.LocalStorageClient
-import at.bitfire.synctools.test.assertContentValuesEqual
-import at.bitfire.synctools.test.assertEntitiesEqual
+import at.bitfire.synctools.test.containColumnsOf
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.should
+import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -94,7 +96,7 @@ class AndroidCalendarTest {
 
         // verify that event has been inserted
         val result = calendar.getEvent(id)!!
-        assertEntitiesEqual(entity, result, onlyFieldsInExpected = true)
+        result should containColumnsOf(entity)
     }
 
     @Test
@@ -126,7 +128,7 @@ class AndroidCalendarTest {
 
         // verify that event has been inserted
         val result = calendar.getEvent(id)!!
-        assertEntitiesEqual(entity, result, onlyFieldsInExpected = true)
+        result should containColumnsOf(entity)
     }
 
     @Test
@@ -209,7 +211,7 @@ class AndroidCalendarTest {
         // not it finds a result
         val result = calendar.queryEvents("${Events.DTSTART}=?", arrayOf(testStartMillis.toString())).toList()
         assertEquals(1, result.size)
-        assertEntitiesEqual(entity, result.first(), onlyFieldsInExpected = true)
+        result.first() should containColumnsOf(entity)
     }
 
     @Test
@@ -221,10 +223,7 @@ class AndroidCalendarTest {
             Events.TITLE to "Some Event"
         )))
         val result = calendar.findEventRow(arrayOf(Events.TITLE), "${Events.DTSTART}=?", arrayOf(testStartMillis.toString()))
-        assertContentValuesEqual(
-            contentValuesOf(Events.TITLE to "Some Event"),
-            result!!
-        )
+        result.shouldNotBeNull() shouldBe contentValuesOf(Events.TITLE to "Some Event")
     }
 
     @Test
@@ -247,7 +246,7 @@ class AndroidCalendarTest {
         val result = calendar.getEventRow(id, arrayOf(
             Events.CALENDAR_ID, Events.DTSTART, Events.DTEND, Events.TITLE
         ))!!
-        assertContentValuesEqual(values, result)
+        result shouldBe values
     }
 
     @Test
@@ -401,7 +400,7 @@ class AndroidCalendarTest {
         assertEquals(id, calendar.updateEvent(id, entity))
 
         val result = calendar.getEvent(id)!!
-        assertEntitiesEqual(entity, result, onlyFieldsInExpected = true)
+        result should containColumnsOf(entity)
     }
 
     @Test
@@ -429,7 +428,7 @@ class AndroidCalendarTest {
         val expected = Entity(ContentValues(entity.entityValues).apply {
             remove(Events.STATUS)       // is null in provider and thus not returned by getEvent
         })
-        assertEntitiesEqual(expected, newEvent, onlyFieldsInExpected = true)
+        newEvent should containColumnsOf(expected)
     }
 
     @Test
