@@ -6,48 +6,36 @@ package at.bitfire.synctools.storage.jtx
 
 import android.accounts.Account
 import androidx.core.content.contentValuesOf
-import androidx.test.platform.app.InstrumentationRegistry
-import at.bitfire.synctools.storage.LocalStorageClient
-import at.bitfire.synctools.storage.TaskProvider
-import at.bitfire.synctools.test.GrantPermissionOrSkipRule
 import at.techbee.jtx.JtxContract
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Before
-import org.junit.Rule
 import org.junit.Test
 
-class JtxCollectionProviderTest {
-
-    @get:Rule
-    val permissionRule = GrantPermissionOrSkipRule(TaskProvider.ProviderName.JtxBoard.permissions.toSet())
-
-    private val context = InstrumentationRegistry.getInstrumentation().targetContext
+class JtxCollectionProviderTest : JtxProviderTest() {
 
     private val testAccount = Account(
         JtxCollectionProviderTest::class.java.name,
         JtxContract.JtxCollection.TEST_ACCOUNT_TYPE
     )
 
-    private lateinit var client: LocalStorageClient
     private lateinit var provider: JtxCollectionProvider
 
     @Before
-    fun setUp() {
-        val contentProviderClient = context.contentResolver.acquireContentProviderClient(JtxContract.AUTHORITY)!!
-        client = LocalStorageClient(contentProviderClient)
+    override fun prepare() {
+        super.prepare()
         provider = JtxCollectionProvider(testAccount, client)
     }
 
     @After
-    fun tearDown() {
+    override fun shutdown() {
         provider.findCollections().forEach { collection ->
             collection.delete()
         }
         assertEquals(0, provider.findCollections().size)
-        client.close()
+        super.shutdown()
     }
 
     private fun sampleValues(displayName: String = "Test Collection") = contentValuesOf(

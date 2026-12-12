@@ -12,6 +12,7 @@ import at.bitfire.dateTimeValue
 import at.bitfire.synctools.exception.InvalidLocalResourceException
 import at.bitfire.synctools.icalendar.dtStart
 import at.bitfire.synctools.util.AndroidTimeUtils
+import io.kotest.assertions.throwables.shouldThrow
 import junit.framework.TestCase.assertEquals
 import net.fortuna.ical4j.model.component.VEvent
 import net.fortuna.ical4j.model.property.DtStart
@@ -68,10 +69,13 @@ class StartTimeHandlerTest {
         assertEquals(DtStart(dateTimeValue("20200621T100000Z")), result.dtStart<Instant>())
     }
 
-    @Test(expected = InvalidLocalResourceException::class)
+    @Test
     fun `No start time`() {
         val entity = Entity(ContentValues())
-        handler.process(entity, entity, VEvent())
+
+        shouldThrow<InvalidLocalResourceException> {
+            handler.process(entity, entity, VEvent())
+        }
     }
 
 }

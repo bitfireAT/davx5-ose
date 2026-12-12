@@ -14,6 +14,7 @@ import at.bitfire.synctools.storage.BatchOperation
 import at.bitfire.synctools.storage.LocalStorageClient
 import at.bitfire.synctools.storage.LocalStorageException
 import at.bitfire.synctools.test.BuildConfig
+import io.kotest.assertions.throwables.shouldThrow
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -51,17 +52,19 @@ class ContactsBatchOperationTest {
     }
 
 
-    @Test(expected = LocalStorageException::class)
+    @Test
     fun testContactsProvider_OperationsPerYieldPoint_500_WithoutMax() {
         val batch = BatchOperation(client, maxOperationsPerYieldPoint = null)
-
         // 500 operations should fail with BatchOperation(maxOperationsPerYieldPoint = null) (max. 499)
         repeat(500) { idx ->
             batch += BatchOperation.CpoBuilder.newInsert(ContactsContract.RawContacts.CONTENT_URI)
                 .withValue(ContactsContract.RawContacts.ACCOUNT_TYPE, testAccount.type)
                 .withValue(ContactsContract.RawContacts.ACCOUNT_NAME, testAccount.name)
         }
-        batch.commit()
+
+        shouldThrow<LocalStorageException> {
+            batch.commit()
+        }
     }
 
     @Test

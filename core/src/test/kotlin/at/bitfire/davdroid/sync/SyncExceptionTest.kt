@@ -5,41 +5,38 @@
 package at.bitfire.davdroid.sync
 
 import at.bitfire.davdroid.resource.local.LocalResource
+import io.kotest.assertions.throwables.shouldThrowAny
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeSameInstanceAs
 import io.ktor.http.Url
 import io.mockk.mockk
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertSame
 import org.junit.Test
 
 class SyncExceptionTest {
 
     @Test
-    fun testWithExceptionContext_LocalResource_LocalResource() = runTest {
-        val outer = mockk<LocalResource>()
-        val inner = mockk<LocalResource>()
-        val e = Exception()
+    fun `withExceptionContext() passes through CancellationException`() = runTest {
+        val local = mockk<LocalResource>()
+        val e = CancellationException()
 
-        val result = assertWrapped {
-            outer.withExceptionContext {
-                inner.withExceptionContext {
-                    throw e
-                }
+        val result = shouldThrowAny {
+            local.withExceptionContext {
+                throw e
             }
         }
 
-        assertEquals(inner, result.localResource)
-        assertEquals(e, result.cause)
+        result shouldBeSameInstanceAs e
     }
 
     @Test
-    fun testWithExceptionContext_LocalResource_RemoteResource() = runTest {
+    fun `withExceptionContext() passes through nested CancellationException`() = runTest {
         val local = mockk<LocalResource>()
         val remote = Url("https://example.com")
-        val e = Exception()
+        val e = CancellationException()
 
-        val result = assertWrapped {
+        val result = shouldThrowAny {
             local.withExceptionContext {
                 remote.withExceptionContext {
                     throw e
@@ -47,18 +44,64 @@ class SyncExceptionTest {
             }
         }
 
-        assertEquals(local, result.localResource)
-        assertEquals(remote, result.remoteResource)
-        assertEquals(e, result.cause)
+        result shouldBeSameInstanceAs e
     }
 
     @Test
-    fun testWithExceptionContext_RemoteResource_LocalResource() = runTest {
+    fun `withExceptionContext() passes through InterruptedException`() = runTest {
+        val remote = Url("https://example.com")
+        val e = InterruptedException()
+
+        val result = shouldThrowAny {
+            remote.withExceptionContext {
+                throw e
+            }
+        }
+
+        result shouldBeSameInstanceAs e
+    }
+
+    @Test
+    fun `withExceptionContext() keeps innermost local resource`() = runTest {
+        val outer = mockk<LocalResource>()
+        val inner = mockk<LocalResource>()
+        val e = Exception()
+
+        val result = shouldThrowAny {
+            outer.withExceptionContext {
+                inner.withExceptionContext {
+                    throw e
+                }
+            }
+        }
+
+        result.unwrapContext() shouldBe SyncExceptionContext(e, localResource = inner)
+    }
+
+    @Test
+    fun `withExceptionContext() records local and inner remote resource`() = runTest {
+        val local = mockk<LocalResource>()
+        val remote = Url("https://example.com")
+        val e = Exception()
+
+        val result = shouldThrowAny {
+            local.withExceptionContext {
+                remote.withExceptionContext {
+                    throw e
+                }
+            }
+        }
+
+        result.unwrapContext() shouldBe SyncExceptionContext(e, localResource = local, remoteResource = remote)
+    }
+
+    @Test
+    fun `withExceptionContext() records remote and inner local resource`() = runTest {
         val remote = Url("https://example.com")
         val local = mockk<LocalResource>()
         val e = Exception()
 
-        val result = assertWrapped {
+        val result = shouldThrowAny {
             remote.withExceptionContext {
                 local.withExceptionContext {
                     throw e
@@ -66,18 +109,16 @@ class SyncExceptionTest {
             }
         }
 
-        assertEquals(local, result.localResource)
-        assertEquals(remote, result.remoteResource)
-        assertEquals(e, result.cause)
+        result.unwrapContext() shouldBe SyncExceptionContext(e, localResource = local, remoteResource = remote)
     }
 
     @Test
-    fun testWithExceptionContext_RemoteResource_RemoteResource() = runTest {
+    fun `withExceptionContext() keeps innermost remote resource`() = runTest {
         val outer = Url("https://example.com/outer")
         val inner = Url("https://example.com/inner")
         val e = Exception()
 
-        val result = assertWrapped {
+        val result = shouldThrowAny {
             outer.withExceptionContext {
                 inner.withExceptionContext {
                     throw e
@@ -85,112 +126,34 @@ class SyncExceptionTest {
             }
         }
 
-        assertEquals(inner, result.remoteResource)
-        assertEquals(e, result.cause)
+        result.unwrapContext() shouldBe SyncExceptionContext(e, remoteResource = inner)
     }
 
-    @Test
-    fun testWithExceptionContext_CancellationException() = runTest {
-        val local = mockk<LocalResource>()
-        val e = CancellationException()
-
-        val result = assertThrown {
-            local.withExceptionContext {
-                throw e
-            }
-        }
-
-        assertSame(e, result)
-    }
 
     @Test
-    fun testWithExceptionContext_CancellationException_Nested() = runTest {
+    fun `unwrapContext() returns cause and resources`() = runTest {
+        val e = Exception()
         val local = mockk<LocalResource>()
         val remote = Url("https://example.com")
-        val e = CancellationException()
 
-        val result = assertThrown {
+        val context = shouldThrowAny {
             local.withExceptionContext {
                 remote.withExceptionContext {
                     throw e
                 }
             }
-        }
+        }.unwrapContext()
 
-        assertSame(e, result)
+        context shouldBe SyncExceptionContext(e, localResource = local, remoteResource = remote)
     }
 
     @Test
-    fun testWithExceptionContext_InterruptedException() = runTest {
-        val remote = Url("https://example.com")
-        val e = InterruptedException()
-
-        val result = assertThrown {
-            remote.withExceptionContext {
-                throw e
-            }
-        }
-
-        assertSame(e, result)
-    }
-
-
-    @Test
-    fun testUnwrapContext_PlainException() {
+    fun `unwrapContext() of plain exception has no resources`() {
         val e = Exception()
 
-        val ctx = e.unwrapContext()
-        assertEquals(e, ctx.cause)
-        assertEquals(null, ctx.localResource)
-        assertEquals(null, ctx.remoteResource)
-    }
+        val context = e.unwrapContext()
 
-    @Test
-    fun testUnwrapContext_WrappedException() = runTest {
-        val e = Exception()
-        val local = mockk<LocalResource>()
-        val remote = Url("https://example.com")
-
-        val result = assertWrapped {
-            local.withExceptionContext {
-                remote.withExceptionContext {
-                    throw e
-                }
-            }
-        }
-
-        assertEquals(e, result.cause)
-        assertEquals(local, result.localResource)
-        assertEquals(remote, result.remoteResource)
-    }
-
-
-    // helpers
-
-    /**
-     * Runs [block], expecting it to throw, and returns the thrown [Throwable] as-is
-     * (without unwrapping it), to verify that it wasn't wrapped into a [SyncException].
-     */
-    suspend fun assertThrown(block: suspend () -> Unit): Throwable {
-        try {
-            block()
-        } catch (ex: Throwable) {
-            return ex
-        }
-        throw AssertionError("Expected an exception to be thrown")
-    }
-
-    /**
-     * Runs [block], expecting it to throw, and returns the [SyncExceptionContext]
-     * recovered from the thrown exception via [unwrapContext].
-     */
-    suspend fun assertWrapped(block: suspend () -> Unit): SyncExceptionContext {
-        try {
-            block()
-        } catch (ex: Throwable) {
-            return ex.unwrapContext()
-        }
-        throw AssertionError("Expected an exception to be thrown")
+        context shouldBe SyncExceptionContext(e)
     }
 
 }

@@ -15,12 +15,6 @@ import org.junit.Assert.assertEquals
 
 // common assert helpers
 
-fun Entity.withIntField(name: String, value: Long?) =
-    Entity(ContentValues(this.entityValues)).also { newEntity ->
-        newEntity.entityValues.put(name, value)
-        newEntity.subValues.addAll(subValues)
-    }
-
 fun assertContentValuesEqual(expected: ContentValues, actual: ContentValues, onlyFieldsInExpected: Boolean = false, message: String? = null) {
     // assert keys are equal
     val expectedKeys = expected.keySet()
@@ -62,38 +56,20 @@ fun assertExceptionsEqual(
     }
 }
 
-/**
- * Runs [block] and asserts it throws a [T], returning it. Unlike [org.junit.Assert.assertThrows],
- * accepts a suspending block.
- *
- * @throws AssertionError if [block] doesn't throw anything
- * @throws Throwable whatever [block] throws, if it isn't a [T]
- */
-inline fun <reified T : Throwable> assertThrows(block: () -> Unit): T {
-    try {
-        block()
-    } catch (e: Throwable) {
-        if (e is T)
-            return e
-        throw e
-    }
-    throw AssertionError("Expected ${T::class.simpleName} to be thrown, but nothing was thrown")
-}
 
-/**
- * Like [assertThrows], but also asserts that the thrown exception's message matches [expected]'s message.
- */
-inline fun <reified T : Throwable> assertThrows(expected: T, block: () -> Unit): T {
-    val actual = assertThrows<T>(block)
-    assertEquals(expected.message, actual.message)
-    return actual
-}
-
-
-// provider-specific assert helpers
+// common data helpers
 
 fun Entity.withEventId(eventId: Long) =
     this.withIntField(Events._ID, eventId)
+
+fun Entity.withIntField(name: String, value: Long?) =
+    Entity(ContentValues(this.entityValues)).also { newEntity ->
+        newEntity.entityValues.put(name, value)
+        newEntity.subValues.addAll(subValues)
+    }
+
+
+// provider-specific data helpers
 
 fun EventAndExceptions.withEventId(mainEventId: Long) =
     EventAndExceptions(
@@ -103,19 +79,18 @@ fun EventAndExceptions.withEventId(mainEventId: Long) =
         }
     )
 
+fun JtxObjectAndExceptions.withJtxId(mainId: Long) =
+    JtxObjectAndExceptions(
+        main = main.withIntField(JtxContract.JtxICalObject.ID, mainId),
+        exceptions = exceptions
+    )
+
 fun assertEventAndExceptionsEqual(expected: EventAndExceptions, actual: EventAndExceptions, onlyFieldsInExpected: Boolean = false) {
     assertEntitiesEqual(expected.main, actual.main, onlyFieldsInExpected)
     assertExceptionsEqual(expected.exceptions, actual.exceptions, onlyFieldsInExpected) {
         it.entityValues.getAsLong(Events.ORIGINAL_INSTANCE_TIME)
     }
 }
-
-
-fun JtxObjectAndExceptions.withJtxId(mainId: Long) =
-    JtxObjectAndExceptions(
-        main = main.withIntField(JtxContract.JtxICalObject.ID, mainId),
-        exceptions = exceptions
-    )
 
 fun assertJtxObjectAndExceptionsEqual(expected: JtxObjectAndExceptions, actual: JtxObjectAndExceptions, onlyFieldsInExpected: Boolean = false) {
     assertEntitiesEqual(expected.main, actual.main, onlyFieldsInExpected)
