@@ -5,15 +5,18 @@
 package at.bitfire.davdroid.settings.migration
 
 import at.bitfire.davdroid.accounts.LegacyAccount
+import at.bitfire.davdroid.di.qualifier.IoDispatcher
 import at.bitfire.davdroid.settings.AccountSettings
 import at.bitfire.davdroid.settings.AccountSettings.Companion.CURRENT_VERSION
 import at.bitfire.davdroid.settings.AccountSettings.Companion.KEY_SETTINGS_VERSION
 import at.bitfire.davdroid.settings.InMemorySettingsStore
 import at.bitfire.davdroid.settings.SettingsManager
 import at.bitfire.davdroid.sync.AutomaticSyncManager
+import at.bitfire.davdroid.sync.SyncNotificationManager
 import at.bitfire.davdroid.sync.account.TestAccount
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
+import kotlinx.coroutines.CoroutineDispatcher
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.fail
@@ -36,6 +39,10 @@ class AccountSettingsMigrationTest {
     lateinit var automaticSyncManager: AutomaticSyncManager
 
     @Inject
+    @IoDispatcher
+    lateinit var ioDispatcher: CoroutineDispatcher
+
+    @Inject
     lateinit var logger: Logger
 
     @Inject
@@ -43,6 +50,9 @@ class AccountSettingsMigrationTest {
 
     @Inject
     lateinit var settingsManager: SettingsManager
+
+    @Inject
+    lateinit var syncNotificationManagerFactory: SyncNotificationManager.Factory
 
     lateinit var accountId: LegacyAccount
 
@@ -67,9 +77,11 @@ class AccountSettingsMigrationTest {
             abortOnMissingMigration = true,
             store = store,
             automaticSyncManager = automaticSyncManager,
+            ioDispatcher = ioDispatcher,
             logger = logger,
             migrations = migrations,
-            settingsManager = settingsManager
+            settingsManager = settingsManager,
+            syncNotificationManagerFactory = syncNotificationManagerFactory
         )
 
         assertEquals(CURRENT_VERSION.toString(), store.getValue(KEY_SETTINGS_VERSION))
@@ -85,9 +97,11 @@ class AccountSettingsMigrationTest {
                 abortOnMissingMigration = true,
                 store = store,
                 automaticSyncManager = automaticSyncManager,
+                ioDispatcher = ioDispatcher,
                 logger = logger,
                 migrations = migrations,
-                settingsManager = settingsManager
+                settingsManager = settingsManager,
+                syncNotificationManagerFactory = syncNotificationManagerFactory
             )
             fail("Expected exception")
         } catch (e: IllegalArgumentException) {

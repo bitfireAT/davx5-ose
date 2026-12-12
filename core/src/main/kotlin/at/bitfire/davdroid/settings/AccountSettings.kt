@@ -6,15 +6,20 @@ package at.bitfire.davdroid.settings
 import android.accounts.AccountManager
 import androidx.annotation.WorkerThread
 import at.bitfire.davdroid.accounts.AccountId
+import at.bitfire.davdroid.di.qualifier.IoDispatcher
 import at.bitfire.davdroid.settings.migration.AccountSettingsMigration
 import at.bitfire.davdroid.sync.AutomaticSyncManager
 import at.bitfire.davdroid.sync.SyncDataType
+import at.bitfire.davdroid.sync.SyncNotificationManager
 import at.bitfire.davdroid.sync.account.InvalidAccountException
 import at.bitfire.synctools.util.trimToNull
 import at.bitfire.synctools.vcard.GroupMethod
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import net.openid.appauth.AuthState
 import java.util.Collections
 import java.util.logging.Level
@@ -31,9 +36,11 @@ class AccountSettings @AssistedInject constructor(
     @Assisted val abortOnMissingMigration: Boolean,
     @Assisted private val store: AccountSettingsStore,
     private val automaticSyncManager: AutomaticSyncManager,
+    @IoDispatcher val ioDispatcher: CoroutineDispatcher,
     private val logger: Logger,
     private val migrations: Map<Int, @JvmSuppressWildcards Provider<AccountSettingsMigration>>,
-    private val settingsManager: SettingsManager
+    private val settingsManager: SettingsManager,
+    private val syncNotificationManagerFactory: SyncNotificationManager.Factory
 ) {
 
     @AssistedFactory
@@ -328,13 +335,20 @@ class AccountSettings @AssistedInject constructor(
                 if (abortOnMissingMigration)
                     throw IllegalArgumentException("Missing AccountSettings migration $fromVersion → $toVersion")
             } else {
+                val syncNotificationManager = syncNotificationManagerFactory.create(accountId)
+
                 try {
                     migration.get().migrate(accountId, store)
 
                     logger.info("Account settings version update to $toVersion successful")
                     store.putValue(KEY_SETTINGS_VERSION, toVersion.toString())
+
+                    syncNotificationManager.dismissMigrationError(fromVersion, toVersion)
                 } catch (e: Exception) {
                     logger.log(Level.SEVERE, "Couldn't run AccountSettings migration $fromVersion → $toVersion", e)
+                    CoroutineScope(ioDispatcher).launch {
+                        syncNotificationManager.notifyMigrationFailed(fromVersion, toVersion, e)
+                    }
                 }
             }
         }
