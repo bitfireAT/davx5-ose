@@ -546,14 +546,14 @@ class AttendeesBuilderTest {
 
 
     @Test
-    fun testOrganizerEmail_None() {
+    fun `organizerEmail() without organizer`() {
         val result = builder.organizerEmail(VEvent())
 
         result.shouldBeNull()
     }
 
     @Test
-    fun testOrganizerEmail_EmailParameter() {
+    fun `organizerEmail() from EMAIL parameter`() {
         val event = VEvent().apply {
             this += Organizer("SomeFancyOrganizer").apply {
                 add<Attendee>(Email("organizer@example.com"))
@@ -566,7 +566,7 @@ class AttendeesBuilderTest {
     }
 
     @Test
-    fun testOrganizerEmail_MailtoValue() {
+    fun `organizerEmail() from mailto value`() {
         val event = VEvent().apply {
             this += Organizer("mailto:organizer@example.com")
         }

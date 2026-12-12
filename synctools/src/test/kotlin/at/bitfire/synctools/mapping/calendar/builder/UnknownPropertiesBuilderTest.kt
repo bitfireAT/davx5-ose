@@ -62,7 +62,7 @@ class UnknownPropertiesBuilderTest {
 
 
     @Test
-    fun unknownProperties() {
+    fun `unknownProperties() returns only unknown properties`() {
         val unknown = XProperty("x-test", "value")
         val event = VEvent(propertyListOf(
             Uid(),      // processed property

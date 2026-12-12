@@ -32,7 +32,7 @@ class AttendeeMappingsTest {
     }
 
     @Test
-    fun testAndroidToICalendar_TypeRequired_RelationshipAttendee() {
+    fun `androidToICalendar() with TYPE_REQUIRED and RELATIONSHIP_ATTENDEE`() {
         val result = androidToICalendar(contentValuesOf(
             Attendees.ATTENDEE_TYPE to Attendees.TYPE_REQUIRED,
             Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_ATTENDEE
@@ -45,7 +45,7 @@ class AttendeeMappingsTest {
     }
 
     @Test
-    fun testAndroidToICalendar_TypeRequired_RelationshipOrganizer() {
+    fun `androidToICalendar() with TYPE_REQUIRED and RELATIONSHIP_ORGANIZER`() {
         val result = androidToICalendar(contentValuesOf(
             Attendees.ATTENDEE_TYPE to Attendees.TYPE_REQUIRED,
             Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_ORGANIZER
@@ -58,7 +58,7 @@ class AttendeeMappingsTest {
     }
 
     @Test
-    fun testAndroidToICalendar_TypeRequired_RelationshipPerformer() {
+    fun `androidToICalendar() with TYPE_REQUIRED and RELATIONSHIP_PERFORMER`() {
         val result = androidToICalendar(contentValuesOf(
             Attendees.ATTENDEE_TYPE to Attendees.TYPE_REQUIRED,
             Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_PERFORMER
@@ -71,7 +71,7 @@ class AttendeeMappingsTest {
     }
 
     @Test
-    fun testAndroidToICalendar_TypeRequired_RelationshipSpeaker() {
+    fun `androidToICalendar() with TYPE_REQUIRED and RELATIONSHIP_SPEAKER`() {
         val result = androidToICalendar(contentValuesOf(
             Attendees.ATTENDEE_TYPE to Attendees.TYPE_REQUIRED,
             Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_SPEAKER
@@ -84,7 +84,7 @@ class AttendeeMappingsTest {
     }
 
     @Test
-    fun testAndroidToICalendar_TypeRequired_RelationshipNone() {
+    fun `androidToICalendar() with TYPE_REQUIRED and RELATIONSHIP_NONE`() {
         val result = androidToICalendar(contentValuesOf(
             Attendees.ATTENDEE_TYPE to Attendees.TYPE_REQUIRED,
             Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_NONE
@@ -98,7 +98,7 @@ class AttendeeMappingsTest {
 
 
     @Test
-    fun testAndroidToICalendar_TypeOptional_RelationshipAttendee() {
+    fun `androidToICalendar() with TYPE_OPTIONAL and RELATIONSHIP_ATTENDEE`() {
         val result = androidToICalendar(contentValuesOf(
             Attendees.ATTENDEE_TYPE to Attendees.TYPE_OPTIONAL,
             Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_ATTENDEE
@@ -111,7 +111,7 @@ class AttendeeMappingsTest {
     }
 
     @Test
-    fun testAndroidToICalendar_TypeOptional_RelationshipOrganizer() {
+    fun `androidToICalendar() with TYPE_OPTIONAL and RELATIONSHIP_ORGANIZER`() {
         val result = androidToICalendar(contentValuesOf(
             Attendees.ATTENDEE_TYPE to Attendees.TYPE_OPTIONAL,
             Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_ORGANIZER
@@ -124,7 +124,7 @@ class AttendeeMappingsTest {
     }
 
     @Test
-    fun testAndroidToICalendar_TypeOptional_RelationshipPerformer() {
+    fun `androidToICalendar() with TYPE_OPTIONAL and RELATIONSHIP_PERFORMER`() {
         val result = androidToICalendar(contentValuesOf(
             Attendees.ATTENDEE_TYPE to Attendees.TYPE_OPTIONAL,
             Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_PERFORMER
@@ -137,7 +137,7 @@ class AttendeeMappingsTest {
     }
 
     @Test
-    fun testAndroidToICalendar_TypeOptional_RelationshipSpeaker() {
+    fun `androidToICalendar() with TYPE_OPTIONAL and RELATIONSHIP_SPEAKER`() {
         val result = androidToICalendar(contentValuesOf(
             Attendees.ATTENDEE_TYPE to Attendees.TYPE_OPTIONAL,
             Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_SPEAKER
@@ -150,7 +150,7 @@ class AttendeeMappingsTest {
     }
 
     @Test
-    fun testAndroidToICalendar_TypeOptional_RelationshipNone() {
+    fun `androidToICalendar() with TYPE_OPTIONAL and RELATIONSHIP_NONE`() {
         val result = androidToICalendar(contentValuesOf(
             Attendees.ATTENDEE_TYPE to Attendees.TYPE_OPTIONAL,
             Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_NONE
@@ -164,7 +164,7 @@ class AttendeeMappingsTest {
 
 
     @Test
-    fun testAndroidToICalendar_TypeNone_RelationshipAttendee() {
+    fun `androidToICalendar() with TYPE_NONE and RELATIONSHIP_ATTENDEE`() {
         val result = androidToICalendar(contentValuesOf(
             Attendees.ATTENDEE_TYPE to Attendees.TYPE_NONE,
             Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_ATTENDEE
@@ -177,7 +177,7 @@ class AttendeeMappingsTest {
     }
 
     @Test
-    fun testAndroidToICalendar_TypeNone_RelationshipOrganizer() {
+    fun `androidToICalendar() with TYPE_NONE and RELATIONSHIP_ORGANIZER`() {
         val result = androidToICalendar(contentValuesOf(
             Attendees.ATTENDEE_TYPE to Attendees.TYPE_NONE,
             Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_ORGANIZER
@@ -190,7 +190,7 @@ class AttendeeMappingsTest {
     }
 
     @Test
-    fun testAndroidToICalendar_TypeNone_RelationshipPerformer() {
+    fun `androidToICalendar() with TYPE_NONE and RELATIONSHIP_PERFORMER`() {
         val result = androidToICalendar(contentValuesOf(
             Attendees.ATTENDEE_TYPE to Attendees.TYPE_NONE,
             Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_PERFORMER
@@ -203,7 +203,7 @@ class AttendeeMappingsTest {
     }
 
     @Test
-    fun testAndroidToICalendar_TypeNone_RelationshipSpeaker() {
+    fun `androidToICalendar() with TYPE_NONE and RELATIONSHIP_SPEAKER`() {
         val result = androidToICalendar(contentValuesOf(
             Attendees.ATTENDEE_TYPE to Attendees.TYPE_NONE,
             Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_SPEAKER
@@ -216,7 +216,7 @@ class AttendeeMappingsTest {
     }
 
     @Test
-    fun testAndroidToICalendar_TypeNone_RelationshipNone() {
+    fun `androidToICalendar() with TYPE_NONE and RELATIONSHIP_NONE`() {
         val result = androidToICalendar(contentValuesOf(
             Attendees.ATTENDEE_TYPE to Attendees.TYPE_NONE,
             Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_NONE
@@ -230,7 +230,7 @@ class AttendeeMappingsTest {
 
 
     @Test
-    fun testAndroidToICalendar_TypeResource_RelationshipAttendee() {
+    fun `androidToICalendar() with TYPE_RESOURCE and RELATIONSHIP_ATTENDEE`() {
         val result = androidToICalendar(contentValuesOf(
             Attendees.ATTENDEE_TYPE to Attendees.TYPE_RESOURCE,
             Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_ATTENDEE
@@ -243,7 +243,7 @@ class AttendeeMappingsTest {
     }
 
     @Test
-    fun testAndroidToICalendar_TypeResource_RelationshipOrganizer() {
+    fun `androidToICalendar() with TYPE_RESOURCE and RELATIONSHIP_ORGANIZER`() {
         val result = androidToICalendar(contentValuesOf(
             Attendees.ATTENDEE_TYPE to Attendees.TYPE_RESOURCE,
             Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_ORGANIZER
@@ -256,7 +256,7 @@ class AttendeeMappingsTest {
     }
 
     @Test
-    fun testAndroidToICalendar_TypeResource_RelationshipPerformer() {
+    fun `androidToICalendar() with TYPE_RESOURCE and RELATIONSHIP_PERFORMER`() {
         val result = androidToICalendar(contentValuesOf(
             Attendees.ATTENDEE_TYPE to Attendees.TYPE_RESOURCE,
             Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_PERFORMER
@@ -269,7 +269,7 @@ class AttendeeMappingsTest {
     }
 
     @Test
-    fun testAndroidToICalendar_TypeResource_RelationshipSpeaker() {
+    fun `androidToICalendar() with TYPE_RESOURCE and RELATIONSHIP_SPEAKER`() {
         val result = androidToICalendar(contentValuesOf(
             Attendees.ATTENDEE_TYPE to Attendees.TYPE_RESOURCE,
             Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_SPEAKER
@@ -282,7 +282,7 @@ class AttendeeMappingsTest {
     }
 
     @Test
-    fun testAndroidToICalendar_TypeResource_RelationshipNone() {
+    fun `androidToICalendar() with TYPE_RESOURCE and RELATIONSHIP_NONE`() {
         val result = androidToICalendar(contentValuesOf(
             Attendees.ATTENDEE_TYPE to Attendees.TYPE_RESOURCE,
             Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_NONE
@@ -296,7 +296,7 @@ class AttendeeMappingsTest {
 
 
     @Test
-    fun testICalendarToAndroid_CuTypeNone_RoleNone() {
+    fun `iCalendarToAndroid() with no CUTYPE and no ROLE`() {
         val result = iCalendarToAndroid(Attendee("mailto:attendee@example.com"))
 
         result shouldBe contentValuesOf(
@@ -306,7 +306,7 @@ class AttendeeMappingsTest {
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeNone_RoleChair() {
+    fun `iCalendarToAndroid() with no CUTYPE and ROLE=CHAIR`() {
         val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add(Role.CHAIR)
@@ -319,7 +319,7 @@ class AttendeeMappingsTest {
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeNone_RoleReqParticipant() {
+    fun `iCalendarToAndroid() with no CUTYPE and ROLE=REQ-PARTICIPANT`() {
         val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add(Role.REQ_PARTICIPANT)
@@ -332,7 +332,7 @@ class AttendeeMappingsTest {
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeNone_RoleOptParticipant() {
+    fun `iCalendarToAndroid() with no CUTYPE and ROLE=OPT-PARTICIPANT`() {
         val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add(Role.OPT_PARTICIPANT)
@@ -345,7 +345,7 @@ class AttendeeMappingsTest {
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeNone_RoleNonParticipant() {
+    fun `iCalendarToAndroid() with no CUTYPE and ROLE=NON-PARTICIPANT`() {
         val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add(Role.NON_PARTICIPANT)
@@ -358,7 +358,7 @@ class AttendeeMappingsTest {
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeNone_RoleXValue() {
+    fun `iCalendarToAndroid() with no CUTYPE and custom ROLE`() {
         val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add(RoleFancy)
@@ -372,7 +372,7 @@ class AttendeeMappingsTest {
 
 
     @Test
-    fun testICalendarToAndroid_CuTypeIndividual_RoleNone() {
+    fun `iCalendarToAndroid() with CUTYPE=INDIVIDUAL and no ROLE`() {
         val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add(CuType.INDIVIDUAL)
@@ -385,7 +385,7 @@ class AttendeeMappingsTest {
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeIndividual_RoleChair() {
+    fun `iCalendarToAndroid() with CUTYPE=INDIVIDUAL and ROLE=CHAIR`() {
         val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuType.INDIVIDUAL)
@@ -399,7 +399,7 @@ class AttendeeMappingsTest {
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeIndividual_RoleReqParticipant() {
+    fun `iCalendarToAndroid() with CUTYPE=INDIVIDUAL and ROLE=REQ-PARTICIPANT`() {
         val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuType.INDIVIDUAL)
@@ -413,7 +413,7 @@ class AttendeeMappingsTest {
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeIndividual_RoleOptParticipant() {
+    fun `iCalendarToAndroid() with CUTYPE=INDIVIDUAL and ROLE=OPT-PARTICIPANT`() {
         val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuType.INDIVIDUAL)
@@ -427,7 +427,7 @@ class AttendeeMappingsTest {
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeIndividual_RoleNonParticipant() {
+    fun `iCalendarToAndroid() with CUTYPE=INDIVIDUAL and ROLE=NON-PARTICIPANT`() {
         val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuType.INDIVIDUAL)
@@ -441,7 +441,7 @@ class AttendeeMappingsTest {
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeIndividual_RoleXValue() {
+    fun `iCalendarToAndroid() with CUTYPE=INDIVIDUAL and custom ROLE`() {
         val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuType.INDIVIDUAL)
@@ -456,7 +456,7 @@ class AttendeeMappingsTest {
 
 
     @Test
-    fun testICalendarToAndroid_CuTypeUnknown_RoleNone() {
+    fun `iCalendarToAndroid() with CUTYPE=UNKNOWN and no ROLE`() {
         val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add(CuType.UNKNOWN)
@@ -469,7 +469,7 @@ class AttendeeMappingsTest {
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeUnknown_RoleChair() {
+    fun `iCalendarToAndroid() with CUTYPE=UNKNOWN and ROLE=CHAIR`() {
         val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuType.UNKNOWN)
@@ -483,7 +483,7 @@ class AttendeeMappingsTest {
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeUnknown_RoleReqParticipant() {
+    fun `iCalendarToAndroid() with CUTYPE=UNKNOWN and ROLE=REQ-PARTICIPANT`() {
         val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuType.UNKNOWN)
@@ -497,7 +497,7 @@ class AttendeeMappingsTest {
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeUnknown_RoleOptParticipant() {
+    fun `iCalendarToAndroid() with CUTYPE=UNKNOWN and ROLE=OPT-PARTICIPANT`() {
         val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuType.UNKNOWN)
@@ -511,7 +511,7 @@ class AttendeeMappingsTest {
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeUnknown_RoleNonParticipant() {
+    fun `iCalendarToAndroid() with CUTYPE=UNKNOWN and ROLE=NON-PARTICIPANT`() {
         val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuType.UNKNOWN)
@@ -525,7 +525,7 @@ class AttendeeMappingsTest {
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeUnknown_RoleXValue() {
+    fun `iCalendarToAndroid() with CUTYPE=UNKNOWN and custom ROLE`() {
         val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuType.UNKNOWN)
@@ -540,7 +540,7 @@ class AttendeeMappingsTest {
 
 
     @Test
-    fun testICalendarToAndroid_CuTypeGroup_RoleNone() {
+    fun `iCalendarToAndroid() with CUTYPE=GROUP and no ROLE`() {
         val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add(CuType.GROUP)
@@ -553,7 +553,7 @@ class AttendeeMappingsTest {
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeGroup_RoleChair() {
+    fun `iCalendarToAndroid() with CUTYPE=GROUP and ROLE=CHAIR`() {
         val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuType.GROUP)
@@ -567,7 +567,7 @@ class AttendeeMappingsTest {
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeGroup_RoleReqParticipant() {
+    fun `iCalendarToAndroid() with CUTYPE=GROUP and ROLE=REQ-PARTICIPANT`() {
         val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuType.GROUP)
@@ -581,7 +581,7 @@ class AttendeeMappingsTest {
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeGroup_RoleOptParticipant() {
+    fun `iCalendarToAndroid() with CUTYPE=GROUP and ROLE=OPT-PARTICIPANT`() {
         val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuType.GROUP)
@@ -595,7 +595,7 @@ class AttendeeMappingsTest {
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeGroup_RoleNonParticipant() {
+    fun `iCalendarToAndroid() with CUTYPE=GROUP and ROLE=NON-PARTICIPANT`() {
         val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuType.GROUP)
@@ -609,7 +609,7 @@ class AttendeeMappingsTest {
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeGroup_RoleXValue() {
+    fun `iCalendarToAndroid() with CUTYPE=GROUP and custom ROLE`() {
         val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuType.GROUP)
@@ -624,7 +624,7 @@ class AttendeeMappingsTest {
 
 
     @Test
-    fun testICalendarToAndroid_CuTypeResource_RoleNone() {
+    fun `iCalendarToAndroid() with CUTYPE=RESOURCE and no ROLE`() {
         val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add(CuType.RESOURCE)
@@ -637,7 +637,7 @@ class AttendeeMappingsTest {
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeResource_RoleChair() {
+    fun `iCalendarToAndroid() with CUTYPE=RESOURCE and ROLE=CHAIR`() {
         val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuType.RESOURCE)
@@ -651,7 +651,7 @@ class AttendeeMappingsTest {
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeResource_RoleReqParticipant() {
+    fun `iCalendarToAndroid() with CUTYPE=RESOURCE and ROLE=REQ-PARTICIPANT`() {
         val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuType.RESOURCE)
@@ -665,7 +665,7 @@ class AttendeeMappingsTest {
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeResource_RoleOptParticipant() {
+    fun `iCalendarToAndroid() with CUTYPE=RESOURCE and ROLE=OPT-PARTICIPANT`() {
         val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuType.RESOURCE)
@@ -679,7 +679,7 @@ class AttendeeMappingsTest {
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeResource_RoleNonParticipant() {
+    fun `iCalendarToAndroid() with CUTYPE=RESOURCE and ROLE=NON-PARTICIPANT`() {
         val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuType.RESOURCE)
@@ -693,7 +693,7 @@ class AttendeeMappingsTest {
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeResource_RoleXValue() {
+    fun `iCalendarToAndroid() with CUTYPE=RESOURCE and custom ROLE`() {
         val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuType.RESOURCE)
@@ -708,7 +708,7 @@ class AttendeeMappingsTest {
 
 
     @Test
-    fun testICalendarToAndroid_CuTypeRoom_RoleNone() {
+    fun `iCalendarToAndroid() with CUTYPE=ROOM and no ROLE`() {
         val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add(CuType.ROOM)
@@ -721,7 +721,7 @@ class AttendeeMappingsTest {
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeRoom_RoleChair() {
+    fun `iCalendarToAndroid() with CUTYPE=ROOM and ROLE=CHAIR`() {
         val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuType.ROOM)
@@ -735,7 +735,7 @@ class AttendeeMappingsTest {
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeRoom_RoleReqParticipant() {
+    fun `iCalendarToAndroid() with CUTYPE=ROOM and ROLE=REQ-PARTICIPANT`() {
         val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuType.ROOM)
@@ -749,7 +749,7 @@ class AttendeeMappingsTest {
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeRoom_RoleOptParticipant() {
+    fun `iCalendarToAndroid() with CUTYPE=ROOM and ROLE=OPT-PARTICIPANT`() {
         val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuType.ROOM)
@@ -763,7 +763,7 @@ class AttendeeMappingsTest {
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeRoom_RoleNonParticipant() {
+    fun `iCalendarToAndroid() with CUTYPE=ROOM and ROLE=NON-PARTICIPANT`() {
         val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuType.ROOM)
@@ -777,7 +777,7 @@ class AttendeeMappingsTest {
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeRoom_RoleXValue() {
+    fun `iCalendarToAndroid() with CUTYPE=ROOM and custom ROLE`() {
         val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuType.ROOM)
@@ -792,7 +792,7 @@ class AttendeeMappingsTest {
 
 
     @Test
-    fun testICalendarToAndroid_CuTypeXValue_RoleNone() {
+    fun `iCalendarToAndroid() with custom CUTYPE and no ROLE`() {
         val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add(CuTypeFancy)
@@ -805,7 +805,7 @@ class AttendeeMappingsTest {
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeXValue_RoleChair() {
+    fun `iCalendarToAndroid() with custom CUTYPE and ROLE=CHAIR`() {
         val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuTypeFancy)
@@ -819,7 +819,7 @@ class AttendeeMappingsTest {
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeXValue_RoleReqParticipant() {
+    fun `iCalendarToAndroid() with custom CUTYPE and ROLE=REQ-PARTICIPANT`() {
         val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuTypeFancy)
@@ -833,7 +833,7 @@ class AttendeeMappingsTest {
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeXValue_RoleOptParticipant() {
+    fun `iCalendarToAndroid() with custom CUTYPE and ROLE=OPT-PARTICIPANT`() {
         val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuTypeFancy)
@@ -847,7 +847,7 @@ class AttendeeMappingsTest {
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeXValue_RoleNonParticipant() {
+    fun `iCalendarToAndroid() with custom CUTYPE and ROLE=NON-PARTICIPANT`() {
         val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuTypeFancy)
@@ -861,7 +861,7 @@ class AttendeeMappingsTest {
     }
 
     @Test
-    fun testICalendarToAndroid_CuTypeXValue_RoleXValue() {
+    fun `iCalendarToAndroid() with custom CUTYPE and custom ROLE`() {
         val result = iCalendarToAndroid(
             Attendee("mailto:attendee@example.com")
                 .add<Attendee>(CuTypeFancy)
@@ -876,7 +876,7 @@ class AttendeeMappingsTest {
 
 
     @Test
-    fun testICalendarToAndroid_Organizer() {
+    fun `iCalendarToAndroid() maps organizer to RELATIONSHIP_ORGANIZER`() {
         val result = iCalendarToAndroid(Attendee("mailto:$DEFAULT_ORGANIZER"))
 
         result should containColumnsOf(contentValuesOf(

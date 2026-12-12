@@ -21,7 +21,7 @@ class SequenceUpdaterTest {
     private val sequenceUpdater = SequenceUpdater()
 
     @Test
-    fun testIncreaseSequence_NewEvent() {
+    fun `increaseSequence() for new event`() {
         // In case of newly created events, it doesn't matter whether they're group-scheduled or not.
         val main = Entity(
             ContentValues(
@@ -38,7 +38,7 @@ class SequenceUpdaterTest {
     }
 
     @Test
-    fun testIncreaseSequence_GroupScheduledEvent_AsOrganizer() {
+    fun `increaseSequence() for group-scheduled event as organizer`() {
         val main = Entity(
             contentValuesOf(
                 EventsContract.COLUMN_SEQUENCE to 1,
@@ -59,7 +59,7 @@ class SequenceUpdaterTest {
     }
 
     @Test
-    fun testIncreaseSequence_GroupScheduledEvent_NotAsOrganizer() {
+    fun `increaseSequence() for group-scheduled event not as organizer`() {
         val main = Entity(
             contentValuesOf(
                 EventsContract.COLUMN_SEQUENCE to 1,
@@ -82,7 +82,7 @@ class SequenceUpdaterTest {
     }
 
     @Test
-    fun testIncreaseSequence_NonGroupScheduledEvent_WithoutSequence() {
+    fun `increaseSequence() for non-group-scheduled event without SEQUENCE`() {
         val main = Entity(
             contentValuesOf(
                 EventsContract.COLUMN_SEQUENCE to 0
@@ -98,7 +98,7 @@ class SequenceUpdaterTest {
     }
 
     @Test
-    fun testIncreaseSequence_NonGroupScheduledEvent_WithSequence() {
+    fun `increaseSequence() for non-group-scheduled event with SEQUENCE`() {
         val main = Entity(
             contentValuesOf(
                 EventsContract.COLUMN_SEQUENCE to 1
