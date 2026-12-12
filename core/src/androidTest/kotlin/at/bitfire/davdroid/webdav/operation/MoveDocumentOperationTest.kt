@@ -72,15 +72,15 @@ class MoveDocumentOperationTest : WebDavOperationTest() {
 
     @Test
     fun testMove_notifiesDocumentAndBothFolders() = runTest {
-        val dst = insertDocument(root, "dst", true)
+        val destination = insertDocument(root, "destination", true)
         val doc = insertDocument(root, "file.txt", false)
 
-        operation(doc.id.toString(), dst.id.toString())
+        operation(doc.id.toString(), destination.id.toString())
 
         contentObservers.shouldHaveNotified(
             documentUri(context, doc.id),
             childrenUri(context, root.id),
-            childrenUri(context, dst.id)
+            childrenUri(context, destination.id)
         )
     }
 
