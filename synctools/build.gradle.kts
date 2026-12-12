@@ -11,7 +11,7 @@ android {
     namespace = "at.bitfire.synctools"
 
     defaultConfig {
-        testInstrumentationRunner = "at.bitfire.synctools.LoggingTestRunner"
+        testInstrumentationRunner = "at.bitfire.synctools.CustomAndroidTestRunner"
 
         buildConfigField("String", "version_ical4j", "\"${libs.versions.ical4j.get()}\"")
 
