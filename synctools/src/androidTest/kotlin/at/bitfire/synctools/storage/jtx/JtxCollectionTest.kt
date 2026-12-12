@@ -11,10 +11,6 @@ import android.content.Entity
 import android.os.ParcelFileDescriptor
 import androidx.core.content.contentValuesOf
 import androidx.core.net.toUri
-import androidx.test.platform.app.InstrumentationRegistry
-import at.bitfire.synctools.storage.LocalStorageClient
-import at.bitfire.synctools.storage.TaskProvider
-import at.bitfire.synctools.test.GrantPermissionOrSkipRule
 import at.bitfire.synctools.test.assertEntitiesEqual
 import at.techbee.jtx.JtxContract
 import at.techbee.jtx.JtxContract.JtxICalObject.Component
@@ -23,59 +19,39 @@ import io.kotest.assertions.throwables.shouldThrow
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import org.junit.After
-import org.junit.AfterClass
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
-import org.junit.BeforeClass
-import org.junit.ClassRule
+import org.junit.Before
 import org.junit.Test
 import java.nio.ByteBuffer
 
-class JtxCollectionTest {
+class JtxCollectionTest : JtxProviderTest() {
 
-    companion object {
+    private val testAccount = Account(
+        JtxCollectionTest::class.java.name,
+        JtxContract.JtxCollection.TEST_ACCOUNT_TYPE
+    )
 
-        @JvmField
-        @ClassRule
-        val permissionRule = GrantPermissionOrSkipRule(TaskProvider.ProviderName.JtxBoard.permissions.toSet())
+    private lateinit var provider: JtxCollectionProvider
+    private lateinit var collection: JtxCollection
 
-        private val testAccount = Account(
-            JtxCollectionTest::class.java.name,
-            JtxContract.JtxCollection.TEST_ACCOUNT_TYPE
-        )
-
-        private lateinit var client: LocalStorageClient
-        private lateinit var provider: JtxCollectionProvider
-        private lateinit var collection: JtxCollection
-
-        @BeforeClass
-        @JvmStatic
-        fun setUpClass() {
-            val context = InstrumentationRegistry.getInstrumentation().targetContext
-            val contentProviderClient = context.contentResolver.acquireContentProviderClient(JtxContract.AUTHORITY)!!
-            client = LocalStorageClient(contentProviderClient)
-            provider = JtxCollectionProvider(testAccount, client)
-            collection = provider.createAndGetCollection(contentValuesOf(
-                JtxContract.JtxCollection.URL to "https://example.com/test",
-                JtxContract.JtxCollection.DISPLAYNAME to "Test Collection",
-                JtxContract.JtxCollection.SUPPORTSVTODO to true,
-                JtxContract.JtxCollection.SUPPORTSVJOURNAL to true
-            ))
-        }
-
-        @AfterClass
-        @JvmStatic
-        fun tearDownClass() {
-            collection.delete()
-            client.close()
-        }
-
+    @Before
+    override fun prepare() {
+        super.prepare()
+        provider = JtxCollectionProvider(testAccount, client)
+        collection = provider.createAndGetCollection(contentValuesOf(
+            JtxContract.JtxCollection.URL to "https://example.com/test",
+            JtxContract.JtxCollection.DISPLAYNAME to "Test Collection",
+            JtxContract.JtxCollection.SUPPORTSVTODO to true,
+            JtxContract.JtxCollection.SUPPORTSVJOURNAL to true
+        ))
     }
 
     @After
-    fun cleanUp() {
-        collection.deleteAllJtxObjects()
+    override fun shutdown() {
+        collection.delete()
+        super.shutdown()
     }
 
 
