@@ -6,6 +6,7 @@ package at.bitfire.synctools.icalendar
 
 import at.bitfire.synctools.exception.InvalidICalendarException
 import at.bitfire.synctools.icalendar.validation.ICalPreprocessor
+import io.kotest.assertions.throwables.shouldThrow
 import io.mockk.every
 import io.mockk.impl.annotations.InjectMockKs
 import io.mockk.impl.annotations.RelaxedMockK
@@ -68,10 +69,13 @@ class ICalendarParserTest {
         // no exception called
     }
 
-    @Test(expected = InvalidICalendarException::class)
+    @Test
     fun testParse_ThrowsExceptionOnInvalidInput() {
         val reader = StringReader("invalid")
-        parser.parse(reader)
+
+        shouldThrow<InvalidICalendarException> {
+            parser.parse(reader)
+        }
     }
 
 }

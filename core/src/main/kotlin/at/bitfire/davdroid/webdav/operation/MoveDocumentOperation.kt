@@ -23,12 +23,8 @@ class MoveDocumentOperation @Inject constructor(
 
     private val documentDao = db.webDavDocumentDao()
 
-    suspend operator fun invoke(
-        sourceDocumentId: String,
-        sourceParentDocumentId: String,
-        targetParentDocumentId: String
-    ): String {
-        logger.fine("WebDAV moveDocument $sourceDocumentId $sourceParentDocumentId $targetParentDocumentId")
+    suspend operator fun invoke(sourceDocumentId: String, targetParentDocumentId: String): String {
+        logger.fine("WebDAV moveDocument $sourceDocumentId $targetParentDocumentId")
         val doc = documentDao.get(sourceDocumentId.toLong()) ?: throw FileNotFoundException()
         val dstParent = documentDao.get(targetParentDocumentId.toLong()) ?: throw FileNotFoundException()
 
@@ -47,8 +43,10 @@ class MoveDocumentOperation @Inject constructor(
 
                 documentDao.update(doc.copy(parentId = dstParent.id))
 
-                DocumentProviderUtils.notifyFolderChanged(context, sourceParentDocumentId)
-                DocumentProviderUtils.notifyFolderChanged(context, targetParentDocumentId)
+                DocumentProviderUtils.notifyChanged(context,
+                    documentIds = listOf(doc.id),
+                    childrenOfIds = listOf(doc.parentId, dstParent.id)
+                )
             }
 
         return doc.id.toString()

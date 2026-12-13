@@ -10,7 +10,6 @@ import androidx.hilt.work.HiltWorkerFactory
 import at.bitfire.dav4jvm.property.webdav.SyncToken
 import at.bitfire.davdroid.MockEngineQueue
 import at.bitfire.davdroid.TestUtils
-import at.bitfire.davdroid.TestUtils.assertWithin
 import at.bitfire.davdroid.accounts.LegacyAccount
 import at.bitfire.davdroid.db.Collection
 import at.bitfire.davdroid.repository.DavSyncStatsRepository
@@ -25,6 +24,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
+import io.kotest.matchers.comparables.shouldBeBetween
 import io.ktor.client.HttpClient
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
@@ -151,7 +151,7 @@ class SyncManagerTest {
             .plusSeconds(60)
             .toEpochMilli()
         // 5 sec tolerance for test
-        assertWithin(expected, result.delayUntil*1000, 5000)
+        (result.delayUntil*1000).shouldBeBetween(expected - 5000, expected + 5000)
     }
 
     @Test

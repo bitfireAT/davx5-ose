@@ -5,8 +5,17 @@
 package at.bitfire.davdroid.webdav.operation
 
 import at.bitfire.dav4jvm.ktor.exception.NotFoundException
+import at.bitfire.davdroid.webdav.DocumentProviderUtils.documentUri
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidTest
+import io.kotest.assertions.assertSoftly
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldEndWith
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.request.HttpRequestData
@@ -18,12 +27,7 @@ import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
 import io.ktor.http.withCharset
 import io.ktor.utils.io.charsets.Charsets
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertThrows
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import javax.inject.Inject
 
@@ -45,14 +49,17 @@ class RenameDocumentOperationTest : WebDavOperationTest() {
 
         val result = operation(doc.id.toString(), "Photos")
 
-        assertNull(result)
         val request = mockEngine.requestHistory.single()
-        assertEquals("PROPPATCH", request.method.value)
-        assertTrue(request.body.text().contains("displayname"))
-        assertTrue(request.body.text().contains("Photos"))
-        val updated = documentDao.get(doc.id)!!
-        assertEquals("g5d5q4edj00n", updated.name)
-        assertEquals("Photos", updated.displayName)
+        assertSoftly {
+            result.shouldBeNull()
+            request.method.value shouldBe "PROPPATCH"
+            request.body.text() shouldContain "displayname"
+            request.body.text() shouldContain "Photos"
+            assertSoftly(documentDao.get(doc.id).shouldNotBeNull()) {
+                name shouldBe "g5d5q4edj00n"
+                displayName shouldBe "Photos"
+            }
+        }
     }
 
     @Test
@@ -61,13 +68,16 @@ class RenameDocumentOperationTest : WebDavOperationTest() {
 
         val result = operation(doc.id.toString(), "file2.txt")
 
-        assertNull(result)
         val move = mockEngine.requestHistory.single()
-        assertEquals("MOVE", move.method.value)
-        assertTrue(move.headers["Destination"]!!.endsWith("/file2.txt"))
-        val updated = documentDao.get(doc.id)!!
-        assertEquals("file2.txt", updated.name)
-        assertNull(updated.displayName)
+        assertSoftly {
+            result.shouldBeNull()
+            move.method.value shouldBe "MOVE"
+            move.headers["Destination"].shouldNotBeNull() shouldEndWith "/file2.txt"
+            assertSoftly(documentDao.get(doc.id).shouldNotBeNull()) {
+                name shouldBe "file2.txt"
+                displayName.shouldBeNull()
+            }
+        }
     }
 
     @Test
@@ -76,10 +86,13 @@ class RenameDocumentOperationTest : WebDavOperationTest() {
 
         operation(doc.id.toString(), "file2.txt")
 
-        assertEquals(listOf("MOVE"), mockEngine.requestHistory.map { it.method.value })
-        val updated = documentDao.get(doc.id)!!
-        assertEquals("file2.txt", updated.name)
-        assertNull(updated.displayName)
+        assertSoftly {
+            mockEngine.requestHistory.map { it.method.value } shouldContainExactly listOf("MOVE")
+            assertSoftly(documentDao.get(doc.id).shouldNotBeNull()) {
+                name shouldBe "file2.txt"
+                displayName.shouldBeNull()
+            }
+        }
     }
 
     @Test
@@ -94,10 +107,13 @@ class RenameDocumentOperationTest : WebDavOperationTest() {
 
         operation(doc.id.toString(), "Photos")
 
-        assertEquals(listOf("PROPPATCH", "MOVE"), mockEngine.requestHistory.map { it.method.value })
-        val updated = documentDao.get(doc.id)!!
-        assertEquals("Photos", updated.name)
-        assertNull(updated.displayName)
+        assertSoftly {
+            mockEngine.requestHistory.map { it.method.value } shouldContainExactly listOf("PROPPATCH", "MOVE")
+            assertSoftly(documentDao.get(doc.id).shouldNotBeNull()) {
+                name shouldBe "Photos"
+                displayName.shouldBeNull()
+            }
+        }
     }
 
     @Test
@@ -112,10 +128,13 @@ class RenameDocumentOperationTest : WebDavOperationTest() {
 
         operation(doc.id.toString(), "Photos")
 
-        assertEquals(listOf("PROPPATCH", "MOVE"), mockEngine.requestHistory.map { it.method.value })
-        val updated = documentDao.get(doc.id)!!
-        assertEquals("Photos", updated.name)
-        assertNull(updated.displayName)
+        assertSoftly {
+            mockEngine.requestHistory.map { it.method.value } shouldContainExactly listOf("PROPPATCH", "MOVE")
+            assertSoftly(documentDao.get(doc.id).shouldNotBeNull()) {
+                name shouldBe "Photos"
+                displayName.shouldBeNull()
+            }
+        }
     }
 
     @Test
@@ -130,10 +149,13 @@ class RenameDocumentOperationTest : WebDavOperationTest() {
 
         operation(doc.id.toString(), "Photos")
 
-        assertEquals(listOf("PROPPATCH"), mockEngine.requestHistory.map { it.method.value })
-        val updated = documentDao.get(doc.id)!!
-        assertEquals("g5d5q4edj00n", updated.name)
-        assertEquals("Photos", updated.displayName)
+        assertSoftly {
+            mockEngine.requestHistory.map { it.method.value } shouldContainExactly listOf("PROPPATCH")
+            assertSoftly(documentDao.get(doc.id).shouldNotBeNull()) {
+                name shouldBe "g5d5q4edj00n"
+                displayName shouldBe "Photos"
+            }
+        }
     }
 
     @Test
@@ -141,10 +163,8 @@ class RenameDocumentOperationTest : WebDavOperationTest() {
         val doc = insertDocument(root, "g5d5q4edj00n", true, "Upload")
         handler = { respond("", HttpStatusCode.NotFound) }
 
-        assertThrows(NotFoundException::class.java) {
-            runBlocking { operation(doc.id.toString(), "Photos") }
-        }
-        assertEquals(listOf("PROPPATCH", "MOVE"), mockEngine.requestHistory.map { it.method.value })
+        shouldThrow<NotFoundException> { operation(doc.id.toString(), "Photos") }
+        mockEngine.requestHistory.map { it.method.value } shouldContainExactly listOf("PROPPATCH", "MOVE")
     }
 
     @Test
@@ -159,7 +179,7 @@ class RenameDocumentOperationTest : WebDavOperationTest() {
 
         operation(doc.id.toString(), "new.txt")
 
-        assertEquals("new_1.txt", documentDao.get(doc.id)!!.name)
+        documentDao.get(doc.id).shouldNotBeNull().name shouldBe "new_1.txt"
     }
 
     @Test
@@ -169,8 +189,19 @@ class RenameDocumentOperationTest : WebDavOperationTest() {
         operation(folder.id.toString(), "new")
 
         val move = mockEngine.requestHistory.single()
-        assertEquals("https://mock.example.com/webdav/old/", move.url.toString())
-        assertEquals("https://mock.example.com/webdav/new/", move.headers["Destination"])
+        assertSoftly {
+            move.url.toString() shouldBe "https://mock.example.com/webdav/old/"
+            move.headers["Destination"] shouldBe "https://mock.example.com/webdav/new/"
+        }
+    }
+
+    @Test
+    fun testRename_notifiesDocumentUri() = runTest {
+        val doc = insertDocument(root, "file.txt", false)
+
+        operation(doc.id.toString(), "file2.txt")
+
+        contentObservers.shouldHaveNotified(documentUri(context, doc.id))
     }
 
 

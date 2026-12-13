@@ -36,7 +36,7 @@ class WebdavMountsViewModel @Inject constructor(
 
     /** Whether the device has a file manager that can browse our document roots (independent of the mount). */
     // root ID doesn't matter for intent-filter matching, but the intent shape must match browseFiles()
-    val canBrowseFiles = browseFilesIntent("").hasHandler(context)
+    val canBrowseFiles = browseFilesIntent(0).hasHandler(context)
 
     init {
         // refresh quota as soon as mounts are available
@@ -51,11 +51,11 @@ class WebdavMountsViewModel @Inject constructor(
      * Returns an intent to browse [mount] in the system file manager.
      */
     fun browseFiles(mount: WebDavMount) =
-        browseFilesIntent(mount.id.toString())
+        browseFilesIntent(mount.id)
 
-    private fun browseFilesIntent(rootId: String) = Intent(Intent.ACTION_VIEW).apply {
+    private fun browseFilesIntent(rootId: Long) = Intent(Intent.ACTION_VIEW).apply {
         setDataAndType(
-            DocumentProviderUtils.buildRootUri(context, rootId),
+            DocumentProviderUtils.rootUri(context, rootId),
             DocumentsContract.Root.MIME_TYPE_ITEM
         )
     }

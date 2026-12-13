@@ -12,7 +12,8 @@ import at.bitfire.dateTimeValue
 import at.bitfire.synctools.exception.InvalidLocalResourceException
 import at.bitfire.synctools.icalendar.dtStart
 import at.bitfire.synctools.util.AndroidTimeUtils
-import junit.framework.TestCase.assertEquals
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VEvent
 import net.fortuna.ical4j.model.property.DtStart
 import org.junit.Test
@@ -38,9 +39,10 @@ class StartTimeHandlerTest {
             Events.DTSTART to 1592697600000L,   // 21/06/2020
             Events.EVENT_TIMEZONE to AndroidTimeUtils.TZID_UTC
         ))
+
         handler.process(entity, entity, result)
-        val localDate = LocalDate.of(2020, 6, 21)
-        assertEquals(DtStart(localDate), result.dtStart<LocalDate>())
+
+        result.dtStart<LocalDate>() shouldBe DtStart(LocalDate.of(2020, 6, 21))
     }
 
     @Test
@@ -50,9 +52,10 @@ class StartTimeHandlerTest {
             Events.DTSTART to 1592733600000L,   // 21/06/2020 12:00 +0200
             Events.EVENT_TIMEZONE to "Europe/Vienna"
         ))
+
         handler.process(entity, entity, result)
-        val viennaDateTime = ZonedDateTime.of(2020, 6, 21, 12, 0, 0, 0, tzVienna)
-        assertEquals(DtStart(viennaDateTime), result.dtStart<ZonedDateTime>())
+
+        result.dtStart<ZonedDateTime>() shouldBe DtStart(ZonedDateTime.of(2020, 6, 21, 12, 0, 0, 0, tzVienna))
     }
 
     @Test
@@ -65,13 +68,16 @@ class StartTimeHandlerTest {
 
         handler.process(entity, entity, result)
 
-        assertEquals(DtStart(dateTimeValue("20200621T100000Z")), result.dtStart<Instant>())
+        result.dtStart<Instant>() shouldBe DtStart(dateTimeValue("20200621T100000Z"))
     }
 
-    @Test(expected = InvalidLocalResourceException::class)
+    @Test
     fun `No start time`() {
         val entity = Entity(ContentValues())
-        handler.process(entity, entity, VEvent())
+
+        shouldThrow<InvalidLocalResourceException> {
+            handler.process(entity, entity, VEvent())
+        }
     }
 
 }

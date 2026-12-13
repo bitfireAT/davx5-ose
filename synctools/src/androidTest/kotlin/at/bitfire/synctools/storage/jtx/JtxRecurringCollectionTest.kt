@@ -8,82 +8,60 @@ import android.accounts.Account
 import android.content.ContentValues
 import android.content.Entity
 import androidx.core.content.contentValuesOf
-import androidx.test.platform.app.InstrumentationRegistry
-import at.bitfire.synctools.storage.LocalStorageClient
 import at.bitfire.synctools.storage.LocalStorageException
-import at.bitfire.synctools.storage.TaskProvider
-import at.bitfire.synctools.test.GrantPermissionOrSkipRule
-import at.bitfire.synctools.test.assertJtxObjectAndExceptionsEqual
+import at.bitfire.synctools.test.containColumnsOf
 import at.bitfire.synctools.test.withJtxId
 import at.bitfire.synctools.verifyCompat
 import at.techbee.jtx.JtxContract
 import at.techbee.jtx.JtxContract.JtxICalObject.Component
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.should
 import io.mockk.junit4.MockKRule
 import io.mockk.spyk
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import org.junit.After
-import org.junit.AfterClass
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
-import org.junit.BeforeClass
-import org.junit.ClassRule
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import java.util.UUID
 
-class JtxRecurringCollectionTest {
-
-    companion object {
-
-        @JvmField
-        @ClassRule
-        val permissionRule = GrantPermissionOrSkipRule(TaskProvider.ProviderName.JtxBoard.permissions.toSet())
-
-        private val testAccount = Account(
-            JtxRecurringCollectionTest::class.java.name,
-            JtxContract.JtxCollection.TEST_ACCOUNT_TYPE
-        )
-
-        private lateinit var client: LocalStorageClient
-        private lateinit var provider: JtxCollectionProvider
-        private lateinit var collection: JtxCollection
-        private lateinit var recurringCollection: JtxRecurringCollection
-
-        @BeforeClass
-        @JvmStatic
-        fun setUpClass() {
-            val context = InstrumentationRegistry.getInstrumentation().targetContext
-            val contentProviderClient = context.contentResolver.acquireContentProviderClient(JtxContract.AUTHORITY)!!
-            client = LocalStorageClient(contentProviderClient)
-            provider = JtxCollectionProvider(testAccount, client)
-            collection = provider.createAndGetCollection(contentValuesOf(
-                JtxContract.JtxCollection.URL to "https://example.com/recurring-test",
-                JtxContract.JtxCollection.DISPLAYNAME to "Recurring Test Collection",
-                JtxContract.JtxCollection.SUPPORTSVTODO to true,
-                JtxContract.JtxCollection.SUPPORTSVJOURNAL to true
-            ))
-            recurringCollection = spyk(JtxRecurringCollection(collection))
-        }
-
-        @AfterClass
-        @JvmStatic
-        fun tearDownClass() {
-            collection.delete()
-            client.close()
-        }
-
-    }
+class JtxRecurringCollectionTest : JtxProviderTest() {
 
     @get:Rule
     val mockkRule = MockKRule(this)
 
+    private val testAccount = Account(
+        JtxRecurringCollectionTest::class.java.name,
+        JtxContract.JtxCollection.TEST_ACCOUNT_TYPE
+    )
+
+    private lateinit var provider: JtxCollectionProvider
+    private lateinit var collection: JtxCollection
+    private lateinit var recurringCollection: JtxRecurringCollection
+
+    @Before
+    override fun prepare() {
+        super.prepare()
+        provider = JtxCollectionProvider(testAccount, client)
+        collection = provider.createAndGetCollection(contentValuesOf(
+            JtxContract.JtxCollection.URL to "https://example.com/recurring-test",
+            JtxContract.JtxCollection.DISPLAYNAME to "Recurring Test Collection",
+            JtxContract.JtxCollection.SUPPORTSVTODO to true,
+            JtxContract.JtxCollection.SUPPORTSVJOURNAL to true
+        ))
+        recurringCollection = spyk(JtxRecurringCollection(collection))
+    }
+
     @After
-    fun cleanUp() {
-        collection.deleteAllJtxObjects()
+    override fun shutdown() {
+        collection.delete()
+        super.shutdown()
     }
 
 
@@ -96,7 +74,7 @@ class JtxRecurringCollectionTest {
 
         // verify stored data
         val result = recurringCollection.getById(mainId)
-        assertJtxObjectAndExceptionsEqual(addedWithId, result!!, onlyFieldsInExpected = true)
+        result.shouldNotBeNull() should containColumnsOf(addedWithId)
     }
 
     @Test
@@ -109,7 +87,7 @@ class JtxRecurringCollectionTest {
             "${JtxContract.JtxICalObject.UID}=?",
             arrayOf(uid)
         )
-        assertJtxObjectAndExceptionsEqual(addedWithId, result!!, onlyFieldsInExpected = true)
+        result.shouldNotBeNull() should containColumnsOf(addedWithId)
     }
 
     @Test
@@ -160,8 +138,8 @@ class JtxRecurringCollectionTest {
 
         val orderedResult = result.sortedBy { it.main.entityValues.getAsLong(JtxContract.JtxICalObject.ID) }
         assertEquals(2, orderedResult.size)
-        assertJtxObjectAndExceptionsEqual(obj1.withJtxId(id1), orderedResult[0], onlyFieldsInExpected = true)
-        assertJtxObjectAndExceptionsEqual(obj2.withJtxId(id2), orderedResult[1], onlyFieldsInExpected = true)
+        orderedResult[0] should containColumnsOf(obj1.withJtxId(id1))
+        orderedResult[1] should containColumnsOf(obj2.withJtxId(id2))
     }
 
     @Test
@@ -233,11 +211,7 @@ class JtxRecurringCollectionTest {
         }
 
         val result = recurringCollection.getById(addedId)
-        assertJtxObjectAndExceptionsEqual(
-            updatedObj.toJtxObjectAndExceptions().withJtxId(addedId),
-            result!!,
-            onlyFieldsInExpected = true
-        )
+        result.shouldNotBeNull() should containColumnsOf(updatedObj.toJtxObjectAndExceptions().withJtxId(addedId))
     }
 
     @Test
@@ -575,16 +549,14 @@ class JtxRecurringCollectionTest {
         // should update main object and purge the deleted exception
         recurringCollection.processDeletedExceptions()
 
-        val result = recurringCollection.getById(mainId)!!
-        assertJtxObjectAndExceptionsEqual(
-            JtxObjectAndExceptions(
-                main = Entity(ContentValues(mainValues).apply {
-                    put(JtxContract.JtxICalObject.DIRTY, 1)
-                    put(JtxContract.JtxICalObject.SEQUENCE, 16)
-                }),
-                exceptions = listOf(exNotDeleted)
-            ), result, onlyFieldsInExpected = true
-        )
+        val result = recurringCollection.getById(mainId).shouldNotBeNull()
+        result should containColumnsOf(JtxObjectAndExceptions(
+            main = Entity(ContentValues(mainValues).apply {
+                put(JtxContract.JtxICalObject.DIRTY, 1)
+                put(JtxContract.JtxICalObject.SEQUENCE, 16)
+            }),
+            exceptions = listOf(exNotDeleted)
+        ))
     }
 
     @Test
@@ -626,18 +598,16 @@ class JtxRecurringCollectionTest {
         // should mark main as dirty and increase exception SEQUENCE
         recurringCollection.processDirtyExceptions()
 
-        val result = recurringCollection.getById(mainId)!!
-        assertJtxObjectAndExceptionsEqual(
-            JtxObjectAndExceptions(
-                main = Entity(ContentValues(mainValues).apply {
-                    put(JtxContract.JtxICalObject.DIRTY, 1)
-                }),
-                exceptions = listOf(Entity(ContentValues(exDirtyValues).apply {
-                    put(JtxContract.JtxICalObject.DIRTY, 0)
-                    put(JtxContract.JtxICalObject.SEQUENCE, 2)
-                }))
-            ), result, onlyFieldsInExpected = true
-        )
+        val result = recurringCollection.getById(mainId).shouldNotBeNull()
+        result should containColumnsOf(JtxObjectAndExceptions(
+            main = Entity(ContentValues(mainValues).apply {
+                put(JtxContract.JtxICalObject.DIRTY, 1)
+            }),
+            exceptions = listOf(Entity(ContentValues(exDirtyValues).apply {
+                put(JtxContract.JtxICalObject.DIRTY, 0)
+                put(JtxContract.JtxICalObject.SEQUENCE, 2)
+            }))
+        ))
     }
 
     @Test

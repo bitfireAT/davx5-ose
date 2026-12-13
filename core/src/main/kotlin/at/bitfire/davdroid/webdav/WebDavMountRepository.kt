@@ -6,7 +6,6 @@ package at.bitfire.davdroid.webdav
 
 import android.content.Context
 import android.provider.DocumentsContract
-import at.bitfire.davdroid.R
 import at.bitfire.davdroid.db.AppDatabase
 import at.bitfire.davdroid.db.WebDavMount
 import at.bitfire.davdroid.di.qualifier.IoDispatcher
@@ -27,9 +26,6 @@ class WebDavMountRepository @Inject constructor(
 
     private val mountDao = db.webDavMountDao()
     private val documentDao = db.webDavDocumentDao()
-
-    /** authority of our WebDAV document provider ([DavDocumentsProvider]) */
-    private val authority = context.getString(R.string.webdav_authority)
 
     /**
      * Checks whether an HTTP endpoint supports WebDAV and if it does, adds it as a new WebDAV mount.
@@ -83,13 +79,13 @@ class WebDavMountRepository @Inject constructor(
         val resolver = context.contentResolver
 
         withContext(ioDispatcher) {
-            // query root document of each mount to refresh quota
+            // list the root folder of each mount, which refreshes its quota
             mountDao.getAll().forEach { mount ->
                 documentDao.getOrCreateRoot(mount).let { root ->
                     var loading = true
                     while (loading) {
-                        val rootDocumentUri = DocumentsContract.buildChildDocumentsUri(authority, root.id.toString())
-                        resolver.query(rootDocumentUri, null, null, null, null)?.use { cursor ->
+                        val rootChildrenUri = DocumentProviderUtils.childrenUri(context, root.id)
+                        resolver.query(rootChildrenUri, null, null, null, null)?.use { cursor ->
                             loading = cursor.extras.getBoolean(DocumentsContract.EXTRA_LOADING)
                         }
 

@@ -9,8 +9,8 @@ import android.content.Entity
 import androidx.core.content.contentValuesOf
 import at.bitfire.DefaultTimezoneRule
 import at.bitfire.synctools.mapping.tasks.VToDoUtil
-import at.bitfire.synctools.test.assertContentValuesEqual
 import at.bitfire.synctools.util.AndroidTimeUtils.toTimestamp
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.property.Completed
 import org.dmfs.tasks.contract.TaskContract.Tasks
 import org.junit.Rule
@@ -37,10 +37,10 @@ class CompletedBuilderTest {
             from = VToDoUtil.build(),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldBe contentValuesOf(
             Tasks.COMPLETED to null,
             Tasks.COMPLETED_IS_ALLDAY to 0
-        ), result.entityValues)
+        )
     }
 
     @Test
@@ -51,10 +51,10 @@ class CompletedBuilderTest {
             from = VToDoUtil.build(Completed(instant)),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldBe contentValuesOf(
             Tasks.COMPLETED to 1_000_000L,
             Tasks.COMPLETED_IS_ALLDAY to 0
-        ), result.entityValues)
+        )
     }
 
     @Test
@@ -69,10 +69,10 @@ class CompletedBuilderTest {
         // floating date-time is interpreted as UTC date-time
         val expectedTimestamp = LocalDateTime.of(2024, 6, 1, 12, 0, 0)
             .toInstant(ZoneOffset.UTC).toTimestamp()
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldBe contentValuesOf(
             Tasks.COMPLETED to expectedTimestamp,
             Tasks.COMPLETED_IS_ALLDAY to 0
-        ), result.entityValues)
+        )
     }
 
 }

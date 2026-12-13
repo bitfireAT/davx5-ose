@@ -9,7 +9,7 @@ import android.content.Entity
 import android.provider.CalendarContract.Events
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.icalendar.propertyListOf
-import at.bitfire.synctools.test.assertContentValuesEqual
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VEvent
 import net.fortuna.ical4j.model.parameter.Email
 import net.fortuna.ical4j.model.property.Attendee
@@ -27,20 +27,23 @@ class OrganizerBuilderTest {
     @Test
     fun `Event is not group-scheduled`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent(propertyListOf(Organizer("mailto:organizer@example.com"))),
             main = VEvent(),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+
+        result.entityValues shouldBe contentValuesOf(
             Events.ORGANIZER to ownerAccount,
             Events.HAS_ATTENDEE_DATA to 0
-        ), result.entityValues)
+        )
     }
 
     @Test
     fun `ORGANIZER is email address`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent(propertyListOf(Organizer("mailto:organizer@example.com"))).apply {
                 // at least one attendee to make event group-scheduled
@@ -49,15 +52,17 @@ class OrganizerBuilderTest {
             main = VEvent(),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+
+        result.entityValues shouldBe contentValuesOf(
             Events.ORGANIZER to "organizer@example.com",
             Events.HAS_ATTENDEE_DATA to 1
-        ), result.entityValues)
+        )
     }
 
     @Test
     fun `ORGANIZER is custom URI`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent(propertyListOf(Organizer("local-id:user"))).apply {
                 // at least one attendee to make event group-scheduled
@@ -66,15 +71,17 @@ class OrganizerBuilderTest {
             main = VEvent(),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+
+        result.entityValues shouldBe contentValuesOf(
             Events.ORGANIZER to ownerAccount,
             Events.HAS_ATTENDEE_DATA to 1
-        ), result.entityValues)
+        )
     }
 
     @Test
     fun `ORGANIZER is custom URI with email parameter`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent(propertyListOf(
                 Organizer("local-id:user")
@@ -84,10 +91,11 @@ class OrganizerBuilderTest {
             main = VEvent(),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+
+        result.entityValues shouldBe contentValuesOf(
             Events.ORGANIZER to "organizer@example.com",
             Events.HAS_ATTENDEE_DATA to 1
-        ), result.entityValues)
+        )
     }
 
 }

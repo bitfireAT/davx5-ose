@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.Bundle
 import androidx.test.runner.AndroidJUnitRunner
 import at.bitfire.davdroid.di.TestCoroutineDispatchersModule
+import at.bitfire.synctools.test.registerProviderEqs
 import dagger.hilt.android.testing.HiltTestApplication
 import java.util.logging.LogManager
 
@@ -34,6 +35,9 @@ class HiltTestRunner : AndroidJUnitRunner() {
 
         // set synchronized main dispatcher for tests (especially runTest)
         TestCoroutineDispatchersModule.initMainDispatcher()
+
+        // compare provider rows with plain shouldBe
+        registerProviderEqs()
     }
 
 }

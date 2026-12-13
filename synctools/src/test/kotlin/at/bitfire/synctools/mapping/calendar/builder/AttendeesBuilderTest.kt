@@ -10,7 +10,12 @@ import android.provider.CalendarContract.Attendees
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.icalendar.plusAssign
 import at.bitfire.synctools.storage.calendar.AndroidCalendar
-import at.bitfire.synctools.test.assertContentValuesEqual
+import at.bitfire.synctools.test.containColumnsOf
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.collections.shouldBeSingle
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.should
+import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
 import net.fortuna.ical4j.model.component.VEvent
@@ -21,8 +26,6 @@ import net.fortuna.ical4j.model.parameter.PartStat
 import net.fortuna.ical4j.model.parameter.Role
 import net.fortuna.ical4j.model.property.Attendee
 import net.fortuna.ical4j.model.property.Organizer
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -41,6 +44,7 @@ class AttendeesBuilderTest {
     @Test
     fun `Attendee is email address`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent().apply {
                 this += Attendee("mailto:attendee1@example.com")
@@ -48,12 +52,14 @@ class AttendeesBuilderTest {
             main = VEvent(),
             to = result
         )
+
         assertAttendee(result, Attendees.ATTENDEE_EMAIL to "attendee1@example.com")
     }
 
     @Test
     fun `Attendee is HTTPS URL`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent().apply {
                 this += Attendee("https://example.com/principals/attendee")
@@ -61,6 +67,7 @@ class AttendeesBuilderTest {
             main = VEvent(),
             to = result
         )
+
         assertAttendee(result,
             Attendees.ATTENDEE_ID_NAMESPACE to "https",
             Attendees.ATTENDEE_IDENTITY to "//example.com/principals/attendee"
@@ -70,6 +77,7 @@ class AttendeesBuilderTest {
     @Test
     fun `Attendee is custom URI with EMAIL parameter`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent().apply {
                 this += Attendee("sample:uri").apply {
@@ -79,6 +87,7 @@ class AttendeesBuilderTest {
             main = VEvent(),
             to = result
         )
+
         assertAttendee(result,
             Attendees.ATTENDEE_ID_NAMESPACE to "sample",
             Attendees.ATTENDEE_IDENTITY to "uri",
@@ -89,6 +98,7 @@ class AttendeesBuilderTest {
     @Test
     fun `Attendee has CN parameter`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent().apply {
                 this += Attendee("mailto:attendee@example.com").apply {
@@ -98,6 +108,7 @@ class AttendeesBuilderTest {
             main = VEvent(),
             to = result
         )
+
         assertAttendee(result, Attendees.ATTENDEE_NAME to "Sample Attendee")
     }
 
@@ -107,6 +118,7 @@ class AttendeesBuilderTest {
             // REQ-PARTICIPANT (default, includes unknown values)
             for (role in arrayOf(Role.REQ_PARTICIPANT, Role("x-custom-role"), null)) {
                 val reqParticipant = Entity(ContentValues())
+
                 builder.build(
                     from = VEvent().apply {
                         this += Attendee("mailto:attendee@example.com").apply {
@@ -119,6 +131,7 @@ class AttendeesBuilderTest {
                     main = VEvent(),
                     to = reqParticipant
                 )
+
                 assertAttendee(reqParticipant,
                     Attendees.ATTENDEE_TYPE to Attendees.TYPE_REQUIRED,
                     Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_ATTENDEE
@@ -127,6 +140,7 @@ class AttendeesBuilderTest {
 
             // OPT-PARTICIPANT
             val optParticipant = Entity(ContentValues())
+
             builder.build(
                 from = VEvent().apply {
                     this += Attendee("mailto:attendee@example.com").apply {
@@ -138,6 +152,7 @@ class AttendeesBuilderTest {
                 main = VEvent(),
                 to = optParticipant
             )
+
             assertAttendee(optParticipant,
                 Attendees.ATTENDEE_TYPE to Attendees.TYPE_OPTIONAL,
                 Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_ATTENDEE
@@ -145,6 +160,7 @@ class AttendeesBuilderTest {
 
             // NON-PARTICIPANT
             val nonParticipant = Entity(ContentValues())
+
             builder.build(
                 from = VEvent().apply {
                     this += Attendee("mailto:attendee@example.com").apply {
@@ -156,6 +172,7 @@ class AttendeesBuilderTest {
                 main = VEvent(),
                 to = nonParticipant
             )
+
             assertAttendee(nonParticipant,
                 Attendees.ATTENDEE_TYPE to Attendees.TYPE_NONE,
                 Attendees.ATTENDEE_RELATIONSHIP to Attendees.RELATIONSHIP_ATTENDEE
@@ -168,6 +185,7 @@ class AttendeesBuilderTest {
         // REQ-PARTICIPANT (default, includes unknown values)
         for (role in arrayOf(Role.REQ_PARTICIPANT, Role("x-custom-role"), null)) {
             val reqParticipant = Entity(ContentValues())
+
             builder.build(
                 from = VEvent().apply {
                     this += Attendee("mailto:attendee@example.com").apply {
@@ -179,6 +197,7 @@ class AttendeesBuilderTest {
                 main = VEvent(),
                 to = reqParticipant
             )
+
             assertAttendee(
                 reqParticipant,
                 Attendees.ATTENDEE_TYPE to Attendees.TYPE_REQUIRED,
@@ -188,6 +207,7 @@ class AttendeesBuilderTest {
 
         // OPT-PARTICIPANT
         val optParticipant = Entity(ContentValues())
+
         builder.build(
             from = VEvent().apply {
                 this += Attendee("mailto:attendee@example.com").apply {
@@ -198,6 +218,7 @@ class AttendeesBuilderTest {
             main = VEvent(),
             to = optParticipant
         )
+
         assertAttendee(
             optParticipant,
             Attendees.ATTENDEE_TYPE to Attendees.TYPE_OPTIONAL,
@@ -206,6 +227,7 @@ class AttendeesBuilderTest {
 
         // NON-PARTICIPANT
         val nonParticipant = Entity(ContentValues())
+
         builder.build(
             from = VEvent().apply {
                 this += Attendee("mailto:attendee@example.com").apply {
@@ -216,6 +238,7 @@ class AttendeesBuilderTest {
             main = VEvent(),
             to = nonParticipant
         )
+
         assertAttendee(
             nonParticipant,
             Attendees.ATTENDEE_TYPE to Attendees.TYPE_NONE,
@@ -228,6 +251,7 @@ class AttendeesBuilderTest {
         // REQ-PARTICIPANT (default, includes unknown values)
         for (role in arrayOf(Role.REQ_PARTICIPANT, Role("x-custom-role"), null)) {
             val reqParticipant = Entity(ContentValues())
+
             builder.build(
                 from = VEvent().apply {
                     this += Attendee("mailto:attendee@example.com").apply {
@@ -239,6 +263,7 @@ class AttendeesBuilderTest {
                 main = VEvent(),
                 to = reqParticipant
             )
+
             assertAttendee(
                 reqParticipant,
                 Attendees.ATTENDEE_TYPE to Attendees.TYPE_REQUIRED,
@@ -248,6 +273,7 @@ class AttendeesBuilderTest {
 
         // OPT-PARTICIPANT
         val optParticipant = Entity(ContentValues())
+
         builder.build(
             from = VEvent().apply {
                 this += Attendee("mailto:attendee@example.com").apply {
@@ -258,6 +284,7 @@ class AttendeesBuilderTest {
             main = VEvent(),
             to = optParticipant
         )
+
         assertAttendee(
             optParticipant,
             Attendees.ATTENDEE_TYPE to Attendees.TYPE_OPTIONAL,
@@ -266,6 +293,7 @@ class AttendeesBuilderTest {
 
         // NON-PARTICIPANT
         val nonParticipant = Entity(ContentValues())
+
         builder.build(
             from = VEvent().apply {
                 this += Attendee("mailto:attendee@example.com").apply {
@@ -276,6 +304,7 @@ class AttendeesBuilderTest {
             main = VEvent(),
             to = nonParticipant
         )
+
         assertAttendee(
             nonParticipant,
             Attendees.ATTENDEE_TYPE to Attendees.TYPE_NONE,
@@ -287,6 +316,7 @@ class AttendeesBuilderTest {
     fun `Attendee has user-type RESOURCE`() {
         for (role in arrayOf(null, Role.REQ_PARTICIPANT, Role.OPT_PARTICIPANT, Role.NON_PARTICIPANT, Role("X-CUSTOM-ROLE"))) {
             val result = Entity(ContentValues())
+
             builder.build(
                 from = VEvent().apply {
                     this += Attendee("mailto:attendee@example.com").apply {
@@ -298,6 +328,7 @@ class AttendeesBuilderTest {
                 main = VEvent(),
                 to = result
             )
+
             assertAttendee(
                 result,
                 Attendees.ATTENDEE_TYPE to Attendees.TYPE_RESOURCE,
@@ -307,6 +338,7 @@ class AttendeesBuilderTest {
 
         // CHAIR
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent().apply {
                 this += Attendee("mailto:attendee@example.com").apply {
@@ -317,6 +349,7 @@ class AttendeesBuilderTest {
             main = VEvent(),
             to = result
         )
+
         assertAttendee(
             result,
             Attendees.ATTENDEE_TYPE to Attendees.TYPE_RESOURCE,
@@ -328,6 +361,7 @@ class AttendeesBuilderTest {
     fun `Attendee has user-type ROOM`() {
         for (role in arrayOf(null, Role.CHAIR, Role.REQ_PARTICIPANT, Role.OPT_PARTICIPANT, Role.NON_PARTICIPANT, Role("X-CUSTOM-ROLE"))) {
             val result = Entity(ContentValues())
+
             builder.build(
                 from = VEvent().apply {
                     this += Attendee("mailto:attendee@example.com").apply {
@@ -339,6 +373,7 @@ class AttendeesBuilderTest {
                 main = VEvent(),
                 to = result
             )
+
             assertAttendee(
                 result,
                 Attendees.ATTENDEE_TYPE to Attendees.TYPE_RESOURCE,
@@ -351,6 +386,7 @@ class AttendeesBuilderTest {
     fun `Attendee has role CHAIR`() {
         for (cuType in arrayOf(null, CuType.INDIVIDUAL, CuType.UNKNOWN, CuType.GROUP, CuType("x-custom-cutype"))) {
             val result = Entity(ContentValues())
+
             builder.build(
                 from = VEvent().apply {
                     this += Attendee("mailto:attendee@example.com").apply {
@@ -362,6 +398,7 @@ class AttendeesBuilderTest {
                 main = VEvent(),
                 to = result
             )
+
             assertAttendee(
                 result,
                 Attendees.ATTENDEE_TYPE to Attendees.TYPE_REQUIRED,
@@ -373,6 +410,7 @@ class AttendeesBuilderTest {
     @Test
     fun `Attendee is ORGANIZER`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent().apply {
                 this += Attendee(URI("mailto", accountName, null))
@@ -380,6 +418,7 @@ class AttendeesBuilderTest {
             main = VEvent(),
             to = result
         )
+
         assertAttendee(
             result,
             Attendees.ATTENDEE_EMAIL to accountName,
@@ -391,6 +430,7 @@ class AttendeesBuilderTest {
     @Test
     fun `Attendee has no participation status`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent().apply {
                 this += Attendee("mailto:attendee@example.com")
@@ -398,12 +438,14 @@ class AttendeesBuilderTest {
             main = VEvent(),
             to = result
         )
+
         assertAttendee(result, Attendees.ATTENDEE_STATUS to Attendees.ATTENDEE_STATUS_INVITED)
     }
 
     @Test
     fun `Attendee has participation status NEEDS-ACTION`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent().apply {
                 this += Attendee("mailto:attendee@example.com").apply {
@@ -413,12 +455,14 @@ class AttendeesBuilderTest {
             main = VEvent(),
             to = result
         )
+
         assertAttendee(result, Attendees.ATTENDEE_STATUS to Attendees.ATTENDEE_STATUS_INVITED)
     }
 
     @Test
     fun `Attendee has participation status ACCEPTED`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent().apply {
                 this += Attendee("mailto:attendee@example.com").apply {
@@ -428,12 +472,14 @@ class AttendeesBuilderTest {
             main = VEvent(),
             to = result
         )
+
         assertAttendee(result, Attendees.ATTENDEE_STATUS to Attendees.ATTENDEE_STATUS_ACCEPTED)
     }
 
     @Test
     fun `Attendee has participation status DECLINED`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent().apply {
                 this += Attendee("mailto:attendee@example.com").apply {
@@ -443,12 +489,14 @@ class AttendeesBuilderTest {
             main = VEvent(),
             to = result
         )
+
         assertAttendee(result, Attendees.ATTENDEE_STATUS to Attendees.ATTENDEE_STATUS_DECLINED)
     }
 
     @Test
     fun `Attendee has participation status TENTATIVE`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent().apply {
                 this += Attendee("mailto:attendee@example.com").apply {
@@ -458,12 +506,14 @@ class AttendeesBuilderTest {
             main = VEvent(),
             to = result
         )
+
         assertAttendee(result, Attendees.ATTENDEE_STATUS to Attendees.ATTENDEE_STATUS_TENTATIVE)
     }
 
     @Test
     fun `Attendee has participation status DELEGATED`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent().apply {
                 this += Attendee("mailto:attendee@example.com").apply {
@@ -473,12 +523,14 @@ class AttendeesBuilderTest {
             main = VEvent(),
             to = result
         )
+
         assertAttendee(result, Attendees.ATTENDEE_STATUS to Attendees.ATTENDEE_STATUS_NONE)
     }
 
     @Test
     fun `Attendee has custom participation status`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent().apply {
                 this += Attendee("mailto:attendee@example.com").apply {
@@ -488,41 +540,50 @@ class AttendeesBuilderTest {
             main = VEvent(),
             to = result
         )
+
         assertAttendee(result, Attendees.ATTENDEE_STATUS to Attendees.ATTENDEE_STATUS_INVITED)
     }
 
 
     @Test
-    fun testOrganizerEmail_None() {
-        assertNull(builder.organizerEmail(VEvent()))
+    fun `organizerEmail() without organizer`() {
+        val result = builder.organizerEmail(VEvent())
+
+        result.shouldBeNull()
     }
 
     @Test
-    fun testOrganizerEmail_EmailParameter() {
-        assertEquals("organizer@example.com", builder.organizerEmail(VEvent().apply {
+    fun `organizerEmail() from EMAIL parameter`() {
+        val event = VEvent().apply {
             this += Organizer("SomeFancyOrganizer").apply {
                 add<Attendee>(Email("organizer@example.com"))
             }
-        }))
+        }
+
+        val result = builder.organizerEmail(event)
+
+        result shouldBe "organizer@example.com"
     }
 
     @Test
-    fun testOrganizerEmail_MailtoValue() {
-        assertEquals("organizer@example.com", builder.organizerEmail(VEvent().apply {
+    fun `organizerEmail() from mailto value`() {
+        val event = VEvent().apply {
             this += Organizer("mailto:organizer@example.com")
-        }))
+        }
+
+        val result = builder.organizerEmail(event)
+
+        result shouldBe "organizer@example.com"
     }
 
 
     // helpers
 
-    private fun assertAttendee(result: Entity, vararg values: Pair<String, Any?>) {
-        assertEquals(1, result.subValues.size)
-        assertContentValuesEqual(
-            contentValuesOf(*values),
-            result.subValues.first { it.uri == Attendees.CONTENT_URI }.values,
-            onlyFieldsInExpected = true
-        )
+    private fun assertAttendee(result: Entity, vararg expected: Pair<String, Any?>) {
+        assertSoftly(result.subValues.shouldBeSingle()) {
+            uri shouldBe Attendees.CONTENT_URI
+            values should containColumnsOf(contentValuesOf(*expected))
+        }
     }
 
 }

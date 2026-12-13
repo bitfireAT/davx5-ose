@@ -9,7 +9,7 @@ import android.content.Entity
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.icalendar.propertyListOf
 import at.bitfire.synctools.storage.calendar.EventsContract
-import at.bitfire.synctools.test.assertContentValuesEqual
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VEvent
 import net.fortuna.ical4j.model.property.Sequence
 import org.junit.Test
@@ -24,40 +24,46 @@ class SequenceBuilderTest {
     @Test
     fun `No SEQUENCE`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent(),
             main = VEvent(),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+
+        result.entityValues shouldBe contentValuesOf(
             EventsContract.COLUMN_SEQUENCE to 0
-        ), result.entityValues)
+        )
     }
 
     @Test
     fun `SEQUENCE is 0`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent(propertyListOf(Sequence(0))),
             main = VEvent(),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+
+        result.entityValues shouldBe contentValuesOf(
             EventsContract.COLUMN_SEQUENCE to 0
-        ), result.entityValues)
+        )
     }
 
     @Test
     fun `SEQUENCE is 1`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent(propertyListOf(Sequence(1))),
             main = VEvent(),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+
+        result.entityValues shouldBe contentValuesOf(
             EventsContract.COLUMN_SEQUENCE to 1
-        ), result.entityValues)
+        )
     }
 
 }
