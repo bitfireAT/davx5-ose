@@ -7,6 +7,7 @@ package at.bitfire.synctools.icalendar
 import at.bitfire.dateTimeValue
 import at.bitfire.synctools.icalendar.validation.ICalPreprocessor
 import at.bitfire.synctools.util.getTimeZoneOrThrow
+import io.kotest.matchers.string.shouldContain
 import net.fortuna.ical4j.data.CalendarBuilder
 import net.fortuna.ical4j.data.CalendarOutputter
 import net.fortuna.ical4j.model.Calendar
@@ -23,8 +24,10 @@ import net.fortuna.ical4j.model.parameter.Email
 import net.fortuna.ical4j.model.parameter.Value
 import net.fortuna.ical4j.model.property.Attendee
 import net.fortuna.ical4j.model.property.Completed
+import net.fortuna.ical4j.model.property.DtStamp
 import net.fortuna.ical4j.model.property.DtStart
 import net.fortuna.ical4j.model.property.ProdId
+import net.fortuna.ical4j.model.property.Uid
 import net.fortuna.ical4j.transform.compliance.DatePropertyRule
 import net.fortuna.ical4j.util.CompatibilityHints
 import org.junit.Assert.assertEquals
@@ -229,6 +232,26 @@ class Ical4jTest {
             Duration.ofHours(5),
             Duration.ofMillis(offset.toLong())
         )
+    }
+
+    @Test
+    fun `TZ without DST (Moscow, Darwin) keeps wall-clock time when generating iCalendar`() {
+        // https://github.com/bitfireAT/davx5-ose/issues/3125, https://github.com/bitfireAT/davx5/issues/1021
+        // ical4j 4.4.0 used TZOFFSETFROM instead of TZOFFSETTO for zones whose last transition is in the past,
+        // so DTSTART was written 1 hour off.
+        for (tzId in listOf("Europe/Moscow", "Australia/Darwin")) {
+            val start = ZonedDateTime.of(2026, 12, 10, 5, 0, 0, 0, ZoneId.of(tzId))
+            val vEvent = VEvent()
+            vEvent += DtStart(start)
+            vEvent += Uid("regression-test")
+            vEvent += DtStamp("20261210T000000Z")
+
+            val writer = StringWriter()
+            ICalendarGenerator().write(AssociatedEvents(main = vEvent, exceptions = emptyList(), prodId = null), writer)
+
+            val ics = writer.toString()
+            ics shouldContain "DTSTART;TZID=$tzId:20261210T050000"
+        }
     }
 
     @Test
