@@ -4,14 +4,12 @@
 
 package at.bitfire.davdroid.sync
 
-import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.drawable.BitmapDrawable
 import androidx.annotation.WorkerThread
 import androidx.core.app.NotificationCompat
-import androidx.core.app.TaskStackBuilder
 import androidx.core.net.toUri
 import at.bitfire.davdroid.R
 import at.bitfire.davdroid.permissions.PermissionUtils
@@ -24,6 +22,7 @@ import at.bitfire.davdroid.settings.Settings
 import at.bitfire.davdroid.settings.SettingsManager
 import at.bitfire.davdroid.ui.NotificationRegistry
 import at.bitfire.davdroid.ui.hasHandler
+import at.bitfire.davdroid.ui.toPendingIntent
 import at.bitfire.davdroid.util.hasProvider
 import at.bitfire.synctools.storage.TaskProvider
 import at.bitfire.synctools.storage.TaskProvider.ProviderName
@@ -128,14 +127,9 @@ class TasksAppManager @Inject constructor(
             }
 
             val intent = Intent(Intent.ACTION_VIEW, "market://details?id=${e.provider.packageName}".toUri())
-            val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
 
             if (intent.hasHandler(context))
-                notify.setContentIntent(
-                    TaskStackBuilder.create(context)
-                        .addNextIntent(intent)
-                        .getPendingIntent(0, flags)
-                )
+                notify.setContentIntent(intent.toPendingIntent(context, withParentStack = false))
 
             notify.build()
         }

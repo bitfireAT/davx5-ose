@@ -4,12 +4,14 @@
 
 package at.bitfire.davdroid.ui
 
+import android.app.PendingIntent
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.widget.Toast
 import androidx.activity.result.ActivityResultLauncher
+import androidx.core.app.TaskStackBuilder
 import at.bitfire.davdroid.R
 import java.util.logging.Level
 import java.util.logging.Logger
@@ -40,6 +42,23 @@ object ActivityUtils {
  * @return whether there's an app that can handle this Intent
  */
 fun Intent.hasHandler(context: Context) = resolveActivity(context.packageManager) != null
+
+/**
+ * Creates an immutable activity [PendingIntent] for this Intent (request code 0).
+ *
+ * @param context          context to create the [PendingIntent] with
+ * @param withParentStack  whether to add the parent activities from the manifest; `false` for Intents of other apps
+ * @return the pending intent
+ */
+fun Intent.toPendingIntent(context: Context, withParentStack: Boolean = true): PendingIntent {
+    val builder = TaskStackBuilder.create(context)
+    if (withParentStack)
+        builder.addNextIntentWithParentStack(this)
+    else
+        builder.addNextIntent(this)
+    // only null with FLAG_NO_CREATE
+    return checkNotNull(builder.getPendingIntent(0, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+}
 
 /**
  * Starts an activity and handles the case that no app can handle the Intent.

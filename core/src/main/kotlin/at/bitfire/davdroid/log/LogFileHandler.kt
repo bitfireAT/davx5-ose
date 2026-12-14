@@ -4,17 +4,16 @@
 
 package at.bitfire.davdroid.log
 
-import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Process
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import androidx.core.app.TaskStackBuilder
 import at.bitfire.davdroid.R
 import at.bitfire.davdroid.ui.AppSettingsActivity
-import at.bitfire.davdroid.ui.debuginfo.DebugInfoActivity
 import at.bitfire.davdroid.ui.NotificationRegistry
+import at.bitfire.davdroid.ui.debuginfo.DebugInfoActivity
+import at.bitfire.davdroid.ui.toPendingIntent
 import at.bitfire.synctools.log.PlainTextFormatter
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.Closeable
@@ -113,9 +112,7 @@ class LogFileHandler @Inject constructor(
             val shareIntent = DebugInfoActivity.IntentBuilder(context)
                 .newTask()
                 .share()
-            val pendingShare = TaskStackBuilder.create(context)
-                .addNextIntentWithParentStack(shareIntent)
-                .getPendingIntent(0, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            val pendingShare = shareIntent.toPendingIntent(context)
             builder.addAction(
                 NotificationCompat.Action.Builder(
                     R.drawable.ic_share,
@@ -127,9 +124,7 @@ class LogFileHandler @Inject constructor(
             // add action to disable verbose logging
             val prefIntent = Intent(context, AppSettingsActivity::class.java)
             prefIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            val pendingPref = TaskStackBuilder.create(context)
-                .addNextIntentWithParentStack(prefIntent)
-                .getPendingIntent(0, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            val pendingPref = prefIntent.toPendingIntent(context)
             builder.addAction(
                 NotificationCompat.Action.Builder(
                     R.drawable.ic_settings,

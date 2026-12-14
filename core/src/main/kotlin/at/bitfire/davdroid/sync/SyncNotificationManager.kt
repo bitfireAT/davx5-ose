@@ -5,7 +5,6 @@
 package at.bitfire.davdroid.sync
 
 import android.app.PendingIntent
-import android.app.TaskStackBuilder
 import android.content.Context
 import android.content.Intent
 import android.provider.CalendarContract
@@ -24,6 +23,7 @@ import at.bitfire.davdroid.settings.SettingsManager
 import at.bitfire.davdroid.ui.NotificationRegistry
 import at.bitfire.davdroid.ui.account.AccountSettingsActivity
 import at.bitfire.davdroid.ui.debuginfo.DebugInfoActivity
+import at.bitfire.davdroid.ui.toPendingIntent
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -125,7 +125,7 @@ class SyncNotificationManager @AssistedInject constructor(
                 .setStyle(NotificationCompat.BigTextStyle(builder).bigText(message))
                 .setSubText(accountName)
                 .setOnlyAlertOnce(true)
-                .setContentIntent(buildPendingIntent(contentIntent))
+                .setContentIntent(contentIntent.toPendingIntent(context))
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
                 .setCategory(NotificationCompat.CATEGORY_ERROR)
                 .build()
@@ -220,7 +220,7 @@ class SyncNotificationManager @AssistedInject constructor(
                 .setStyle(NotificationCompat.BigTextStyle(builder).bigText(message))
                 .setSubText(accountName)
                 .setOnlyAlertOnce(true)
-                .setContentIntent(buildPendingIntent(contentIntent))
+                .setContentIntent(contentIntent.toPendingIntent(context))
                 .setPriority(priority)
                 .setCategory(NotificationCompat.CATEGORY_ERROR)
 
@@ -257,7 +257,7 @@ class SyncNotificationManager @AssistedInject constructor(
                 .setContentTitle(title)
                 .setContentText(context.getString(R.string.sync_invalid_resources_ignoring))
                 .setSubText(accountName)
-                .setContentIntent(buildPendingIntent(intent, withParentStack = false))
+                .setContentIntent(intent.toPendingIntent(context, withParentStack = false))
                 .setAutoCancel(true)
                 .setOnlyAlertOnce(true)
                 .priority = NotificationCompat.PRIORITY_LOW
@@ -312,18 +312,6 @@ class SyncNotificationManager @AssistedInject constructor(
                 .build()
         }
     }
-
-    /**
-     * Builds an immutable activity [PendingIntent] for a notification.
-     *
-     * @param intent           intent to launch
-     * @param withParentStack  whether to add the parent activity stack
-     * @return the pending intent
-     */
-    private fun buildPendingIntent(intent: Intent, withParentStack: Boolean = true): PendingIntent =
-        TaskStackBuilder.create(context)
-            .apply { if (withParentStack) addNextIntentWithParentStack(intent) else addNextIntent(intent) }
-            .getPendingIntent(0, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
     /**
      * Builds intent to go to debug information with the given exception, resource and remote address.
