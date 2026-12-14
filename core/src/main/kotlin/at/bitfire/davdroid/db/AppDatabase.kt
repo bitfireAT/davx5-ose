@@ -100,14 +100,14 @@ abstract class AppDatabase: RoomDatabase() {
                 }
 
                 override fun onDestructiveMigration(db: SupportSQLiteDatabase) {
-                    notificationRegistry.notifyIfPossible(NotificationRegistry.NOTIFY_DATABASE_CORRUPTED) {
+                    notificationRegistry.notifyIfPossible(NotificationRegistry.NOTIFY_DATABASE_CORRUPTED) { requestCode ->
                         val launcherIntent = Intent(context, AccountsActivity::class.java)
                         NotificationCompat.Builder(context, notificationRegistry.CHANNEL_GENERAL)
                             .setSmallIcon(R.drawable.ic_warning_notify)
                             .setContentTitle(context.getString(R.string.database_destructive_migration_title))
                             .setContentText(context.getString(R.string.database_destructive_migration_text))
                             .setCategory(NotificationCompat.CATEGORY_ERROR)
-                            .setContentIntent(launcherIntent.toPendingIntent(context, withParentStack = false))
+                            .setContentIntent(launcherIntent.toPendingIntent(context, requestCode, withParentStack = false))
                             .setAutoCancel(true)
                             .build()
                     }

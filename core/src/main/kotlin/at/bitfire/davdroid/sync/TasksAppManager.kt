@@ -104,7 +104,7 @@ class TasksAppManager @Inject constructor(
      */
     fun notifyProviderTooOld(e: TaskProvider.ProviderTooOldException) {
         val registry = notificationRegistry.get()
-        registry.notifyIfPossible(NotificationRegistry.NOTIFY_TASKS_PROVIDER_TOO_OLD) {
+        registry.notifyIfPossible(NotificationRegistry.NOTIFY_TASKS_PROVIDER_TOO_OLD) { requestCode ->
             val message = context.getString(R.string.sync_error_tasks_required_version, e.provider.minVersionName)
 
             val pm = context.packageManager
@@ -129,7 +129,7 @@ class TasksAppManager @Inject constructor(
             val intent = Intent(Intent.ACTION_VIEW, "market://details?id=${e.provider.packageName}".toUri())
 
             if (intent.hasHandler(context))
-                notify.setContentIntent(intent.toPendingIntent(context, withParentStack = false))
+                notify.setContentIntent(intent.toPendingIntent(context, requestCode, withParentStack = false))
 
             notify.build()
         }

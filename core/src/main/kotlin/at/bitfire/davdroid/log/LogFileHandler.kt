@@ -93,7 +93,7 @@ class LogFileHandler @Inject constructor(
     // notifications
 
     private fun showNotification() {
-        notificationRegistry.notifyIfPossible(NotificationRegistry.NOTIFY_VERBOSE_LOGGING) {
+        notificationRegistry.notifyIfPossible(NotificationRegistry.NOTIFY_VERBOSE_LOGGING) { requestCode ->
             val builder = NotificationCompat.Builder(context, notificationRegistry.CHANNEL_DEBUG)
             builder.setSmallIcon(R.drawable.ic_sd_card_notify)
                 .setContentTitle(context.getString(R.string.app_settings_logging))
@@ -112,7 +112,7 @@ class LogFileHandler @Inject constructor(
             val shareIntent = DebugInfoActivity.IntentBuilder(context)
                 .newTask()
                 .share()
-            val pendingShare = shareIntent.toPendingIntent(context)
+            val pendingShare = shareIntent.toPendingIntent(context, requestCode)
             builder.addAction(
                 NotificationCompat.Action.Builder(
                     R.drawable.ic_share,
@@ -124,7 +124,7 @@ class LogFileHandler @Inject constructor(
             // add action to disable verbose logging
             val prefIntent = Intent(context, AppSettingsActivity::class.java)
             prefIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            val pendingPref = prefIntent.toPendingIntent(context)
+            val pendingPref = prefIntent.toPendingIntent(context, requestCode)
             builder.addAction(
                 NotificationCompat.Action.Builder(
                     R.drawable.ic_settings,

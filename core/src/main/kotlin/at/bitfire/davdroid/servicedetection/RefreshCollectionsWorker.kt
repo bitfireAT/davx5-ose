@@ -226,12 +226,12 @@ class RefreshCollectionsWorker @AssistedInject constructor(
     }
 
     private fun notifyRefreshError(accountName: String, contentText: String, contentIntent: Intent) {
-        notificationRegistry.notifyIfPossible(NotificationRegistry.NOTIFY_REFRESH_COLLECTIONS, tag = serviceId.toString()) {
+        notificationRegistry.notifyIfPossible(NotificationRegistry.NOTIFY_REFRESH_COLLECTIONS, tag = serviceId.toString()) { requestCode ->
             NotificationCompat.Builder(applicationContext, notificationRegistry.CHANNEL_GENERAL)
                 .setSmallIcon(R.drawable.ic_sync_problem_notify)
                 .setContentTitle(applicationContext.getString(R.string.refresh_collections_worker_refresh_failed))
                 .setContentText(contentText)
-                .setContentIntent(contentIntent.toPendingIntent(applicationContext))
+                .setContentIntent(contentIntent.toPendingIntent(applicationContext, requestCode))
                 .setSubText(accountName)
                 .setCategory(NotificationCompat.CATEGORY_ERROR)
                 .build()
