@@ -21,7 +21,17 @@ interface AccountsCheckContract {
 
     sealed interface UiState {
         object Loading : UiState
-        data class Content(val accountStatuses: List<AccountStatus>) : UiState
+
+        data class Content(
+            val accountStatuses: List<AccountStatus>,
+            val deleteAccountDialog: DeleteAccountDialog? = null,
+        ) : UiState
+    }
+
+    sealed interface Event {
+        data class DeleteAccountClicked(val account: Account) : Event
+        data class DeleteAccountConfirmed(val account: Account) : Event
+        object DeleteAccountDialogDismissed : Event
     }
 
     /**
@@ -56,4 +66,9 @@ interface AccountsCheckContract {
                 get() = account.name
         }
     }
+
+    data class DeleteAccountDialog(
+        val account: Account,
+        val accountName: String,
+    )
 }

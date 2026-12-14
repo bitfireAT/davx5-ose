@@ -7,6 +7,7 @@ package at.bitfire.davdroid.ui.accountscheck
 import android.accounts.Account
 import app.cash.turbine.test
 import at.bitfire.davdroid.ui.accountscheck.AccountsCheckContract.AccountStatus
+import at.bitfire.davdroid.ui.accountscheck.AccountsCheckContract.Event
 import at.bitfire.davdroid.ui.accountscheck.AccountsCheckContract.UiState
 import at.bitfire.davdroid.ui.accountscheck.AccountsCheckContract.UseCase
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -36,7 +37,7 @@ class AccountsCheckViewModelTest {
         getAccountStatuses = accountStatusesUseCase,
     )
 
-    private val orphan = Account("Orphan", "db")
+    private val account = Account("Orphan", "db")
 
 
     @Test
@@ -51,9 +52,9 @@ class AccountsCheckViewModelTest {
     }
 
     @Test
-    fun `deleteAndroidAccount() removes Android account`() = runTest {
-        viewModel.deleteAndroidAccount(orphan)
+    fun `DeleteAccountConfirmed event should remove Android account`() = runTest {
+        viewModel.event(Event.DeleteAccountConfirmed(account))
 
-        deleteAccountCalls.shouldContainExactly(orphan)
+        deleteAccountCalls.shouldContainExactly(account)
     }
 }

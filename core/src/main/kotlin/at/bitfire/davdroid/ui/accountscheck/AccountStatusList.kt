@@ -26,12 +26,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import at.bitfire.davdroid.R
 import at.bitfire.davdroid.ui.accountscheck.AccountsCheckContract.AccountStatus
+import at.bitfire.davdroid.ui.accountscheck.AccountsCheckContract.Event
+import at.bitfire.davdroid.ui.accountscheck.AccountsCheckContract.Event.DeleteAccountClicked
 import at.bitfire.davdroid.ui.accountscheck.AccountsCheckContract.UiState
 import at.bitfire.davdroid.ui.composable.ProgressBar
 
 internal fun LazyListScope.accountsStatus(
     uiState: UiState,
-    onRequestDelete: (AccountStatus.MissingDbAccount) -> Unit
+    dispatch: (Event) -> Unit
 ) {
     item {
         Text(
@@ -61,7 +63,7 @@ internal fun LazyListScope.accountsStatus(
             } else {
                 // no keys: a legacy and a DB account can have the same name
                 items(accounts) { account ->
-                    AccountStatusItem(account, onRequestDelete)
+                    AccountStatusItem(account, dispatch)
                 }
             }
         }
@@ -71,7 +73,7 @@ internal fun LazyListScope.accountsStatus(
 @Composable
 private fun AccountStatusItem(
     status: AccountStatus,
-    onRequestDelete: (AccountStatus.MissingDbAccount) -> Unit
+    dispatch: (Event) -> Unit
 ) {
     val (description, descriptionColor) = when (status) {
         is AccountStatus.Legacy ->
@@ -110,7 +112,7 @@ private fun AccountStatusItem(
 
         if (status is AccountStatus.MissingDbAccount)
             Button(
-                onClick = { onRequestDelete(status) },
+                onClick = { dispatch(DeleteAccountClicked(status.account)) },
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.error,
                     contentColor = MaterialTheme.colorScheme.onError

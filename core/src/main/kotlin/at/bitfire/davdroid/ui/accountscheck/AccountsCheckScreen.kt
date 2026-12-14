@@ -19,10 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -34,18 +31,22 @@ import at.bitfire.davdroid.R
 import at.bitfire.davdroid.ui.ExternalUris
 import at.bitfire.davdroid.ui.UiUtils.toAnnotatedString
 import at.bitfire.davdroid.ui.accountscheck.AccountsCheckContract.AccountStatus
+import at.bitfire.davdroid.ui.accountscheck.AccountsCheckContract.Event
+import at.bitfire.davdroid.ui.accountscheck.AccountsCheckContract.Event.DeleteAccountConfirmed
+import at.bitfire.davdroid.ui.accountscheck.AccountsCheckContract.Event.DeleteAccountDialogDismissed
 import at.bitfire.davdroid.ui.accountscheck.AccountsCheckContract.UiState
 import at.bitfire.davdroid.ui.composable.AppTheme
 
 @Composable
 fun AccountsCheckScreen(
     onNavUp: () -> Unit,
-    model: AccountsCheckViewModel = hiltViewModel()
+    viewModel: AccountsCheckViewModel = hiltViewModel()
 ) {
-    val uiState by model.uiState.collectAsStateWithLifecycle()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
     AccountsCheckScreen(
         uiState = uiState,
-        onDeleteAndroidAccount = model::deleteAndroidAccount,
+        dispatch = viewModel::event,
         onNavUp = onNavUp
     )
 }
@@ -53,19 +54,16 @@ fun AccountsCheckScreen(
 @Composable
 fun AccountsCheckScreen(
     uiState: UiState,
-    onDeleteAndroidAccount: (Account) -> Unit = {},
+    dispatch: (Event) -> Unit = {},
     onNavUp: () -> Unit
 ) {
     AppTheme {
-        var accountToDelete by rememberSaveable { mutableStateOf<Account?>(null) }
-        accountToDelete?.let { account ->
+        if (uiState is UiState.Content && uiState.deleteAccountDialog != null) {
+            val dialog = uiState.deleteAccountDialog
             DeleteAndroidAccountDialog(
-                accountName = account.name,
-                onConfirm = {
-                    onDeleteAndroidAccount(account)
-                    accountToDelete = null
-                },
-                onDismiss = { accountToDelete = null }
+                accountName = dialog.accountName,
+                onConfirm = { dispatch(DeleteAccountConfirmed(dialog.account)) },
+                onDismiss = { dispatch(DeleteAccountDialogDismissed) }
             )
         }
 
@@ -93,7 +91,7 @@ fun AccountsCheckScreen(
                     HorizontalDivider(Modifier.padding(vertical = 16.dp))
                 }
 
-                accountsStatus(uiState, onRequestDelete = { accountToDelete = it.account })
+                accountsStatus(uiState, dispatch)
             }
         }
     }
