@@ -36,7 +36,7 @@ kotest = "6.2.7"
 # keep in sync with ksp version
 kotlin = "2.5.0"
 kotlinx-coroutines = "1.11.0"
-ksp = "2.3.14"
+ksp = "2.3.15"
 ktor = "3.6.2"
 mikepenz-aboutLibraries = "15.3.0"
 mockk = "1.14.13"
@@ -121,6 +121,9 @@ junit = { module = "junit:junit", version = "4.13.2" }
 kotest-assertions-core = { module = "io.kotest:kotest-assertions-core", version.ref = "kotest" }
 kotest-assertions-ktor = { module = "io.kotest:kotest-assertions-ktor", version.ref = "kotest" }
 kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
+# see CommonBuildConfigPlugin.configureKotlinMetadataConstraint()
+#noinspection UnusedVersionCatalogEntry
+kotlin-metadata-jvm = { module = "org.jetbrains.kotlin:kotlin-metadata-jvm", version.ref = "kotlin" }
 kotlin-power-assert-runtime = { module = "org.jetbrains.kotlin:kotlin-power-assert-runtime", version.ref = "kotlin" }
 kotlin-stdlib = { module = "org.jetbrains.kotlin:kotlin-stdlib", version.ref = "kotlin" }
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
