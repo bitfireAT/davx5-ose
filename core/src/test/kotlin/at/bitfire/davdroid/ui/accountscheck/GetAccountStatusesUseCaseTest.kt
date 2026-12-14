@@ -14,28 +14,27 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import at.bitfire.davdroid.ui.accountscheck.AccountStatus as UiAccountStatus
+import at.bitfire.davdroid.ui.accountscheck.AccountsCheckContract.AccountStatus as UiAccountStatus
 
 @RunWith(RobolectricTestRunner::class)
-class AccountStatusesUseCaseTest {
+class GetAccountStatusesUseCaseTest {
     private val accountStatusFlow = MutableStateFlow<Map<Account, AccountStatus>>(emptyMap())
     private val accountStatusProvider = AccountStatusProvider { accountStatusFlow }
     private val notificationRegistry = mockk<NotificationRegistry> {
         every { cancelAccountsCheck() } returns Unit
     }
 
-    private val getAccountStatuses = AccountStatusesUseCase(accountStatusProvider, notificationRegistry)
+    private val getAccountStatuses = GetAccountStatusesUseCase(accountStatusProvider, notificationRegistry)
 
     @Test
     fun `AccountStatus_Legacy maps to UiAccountStatus_Legacy`() = runTest {
         setAccountStatuses(legacyAccount("Legacy"))
 
-        getAccountStatuses(viewModelScope = backgroundScope).filterNotNull().test {
+        getAccountStatuses().test {
             awaitItem().shouldContainExactly(UiAccountStatus.Legacy("Legacy"))
         }
     }
@@ -44,7 +43,7 @@ class AccountStatusesUseCaseTest {
     fun `AccountStatus_Linked maps to UiAccountStatus_Linked`() = runTest {
         setAccountStatuses(linkedDbAccount("Linked"))
 
-        getAccountStatuses(viewModelScope = backgroundScope).filterNotNull().test {
+        getAccountStatuses().test {
             awaitItem().shouldContainExactly(UiAccountStatus.Linked("Linked"))
         }
     }
@@ -54,7 +53,7 @@ class AccountStatusesUseCaseTest {
         val orphaned = orphanedDbAccount("Orphaned")
         setAccountStatuses(orphaned)
 
-        getAccountStatuses(viewModelScope = backgroundScope).filterNotNull().test {
+        getAccountStatuses().test {
             awaitItem().shouldContainExactly(UiAccountStatus.MissingDbAccount(orphaned.first))
         }
     }
@@ -63,7 +62,7 @@ class AccountStatusesUseCaseTest {
     fun `account problems notification is cancelled when there are no problems`() = runTest {
         setAccountStatuses(legacyAccount("Legacy"))
 
-        getAccountStatuses(viewModelScope = backgroundScope).filterNotNull().test {
+        getAccountStatuses().test {
             awaitItem()
         }
 
@@ -74,7 +73,7 @@ class AccountStatusesUseCaseTest {
     fun `account problems notification is not cancelled while there are problems`() = runTest {
         setAccountStatuses(orphanedDbAccount("Unlinked"))
 
-        getAccountStatuses(viewModelScope = backgroundScope).filterNotNull().test {
+        getAccountStatuses().test {
             awaitItem()
         }
 
@@ -90,7 +89,7 @@ class AccountStatusesUseCaseTest {
             legacyAccount("a")
         )
 
-        getAccountStatuses(viewModelScope = backgroundScope).filterNotNull().test {
+        getAccountStatuses().test {
             awaitItem().map { it.name }.shouldContainExactly("e", "a", "B", "c")
         }
     }

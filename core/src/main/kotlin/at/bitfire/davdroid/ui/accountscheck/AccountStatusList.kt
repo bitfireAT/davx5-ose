@@ -25,10 +25,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import at.bitfire.davdroid.R
+import at.bitfire.davdroid.ui.accountscheck.AccountsCheckContract.AccountStatus
+import at.bitfire.davdroid.ui.accountscheck.AccountsCheckContract.UiState
 import at.bitfire.davdroid.ui.composable.ProgressBar
 
 internal fun LazyListScope.accountsStatus(
-    accounts: List<AccountStatus>?,
+    uiState: UiState,
     onRequestDelete: (AccountStatus.MissingDbAccount) -> Unit
 ) {
     item {
@@ -39,25 +41,30 @@ internal fun LazyListScope.accountsStatus(
         )
     }
 
-    when {
-        accounts == null -> item {
+    when (uiState) {
+        UiState.Loading -> item {
             ProgressBar(Modifier.fillMaxWidth())
         }
-        accounts.isEmpty() -> item {
-            Text(
-                text = stringResource(R.string.accounts_check_empty),
-                style = MaterialTheme.typography.bodyLarge,
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 32.dp)
-            )
-        }
-        else ->
-            // no keys: a legacy and a DB account can have the same name
-            items(accounts) { account ->
-                AccountStatusItem(account, onRequestDelete)
+        is UiState.Content -> {
+            val accounts = uiState.accountStatuses
+            if (accounts.isEmpty()) {
+                item {
+                    Text(
+                        text = stringResource(R.string.accounts_check_empty),
+                        style = MaterialTheme.typography.bodyLarge,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 32.dp)
+                    )
+                }
+            } else {
+                // no keys: a legacy and a DB account can have the same name
+                items(accounts) { account ->
+                    AccountStatusItem(account, onRequestDelete)
+                }
             }
+        }
     }
 }
 

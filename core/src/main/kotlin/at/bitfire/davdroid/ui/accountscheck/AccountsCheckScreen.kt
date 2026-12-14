@@ -33,6 +33,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import at.bitfire.davdroid.R
 import at.bitfire.davdroid.ui.ExternalUris
 import at.bitfire.davdroid.ui.UiUtils.toAnnotatedString
+import at.bitfire.davdroid.ui.accountscheck.AccountsCheckContract.AccountStatus
+import at.bitfire.davdroid.ui.accountscheck.AccountsCheckContract.UiState
 import at.bitfire.davdroid.ui.composable.AppTheme
 
 @Composable
@@ -40,9 +42,9 @@ fun AccountsCheckScreen(
     onNavUp: () -> Unit,
     model: AccountsCheckViewModel = hiltViewModel()
 ) {
-    val accounts by model.accounts.collectAsStateWithLifecycle()
+    val uiState by model.uiState.collectAsStateWithLifecycle()
     AccountsCheckScreen(
-        accounts = accounts,
+        uiState = uiState,
         onDeleteAndroidAccount = model::deleteAndroidAccount,
         onNavUp = onNavUp
     )
@@ -50,7 +52,7 @@ fun AccountsCheckScreen(
 
 @Composable
 fun AccountsCheckScreen(
-    accounts: List<AccountStatus>?,
+    uiState: UiState,
     onDeleteAndroidAccount: (Account) -> Unit = {},
     onNavUp: () -> Unit
 ) {
@@ -91,7 +93,7 @@ fun AccountsCheckScreen(
                     HorizontalDivider(Modifier.padding(vertical = 16.dp))
                 }
 
-                accountsStatus(accounts, onRequestDelete = { accountToDelete = it.account })
+                accountsStatus(uiState, onRequestDelete = { accountToDelete = it.account })
             }
         }
     }
@@ -118,10 +120,12 @@ private fun Explanation() {
 @Preview
 fun AccountsCheckScreen_Preview() {
     AccountsCheckScreen(
-        accounts = listOf(
-            AccountStatus.MissingDbAccount(Account("orphan@example.com", "type")),
-            AccountStatus.Linked("linked@example.com"),
-            AccountStatus.Legacy("legacy@example.com")
+        uiState = UiState.Content(
+            accountStatuses = listOf(
+                AccountStatus.MissingDbAccount(Account("orphan@example.com", "type")),
+                AccountStatus.Linked("linked@example.com"),
+                AccountStatus.Legacy("legacy@example.com")
+            )
         ),
         onNavUp = {}
     )
@@ -131,7 +135,7 @@ fun AccountsCheckScreen_Preview() {
 @Preview
 fun AccountsCheckScreen_Preview_Empty() {
     AccountsCheckScreen(
-        accounts = emptyList(),
+        uiState = UiState.Loading,
         onNavUp = {}
     )
 }

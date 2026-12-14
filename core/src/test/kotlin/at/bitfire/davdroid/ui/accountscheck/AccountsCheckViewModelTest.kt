@@ -5,12 +5,16 @@
 package at.bitfire.davdroid.ui.accountscheck
 
 import android.accounts.Account
-import at.bitfire.davdroid.accounts.AndroidAccountManager
-import io.mockk.every
-import io.mockk.mockk
-import io.mockk.verify
+import app.cash.turbine.test
+import at.bitfire.davdroid.ui.accountscheck.AccountsCheckContract.AccountStatus
+import at.bitfire.davdroid.ui.accountscheck.AccountsCheckContract.UiState
+import at.bitfire.davdroid.ui.accountscheck.AccountsCheckContract.UseCase
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -19,28 +23,37 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class AccountsCheckViewModelTest {
 
-    private val accountStatusesUseCase = mockk<AccountStatusesUseCase>().also {
-        every { it.invoke(any()) } returns MutableStateFlow(emptyList())
+    private val accountStatusesFlow = MutableStateFlow<List<AccountStatus>?>(null)
+    private val accountStatusesUseCase = UseCase.GetAccountStatuses { accountStatusesFlow.filterNotNull() }
+
+    private val deleteAccountCalls = mutableListOf<Account>()
+    private val deleteAndroidAccountUseCase = UseCase.DeleteAndroidAccount { account ->
+        deleteAccountCalls.add(account)
     }
 
-    private val androidAccountManager = mockk<AndroidAccountManager> {
-        every { removeAccount(any<Account>()) } returns Unit
-    }
+    val viewModel = AccountsCheckViewModel(
+        deleteAndroidAccount = deleteAndroidAccountUseCase,
+        getAccountStatuses = accountStatusesUseCase,
+    )
 
     private val orphan = Account("Orphan", "db")
 
+
+    @Test
+    fun `uiState should be UiState_Loading until GetAccountStatuses emits`() = runTest {
+        viewModel.uiState.test {
+            awaitItem().shouldBe(UiState.Loading)
+
+            accountStatusesFlow.value = emptyList()
+
+            awaitItem().shouldBeInstanceOf<UiState.Content>().accountStatuses.shouldBeEmpty()
+        }
+    }
+
     @Test
     fun `deleteAndroidAccount() removes Android account`() = runTest {
-        val testDispatcher = StandardTestDispatcher()
-        val viewModel = AccountsCheckViewModel(
-            androidAccountManager = androidAccountManager,
-            getAccountStatuses = accountStatusesUseCase,
-            ioDispatcher = testDispatcher,
-        )
-
         viewModel.deleteAndroidAccount(orphan)
 
-        testDispatcher.scheduler.advanceUntilIdle()
-        verify { androidAccountManager.removeAccount(orphan) }
+        deleteAccountCalls.shouldContainExactly(orphan)
     }
 }
