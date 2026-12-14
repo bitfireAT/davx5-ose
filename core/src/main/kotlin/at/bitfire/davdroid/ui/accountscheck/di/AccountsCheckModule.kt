@@ -7,6 +7,7 @@ package at.bitfire.davdroid.ui.accountscheck.di
 import at.bitfire.davdroid.ui.accountscheck.AccountsCheckContract.UseCase
 import at.bitfire.davdroid.ui.accountscheck.DeleteAndroidAccountUseCase
 import at.bitfire.davdroid.ui.accountscheck.GetAccountStatusesUseCase
+import at.bitfire.davdroid.ui.accountscheck.MigrateLegacyAccountUseCase
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -21,4 +22,7 @@ interface AccountsCheckModule {
 
     @Binds
     fun deleteAndroidAccountUseCase(implementation: DeleteAndroidAccountUseCase): UseCase.DeleteAndroidAccount
+
+    @Binds
+    fun migrateLegacyAccountUseCase(implementation: MigrateLegacyAccountUseCase): UseCase.MigrateLegacyAccount
 }

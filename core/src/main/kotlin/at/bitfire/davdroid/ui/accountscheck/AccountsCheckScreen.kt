@@ -122,7 +122,7 @@ fun AccountsCheckScreen_Preview() {
             accountStatuses = listOf(
                 AccountStatus.MissingDbAccount(Account("orphan@example.com", "type")),
                 AccountStatus.Linked("linked@example.com"),
-                AccountStatus.Legacy("legacy@example.com")
+                AccountStatus.Legacy(Account("legacy@example.com", "type"), isMigrationAllowed = true)
             )
         ),
         onNavUp = {}

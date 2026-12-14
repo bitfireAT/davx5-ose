@@ -32,9 +32,12 @@ class AccountsCheckViewModelTest {
         deleteAccountCalls.add(account)
     }
 
+    private val migrateLegacyAccountUseCase = UseCase.MigrateLegacyAccount { }
+
     val viewModel = AccountsCheckViewModel(
         deleteAndroidAccount = deleteAndroidAccountUseCase,
         getAccountStatuses = accountStatusesUseCase,
+        migrateLegacyAccount =  migrateLegacyAccountUseCase,
     )
 
     private val account = Account("Orphan", "db")

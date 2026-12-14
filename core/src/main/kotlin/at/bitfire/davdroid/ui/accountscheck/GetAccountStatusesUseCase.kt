@@ -12,6 +12,9 @@ import at.bitfire.davdroid.accounts.check.AccountStatusProvider
 import at.bitfire.davdroid.ui.NotificationRegistry
 import at.bitfire.davdroid.ui.accountscheck.AccountsCheckContract.AccountStatus
 import at.bitfire.davdroid.ui.accountscheck.AccountsCheckContract.UseCase
+import com.davx5.feature.featureflags.api.FeatureFlags
+import com.davx5.feature.featureflags.api.FeatureFlagsProvider
+import com.davx5.feature.featureflags.migratelegacyaccounts.api.MigrateLegacyAccounts
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
@@ -23,6 +26,7 @@ import at.bitfire.davdroid.accounts.check.AccountStatus as UiAccountStatus
  */
 class GetAccountStatusesUseCase @Inject internal constructor(
     private val accountStatusProvider: AccountStatusProvider,
+    private val featureFlagsProvider: FeatureFlagsProvider,
     private val notificationRegistry: NotificationRegistry,
 ) : UseCase.GetAccountStatuses {
 
@@ -42,17 +46,23 @@ class GetAccountStatusesUseCase @Inject internal constructor(
             }
     }
 
-    private fun mapToUiAccountStatuses(accountStatuses: Map<Account, UiAccountStatus>): List<AccountStatus> =
-        accountStatuses.map { (account, status) ->
-            mapToUiAccountStatus(account, status)
+    private fun mapToUiAccountStatuses(accountStatuses: Map<Account, UiAccountStatus>): List<AccountStatus> {
+        val isMigrationAllowed = featureFlagsProvider.getFeatureFlag(FeatureFlags.MigrateLegacyAccounts).isEnabled
+        return accountStatuses.map { (account, status) ->
+            mapToUiAccountStatus(account, status, isMigrationAllowed)
         }
+    }
 
-    private fun mapToUiAccountStatus(account: Account, status: UiAccountStatus): AccountStatus {
+    private fun mapToUiAccountStatus(
+        account: Account,
+        status: UiAccountStatus,
+        isMigrationAllowed: Boolean
+    ): AccountStatus {
         val accountName = account.name
         return when (status) {
             Linked -> AccountStatus.Linked(accountName)
             Orphaned -> AccountStatus.MissingDbAccount(account)
-            Legacy -> AccountStatus.Legacy(accountName)
+            Legacy -> AccountStatus.Legacy(account, isMigrationAllowed)
         }
     }
 
