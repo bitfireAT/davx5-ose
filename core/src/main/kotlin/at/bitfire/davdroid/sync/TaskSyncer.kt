@@ -4,7 +4,9 @@
 
 package at.bitfire.davdroid.sync
 
+import android.accounts.Account
 import at.bitfire.davdroid.accounts.AccountId
+import at.bitfire.davdroid.accounts.AndroidAccountManager
 import at.bitfire.davdroid.db.Collection
 import at.bitfire.davdroid.db.Service
 import at.bitfire.davdroid.resource.local.LocalTaskList
@@ -23,19 +25,22 @@ import java.util.logging.Level
  */
 class TaskSyncer @AssistedInject constructor(
     @Assisted accountId: AccountId,
+    @Assisted systemAccount: Account,
     @Assisted val providerName: TaskProvider.ProviderName,
     @Assisted resync: ResyncType?,
     @Assisted syncResult: SyncResult,
     @Assisted settings: SyncSettings,
+    private val androidAccountManager: AndroidAccountManager,
     localTaskListStoreFactory: LocalTaskListStore.Factory,
     private val tasksAppManager: dagger.Lazy<TasksAppManager>,
     private val tasksSyncManagerFactory: TasksSyncManager.Factory,
-) : Syncer<LocalTaskListStore, LocalTaskList>(accountId, resync, syncResult, settings) {
+) : Syncer<LocalTaskListStore, LocalTaskList>(accountId, systemAccount, resync, syncResult, settings) {
 
     @AssistedFactory
     interface Factory {
         fun create(
             accountId: AccountId,
+            systemAccount: Account,
             providerName: TaskProvider.ProviderName,
             resyncType: ResyncType?,
             syncResult: SyncResult,
@@ -60,7 +65,7 @@ class TaskSyncer @AssistedInject constructor(
         }
 
         // make sure account can be seen by task provider
-        androidAccountManager.ensureAccountVisibility(accountId, providerName.packageName)
+        androidAccountManager.ensureAccountVisibility(systemAccount, providerName.packageName)
 
         return true
     }
