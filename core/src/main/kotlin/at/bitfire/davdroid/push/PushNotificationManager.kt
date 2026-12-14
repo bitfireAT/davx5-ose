@@ -4,19 +4,18 @@
 
 package at.bitfire.davdroid.push
 
-import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import androidx.annotation.DrawableRes
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import androidx.core.app.TaskStackBuilder
 import at.bitfire.davdroid.R
 import at.bitfire.davdroid.accounts.AccountId
 import at.bitfire.davdroid.repository.AccountRepository
 import at.bitfire.davdroid.sync.SyncDataType
 import at.bitfire.davdroid.ui.NotificationRegistry
 import at.bitfire.davdroid.ui.account.AccountActivity
+import at.bitfire.davdroid.ui.toPendingIntent
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 
@@ -56,11 +55,7 @@ class PushNotificationManager @Inject constructor(
                 .setCategory(category)
                 .setAutoCancel(autoCancel)
                 .setOnlyAlertOnce(onlyAlertOnce)
-                .setContentIntent(
-                    TaskStackBuilder.create(context)
-                        .addNextIntentWithParentStack(intent)
-                        .getPendingIntent(0, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-                )
+                .setContentIntent(intent.toPendingIntent(context))
                 .build()
         }
     }
