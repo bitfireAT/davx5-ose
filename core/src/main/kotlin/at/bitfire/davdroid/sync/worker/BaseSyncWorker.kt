@@ -190,7 +190,7 @@ abstract class BaseSyncWorker(
             }
 
             val settings = syncSettingsProvider.create(accountSettings)
-            return doSyncWork(accountId, dataType, settings)
+            return doSyncWork(accountId, dataType, settings, syncNotificationManager)
 
         } catch (e: CancellationException) {
             // Not an error: log it (so that it can be told apart from a failed sync) and pass it on to WorkManager.
@@ -206,7 +206,12 @@ abstract class BaseSyncWorker(
         }
     }
 
-    suspend fun doSyncWork(accountId: AccountId, dataType: SyncDataType, settings: SyncSettings): Result {
+    suspend fun doSyncWork(
+        accountId: AccountId,
+        dataType: SyncDataType,
+        settings: SyncSettings,
+        syncNotificationManager: SyncNotificationManager
+    ): Result {
         logger.info("Running ${javaClass.name}: account=$accountId, dataType=$dataType")
 
         // pass supplied parameters to the selected syncer
@@ -249,35 +254,30 @@ abstract class BaseSyncWorker(
         val output = Data.Builder()
             .putString("syncresult", syncResult.toString())
 
-        val syncNotificationManager = syncNotificationManagerFactory.create(accountId)
+        // On soft errors the sync is retried a few times before considered failed (but not with rejected credentials)
+        if (syncResult.softError && !syncResult.authenticationFailed) {
+            logger.warning("Soft error while syncing: $syncResult")
+            if (runAttemptCount < MAX_RUN_ATTEMPTS) {
+                val blockDuration = syncResult.delayUntil - System.currentTimeMillis() / 1000
+                logger.warning("Waiting for $blockDuration seconds, before retrying ...")
 
-        // Check for errors
-        if (syncResult.hasError) {
-            // On soft errors the sync is retried a few times before considered failed (but not with rejected credentials)
-            if (syncResult.softError && !syncResult.authenticationFailed) {
-                logger.warning("Soft error while syncing: $syncResult")
-                if (runAttemptCount < MAX_RUN_ATTEMPTS) {
-                    val blockDuration = syncResult.delayUntil - System.currentTimeMillis() / 1000
-                    logger.warning("Waiting for $blockDuration seconds, before retrying ...")
+                // We block the SyncWorker here so that it won't be started by the sync framework immediately again.
+                // This should be replaced by proper work scheduling as soon as we don't depend on the sync framework anymore.
+                if (blockDuration > 0)
+                    delay(blockDuration.seconds)
 
-                    // We block the SyncWorker here so that it won't be started by the sync framework immediately again.
-                    // This should be replaced by proper work scheduling as soon as we don't depend on the sync framework anymore.
-                    if (blockDuration > 0)
-                        delay(blockDuration.seconds)
-
-                    logger.warning("Retrying on soft error (attempt $runAttemptCount of $MAX_RUN_ATTEMPTS)")
-                    return Result.retry()
-                }
-
-                logger.warning("Max retries on soft errors reached ($runAttemptCount of $MAX_RUN_ATTEMPTS). Treating as failed")
-                syncNotificationManager.notifySoftError(dataType)
-
-                output.putBoolean(OUTPUT_TOO_MANY_RETRIES, true)
-                return Result.failure(output.build())
+                logger.warning("Retrying on soft error (attempt $runAttemptCount of $MAX_RUN_ATTEMPTS)")
+                return Result.retry()
             }
+
+            logger.warning("Max retries on soft errors reached ($runAttemptCount of $MAX_RUN_ATTEMPTS). Treating as failed")
+            syncNotificationManager.notifySoftError(dataType)
+
+            output.putBoolean(OUTPUT_TOO_MANY_RETRIES, true)
+            return Result.failure(output.build())
         }
 
-        // The run ended without pending retries, so a previous soft error notification for this data type is obsolete
+        // no retry pending, so a previous soft error notification is obsolete
         syncNotificationManager.dismissSoftError(dataType)
 
         // On a hard error - fail with an error message
