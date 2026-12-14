@@ -128,7 +128,7 @@ class LocalAddressBookStore @Inject constructor(
         return addressBook
     }
 
-    override fun getAll(accountId: AccountId, client: LocalStorageClient): List<LocalAddressBook> {
+    override fun getAll(systemAccount: Account, accountId: AccountId, client: LocalStorageClient): List<LocalAddressBook> {
         val accountSettings = accountSettingsFactory.create(accountId)
         val groupMethod = accountSettings.getGroupMethod()
         return getAddressBookAccounts(accountId).map { addressBookAccount ->
@@ -137,14 +137,16 @@ class LocalAddressBookStore @Inject constructor(
     }
 
     override fun getByDbCollectionId(
+        systemAccount: Account,
         accountId: AccountId,
         client: LocalStorageClient,
         dbCollectionId: Long
     ): LocalAddressBook? {
-        return getAll(accountId, client).firstOrNull { it.dbCollectionId == dbCollectionId }
+        return getAll(systemAccount, accountId, client).firstOrNull { it.dbCollectionId == dbCollectionId }
     }
 
     override fun update(
+        systemAccount: Account,
         accountId: AccountId,
         client: LocalStorageClient,
         localCollection: LocalAddressBook,

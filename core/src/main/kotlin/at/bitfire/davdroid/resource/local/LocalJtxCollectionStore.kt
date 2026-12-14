@@ -107,25 +107,25 @@ class LocalJtxCollectionStore @Inject constructor(
         }
     }
 
-    override fun getAll(accountId: AccountId, client: LocalStorageClient): List<LocalJtxCollection> {
-        val account = androidAccountManager.getAndroidAccountOrThrow(accountId)
-        return JtxCollectionProvider(account, client).findCollections().map { jtxCollection ->
+    override fun getAll(systemAccount: Account, accountId: AccountId, client: LocalStorageClient): List<LocalJtxCollection> {
+        return JtxCollectionProvider(systemAccount, client).findCollections().map { jtxCollection ->
             LocalJtxCollection(jtxCollection)
         }
     }
 
     override fun getByDbCollectionId(
+        systemAccount: Account,
         accountId: AccountId,
         client: LocalStorageClient,
         dbCollectionId: Long
     ): LocalJtxCollection? {
-        val account = androidAccountManager.getAndroidAccount(accountId) ?: return null
-        return JtxCollectionProvider(account, client).findFirstCollection(
+        return JtxCollectionProvider(systemAccount, client).findFirstCollection(
             "${JtxContract.JtxCollection.SYNC_ID}=?", arrayOf(dbCollectionId.toString())
         )?.let { jtxCollection -> LocalJtxCollection(jtxCollection) }
     }
 
     override fun update(
+        systemAccount: Account,
         accountId: AccountId,
         client: LocalStorageClient,
         localCollection: LocalJtxCollection,

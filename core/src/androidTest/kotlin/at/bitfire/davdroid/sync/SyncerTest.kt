@@ -12,7 +12,13 @@ import at.bitfire.davdroid.db.Collection
 import at.bitfire.davdroid.resource.local.LocalDataStore
 import at.bitfire.synctools.storage.LocalStorageClient
 import at.bitfire.synctools.storage.LocalStorageException
+import io.kotest.assertions.assertSoftly
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -26,10 +32,6 @@ import io.mockk.runs
 import io.mockk.verify
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
-import org.junit.Assert.assertArrayEquals
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import java.util.Optional
@@ -90,13 +92,12 @@ class SyncerTest {
             every { dbCollectionId } returns 0L
         }
 
-        // Should delete the localCollection if dbCollection (remote) does not exist
         val localCollections = mutableListOf(localCollection)
-        val result = syncer.updateCollections(mockk(), localCollections, emptyMap())
-        verify(exactly = 1) { dataStore.delete(localCollection) }
 
-        // Updated local collection list should be empty
-        assertTrue(result.isEmpty())
+        val result = syncer.updateCollections(mockk(), localCollections, emptyMap())
+
+        verify(exactly = 1) { dataStore.delete(localCollection) }
+        result.shouldBeEmpty()
     }
 
     @Test
@@ -109,12 +110,11 @@ class SyncerTest {
         }
         val dbCollections = mapOf(0L to dbCollection)
 
-        // Should update the localCollection if it exists
-        val result = syncer.updateCollections(client, listOf(localCollection), dbCollections)
-        verify(exactly = 1) { dataStore.update(accountId, client, localCollection, dbCollection) }
 
-        // Updated local collection list should be same as input
-        assertArrayEquals(arrayOf(localCollection), result.toTypedArray())
+        val result = syncer.updateCollections(client, listOf(localCollection), dbCollections)
+
+        verify(exactly = 1) { dataStore.update(systemAccount, accountId, client, localCollection, dbCollection) }
+        result shouldContainExactly listOf(localCollection)
     }
 
     @Test
@@ -129,12 +129,10 @@ class SyncerTest {
         val dbCollectionsMap = mapOf(dbCollection.id to dbCollection)
         coEvery { syncer.createLocalCollections(client, dbCollections) } returns localCollections
 
-        // Should return the new collection, because it was not updated
+
         val result = syncer.updateCollections(client, emptyList(), dbCollectionsMap)
 
-        // Updated local collection list contain new entry
-        assertEquals(1, result.size)
-        assertEquals(dbCollection.id, result[0].dbCollectionId)
+        result.map { it.dbCollectionId } shouldContainExactly listOf(dbCollection.id)
     }
 
 
@@ -146,7 +144,7 @@ class SyncerTest {
 
         // Should return list of newly created local collections
         val result = syncer.createLocalCollections(client, listOf(dbCollection))
-        assertEquals(listOf(localCollection), result)
+        result shouldBe listOf(localCollection)
     }
 
 
@@ -197,11 +195,12 @@ class SyncerTest {
         every { dataStore.acquireLocalStorageClient(any()) } returns client
         coEvery { syncer.sync(client) } throws CancellationException()
 
-        // Cancellation is not a sync error, but has to be passed on to the worker
+
         shouldThrow<CancellationException> {
             syncer()
         }
-        assertFalse(syncResult.hasError)
+
+        syncResult.hasError.shouldBeFalse()
     }
 
     @Test
@@ -211,8 +210,11 @@ class SyncerTest {
                 LocalStorageException("Couldn't access local storage", DeadObjectException(), softError = true)
 
         syncer()
-        assertTrue(syncResult.softError)
-        assertFalse(syncResult.hardError)
+
+        assertSoftly(syncResult) {
+            softError.shouldBeTrue()
+            hardError.shouldBeFalse()
+        }
     }
 
     @Test
@@ -221,8 +223,11 @@ class SyncerTest {
         coEvery { syncer.sync(client) } throws Exception("Some unexpected problem")
 
         syncer()
-        assertTrue(syncResult.hardError)
-        assertFalse(syncResult.softError)
+
+        assertSoftly(syncResult) {
+            hardError.shouldBeTrue()
+            softError.shouldBeFalse()
+        }
     }
 
 
@@ -276,6 +281,7 @@ class SyncerTest {
         }
 
         override fun getAll(
+            systemAccount: Account,
             accountId: AccountId,
             client: LocalStorageClient
         ): List<LocalTestCollection> {
@@ -283,6 +289,7 @@ class SyncerTest {
         }
 
         override fun getByDbCollectionId(
+            systemAccount: Account,
             accountId: AccountId,
             client: LocalStorageClient,
             dbCollectionId: Long
@@ -291,6 +298,7 @@ class SyncerTest {
         }
 
         override fun update(
+            systemAccount: Account,
             accountId: AccountId,
             client: LocalStorageClient,
             localCollection: LocalTestCollection,

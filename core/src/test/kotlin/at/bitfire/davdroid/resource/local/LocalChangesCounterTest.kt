@@ -4,11 +4,14 @@
 
 package at.bitfire.davdroid.resource.local
 
+import android.accounts.Account
 import at.bitfire.dav4jvm.ktor.toUrlOrNull
 import at.bitfire.davdroid.accounts.AccountId
+import at.bitfire.davdroid.accounts.AndroidAccountManager
 import at.bitfire.davdroid.db.Collection
 import at.bitfire.davdroid.sync.TasksAppManager
 import at.bitfire.synctools.storage.LocalStorageClient
+import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.impl.annotations.MockK
 import io.mockk.junit4.MockKRule
@@ -16,7 +19,6 @@ import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
-import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -31,10 +33,16 @@ class LocalChangesCounterTest {
     lateinit var accountId: AccountId
 
     @MockK
+    lateinit var androidAccountManager: AndroidAccountManager
+
+    @MockK
     lateinit var addressBookStore: LocalAddressBookStore
 
     @MockK
     lateinit var calendarStore: LocalCalendarStore
+
+    @MockK
+    lateinit var systemAccount: Account
 
     @MockK
     lateinit var tasksAppManager: TasksAppManager
@@ -48,9 +56,11 @@ class LocalChangesCounterTest {
 
     @Before
     fun setUp() {
+        every { androidAccountManager.getAndroidAccount(accountId) } returns systemAccount
         every { tasksAppManager.getDataStore() } returns null
 
         counter = LocalChangesCounter(
+            androidAccountManager = androidAccountManager,
             ioDispatcher = testDispatcher,
             localAddressBookStore = { addressBookStore },
             localCalendarStore = { calendarStore },
@@ -66,7 +76,7 @@ class LocalChangesCounterTest {
 
         val result = counter.countUnsyncedChanges(accountId, collection(Collection.TYPE_ADDRESSBOOK))
 
-        assertEquals(5, result)
+        result shouldBe 5
         verify { client.close() }
     }
 
@@ -78,7 +88,7 @@ class LocalChangesCounterTest {
 
         val result = counter.countUnsyncedChanges(accountId, collection(Collection.TYPE_CALENDAR))
 
-        assertEquals(5, result)
+        result shouldBe 5
     }
 
     @Test
@@ -90,25 +100,35 @@ class LocalChangesCounterTest {
 
         val result = counter.countUnsyncedChanges(accountId, collection(Collection.TYPE_CALENDAR))
 
-        assertEquals(2, result)
+        result shouldBe 2
     }
 
     @Test
     fun `countUnsyncedChanges() without local collection returns 0`() = runTest(testDispatcher) {
         val client = mockk<LocalStorageClient>(relaxed = true)
         every { addressBookStore.acquireLocalStorageClient(any()) } returns client
-        every { addressBookStore.getByDbCollectionId(accountId, client, COLLECTION_ID) } returns null
+        every { addressBookStore.getByDbCollectionId(systemAccount, accountId, client, COLLECTION_ID) } returns null
 
         val result = counter.countUnsyncedChanges(accountId, collection(Collection.TYPE_ADDRESSBOOK))
 
-        assertEquals(0, result)
+        result shouldBe 0
+    }
+
+    @Test
+    fun `countUnsyncedChanges() without system account returns 0`() = runTest(testDispatcher) {
+        every { androidAccountManager.getAndroidAccount(accountId) } returns null
+        mockStore(calendarStore, modified = 1, deleted = 1)
+
+        val result = counter.countUnsyncedChanges(accountId, collection(Collection.TYPE_CALENDAR))
+
+        result shouldBe 0
     }
 
     @Test
     fun `countUnsyncedChanges() for webcal subscription returns 0`() = runTest(testDispatcher) {
         val result = counter.countUnsyncedChanges(accountId, collection(Collection.TYPE_WEBCAL))
 
-        assertEquals(0, result)
+        result shouldBe 0
         verify(exactly = 0) { calendarStore.acquireLocalStorageClient(any()) }
     }
 
@@ -132,7 +152,7 @@ class LocalChangesCounterTest {
             every { countDeleted() } returns deleted
         }
         every { store.acquireLocalStorageClient(any()) } returns client
-        every { store.getByDbCollectionId(accountId, client, COLLECTION_ID) } returns localCollection
+        every { store.getByDbCollectionId(systemAccount, accountId, client, COLLECTION_ID) } returns localCollection
         return client
     }
 

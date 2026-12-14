@@ -43,7 +43,7 @@ class SyncFrameworkSettingsUpdaterTest {
     private val addressBook = mockk<LocalAddressBook>(relaxed = true)
     private val localAddressBookStore = mockk<LocalAddressBookStore> {
         every { acquireLocalStorageClient(any()) } returns mockk<LocalStorageClient>(relaxed = true)
-        every { getAll(accountId, any()) } returns listOf(addressBook)
+        every { getAll(account, accountId, any()) } returns listOf(addressBook)
     }
     private val serviceRepository = mockk<DavServiceRepository> {
         every { getByAccountIdAndTypeBlocking(accountId, any()) } returns mockk<Service>()
@@ -77,12 +77,12 @@ class SyncFrameworkSettingsUpdaterTest {
     }
 
     @Test
-    fun `update() for contacts without main account still updates address books`() {
+    fun `update() for contacts without main account does nothing`() {
         every { androidAccountManager.getAndroidAccount(accountId) } returns null
 
         updater.update(accountId, SyncDataType.CONTACTS)
 
-        verify { addressBook.updateSyncFrameworkSettings() }
+        verify(exactly = 0) { addressBook.updateSyncFrameworkSettings() }
         confirmVerified(syncFramework)
     }
 

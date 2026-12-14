@@ -52,36 +52,48 @@ interface LocalDataStore<T: LocalCollection<*>> {
      * Returns all local collections of the data store, including those which don't have a corresponding remote
      * [Collection] entry.
      *
+     * @param systemAccount system account of the account that the data store is associated with
      * @param accountId [AccountId] of the account that the data store is associated with
      * @param client the [LocalStorageClient]
      *
      * @return a list of all local collections
-     * @throws at.bitfire.davdroid.sync.account.InvalidAccountException if the required Android account doesn't exist
      */
-    fun getAll(accountId: AccountId, client: LocalStorageClient): List<T>
+    fun getAll(systemAccount: Account, accountId: AccountId, client: LocalStorageClient): List<T>
 
     /**
      * Retrieves a local collection by its database collection ID.
      *
+     * @param systemAccount system account of the account associated with the collection.
      * @param accountId [AccountId] of the account associated with the collection.
      * @param client The [LocalStorageClient] used to access the data store.
      * @param dbCollectionId The database collection ID which the requested local collection corresponds to.
      *
-     * @return The local collection with the specified DB collection ID, or `null` if not found (also when the
-     * Android account doesn't exist yet).
+     * @return The local collection with the specified DB collection ID, or `null` if not found.
      */
     @WorkerThread
-    fun getByDbCollectionId(accountId: AccountId, client: LocalStorageClient, dbCollectionId: Long): T?
+    fun getByDbCollectionId(
+        systemAccount: Account,
+        accountId: AccountId,
+        client: LocalStorageClient,
+        dbCollectionId: Long
+    ): T?
 
     /**
      * Updates the local collection with the data from the given (remote) collection info.
      *
+     * @param systemAccount   system account of the account the collection belongs to
      * @param accountId       [AccountId] of the account the collection belongs to
      * @param client          the [LocalStorageClient]
      * @param localCollection the local collection to update
      * @param fromCollection  collection info
      */
-    fun update(accountId: AccountId, client: LocalStorageClient, localCollection: T, fromCollection: Collection)
+    fun update(
+        systemAccount: Account,
+        accountId: AccountId,
+        client: LocalStorageClient,
+        localCollection: T,
+        fromCollection: Collection
+    )
 
     /**
      * Deletes the local collection.

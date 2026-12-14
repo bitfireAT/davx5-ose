@@ -121,24 +121,24 @@ class LocalTaskListStore @AssistedInject constructor(
         return values
     }
 
-    override fun getAll(accountId: AccountId, client: LocalStorageClient): List<LocalTaskList> {
-        val account = androidAccountManager.getAndroidAccountOrThrow(accountId)
-        return DmfsTaskListProvider(account, client, providerName).findTaskLists()
+    override fun getAll(systemAccount: Account, accountId: AccountId, client: LocalStorageClient): List<LocalTaskList> {
+        return DmfsTaskListProvider(systemAccount, client, providerName).findTaskLists()
             .map { taskList -> LocalTaskList(taskList) }
     }
 
     override fun getByDbCollectionId(
+        systemAccount: Account,
         accountId: AccountId,
         client: LocalStorageClient,
         dbCollectionId: Long
     ): LocalTaskList? {
-        val account = androidAccountManager.getAndroidAccount(accountId) ?: return null
-        return DmfsTaskListProvider(account, client, providerName)
+        return DmfsTaskListProvider(systemAccount, client, providerName)
             .findFirstTaskList("${TaskLists._SYNC_ID}=?", arrayOf(dbCollectionId.toString()))
             ?.let { taskList -> LocalTaskList(taskList) }
     }
 
     override fun update(
+        systemAccount: Account,
         accountId: AccountId,
         client: LocalStorageClient,
         localCollection: LocalTaskList,

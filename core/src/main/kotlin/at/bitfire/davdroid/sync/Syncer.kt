@@ -100,7 +100,7 @@ abstract class Syncer<StoreType: LocalDataStore<CollectionType>, CollectionType:
 
         // Find collections in database and provider which should be synced (are sync-enabled)
         val dbCollections = getSyncEnabledCollections()
-        val localCollections = dataStore.getAll(accountId, client)
+        val localCollections = dataStore.getAll(systemAccount, accountId, client)
 
         // Create/update/delete local collections according to DB
         val updatedLocalCollections = updateCollections(client, localCollections, dbCollections)
@@ -167,7 +167,7 @@ abstract class Syncer<StoreType: LocalDataStore<CollectionType>, CollectionType:
                     "Updating local collection {0} with {1}",
                     arrayOf(localCollection.dbCollectionId, dbCollection)
                 )
-                dataStore.update(accountId, client, localCollection, dbCollection)
+                dataStore.update(systemAccount, accountId, client, localCollection, dbCollection)
                 newDbCollections -= dbCollection.id
             }
         }

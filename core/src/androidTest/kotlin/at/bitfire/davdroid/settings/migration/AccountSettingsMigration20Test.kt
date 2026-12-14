@@ -32,11 +32,11 @@ import at.bitfire.synctools.vcard.GroupMethod
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
+import io.kotest.matchers.shouldBe
 import io.mockk.junit4.MockKRule
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.After
-import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -120,12 +120,9 @@ class AccountSettingsMigration20Test {
             accountManager.setAndVerifyUserData(addressBook.addressBookAccount, ADDRESS_BOOK_USER_DATA_URL, url)
             accountManager.setAndVerifyUserData(addressBook.addressBookAccount, USER_DATA_COLLECTION_ID, null)
 
-            migration.migrateAddressBooks(accountId, cardDavServiceId = 1)
+            migration.migrateAddressBooks(account, accountId, cardDavServiceId = 1)
 
-            assertEquals(
-                collectionId,
-                accountManager.getUserData(addressBook.addressBookAccount, USER_DATA_COLLECTION_ID).toLongOrNull()
-            )
+            accountManager.getUserData(addressBook.addressBookAccount, USER_DATA_COLLECTION_ID).toLongOrNull() shouldBe collectionId
         }
     }
 
@@ -168,7 +165,7 @@ class AccountSettingsMigration20Test {
 
                 provider.query(uri, arrayOf(Calendars._SYNC_ID), null, null, null)!!.use { cursor ->
                     cursor.moveToNext()
-                    assertEquals(collectionId, cursor.getLongOrNull(0))
+                    cursor.getLongOrNull(0) shouldBe collectionId
                 }
             } finally {
                 provider.delete(uri, null, null)

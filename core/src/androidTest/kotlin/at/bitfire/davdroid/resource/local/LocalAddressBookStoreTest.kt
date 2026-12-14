@@ -20,15 +20,18 @@ import at.bitfire.synctools.storage.LocalStorageClient
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.impl.annotations.RelaxedMockK
 import io.mockk.junit4.MockKRule
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.After
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -103,7 +106,10 @@ class LocalAddressBookStoreTest {
             every { displayName } returns "手 M's_\"F-e\"\\(´д`)/;æøå% äöü #42"
             every { serviceId } returns service.id
         }
-        assertEquals("手 Ms_F-e\\(´д)/;æøå% äöü #42 (Test Account) #1", localAddressBookStore.accountName(collection))
+
+        val result = localAddressBookStore.accountName(collection)
+
+        result shouldBe "手 Ms_F-e\\(´д)/;æøå% äöü #42 (Test Account) #1"
     }
 
     @Test
@@ -114,7 +120,10 @@ class LocalAddressBookStoreTest {
             every { displayName } returns null
             every { serviceId } returns 404     // missing service
         }
-        assertEquals("funnyfriends #42", localAddressBookStore.accountName(collection))
+
+        val result = localAddressBookStore.accountName(collection)
+
+        result shouldBe "funnyfriends #42"
     }
 
     @Test
@@ -125,8 +134,9 @@ class LocalAddressBookStoreTest {
             every { displayName } returns null
             every { serviceId } returns service.id
         }
-        val accountName = localAddressBookStore.accountName(collection)
-        assertEquals("funnyfriends (${accountId.androidAccount.name}) #42", accountName)
+        val result = localAddressBookStore.accountName(collection)
+
+        result shouldBe "funnyfriends (${accountId.androidAccount.name}) #42"
     }
 
     @Test
@@ -137,7 +147,10 @@ class LocalAddressBookStoreTest {
             every { displayName } returns null
             every { serviceId } returns 404     // missing service
         }
-        assertEquals("funnyfriends #1", localAddressBookStore.accountName(collection))
+
+        val result = localAddressBookStore.accountName(collection)
+
+        result shouldBe "funnyfriends #1"
     }
 
     @Test
@@ -148,9 +161,13 @@ class LocalAddressBookStoreTest {
             every { url } returns "https://example.com/addressbook/funnyfriends/".toUrl()
             every { readOnly() } returns true
         }
+
         val addrBook = localAddressBookStore.create(client, collection)!!
-        assertEquals(Account("funnyfriends (Test Account) #1", addressBookAccountType), addrBook.addressBookAccount)
-        assertTrue(addrBook.readOnly)
+
+        assertSoftly(addrBook) {
+            addressBookAccount shouldBe Account("funnyfriends (Test Account) #1", addressBookAccountType)
+            readOnly.shouldBeTrue()
+        }
     }
 
     @Test
@@ -163,8 +180,11 @@ class LocalAddressBookStoreTest {
         }
 
         val addrBook = localAddressBookStore.create(client, collection)!!
-        assertEquals(Account("funnyfriends (Test Account) #1", addressBookAccountType), addrBook.addressBookAccount)
-        assertFalse(addrBook.readOnly)
+
+        assertSoftly(addrBook) {
+            addressBookAccount shouldBe Account("funnyfriends (Test Account) #1", addressBookAccountType)
+            readOnly.shouldBeFalse()
+        }
     }
 
 
@@ -173,19 +193,18 @@ class LocalAddressBookStoreTest {
         val id = db.dbAccountDao().insertBlocking(DbAccount(name = "irrelevant", systemAccountId = "systemAccountId"))
         addressBookAccountManager.create(DbAccountId(id), "unrelated", 2L)
 
-        val result = localAddressBookStore.getAll(accountId, client)
+        val result = localAddressBookStore.getAll(accountId.androidAccount, accountId, client)
 
-        assertTrue(result.isEmpty())
+        result.shouldBeEmpty()
     }
 
     @Test
     fun test_getAll_sameAccount() {
         addressBookAccountManager.create(accountId, addressBookAccount.name, collectionId = 1)
 
-        val result = localAddressBookStore.getAll(accountId, client)
+        val result = localAddressBookStore.getAll(accountId.androidAccount, accountId, client)
 
-        assertEquals(1, result.size)
-        assertEquals(addressBookAccount, result.first().addressBookAccount)
+        result.map { it.addressBookAccount } shouldContainExactly listOf(addressBookAccount)
     }
 
 
@@ -195,12 +214,16 @@ class LocalAddressBookStoreTest {
     @Test
     fun test_shouldBeReadOnly() {
         val collectionReadOnly = mockk<Collection> { every { readOnly() } returns true }
-        assertTrue(LocalAddressBookStore.shouldBeReadOnly(collectionReadOnly, false))
-        assertTrue(LocalAddressBookStore.shouldBeReadOnly(collectionReadOnly, true))
-
         val collectionNotReadOnly = mockk<Collection> { every { readOnly() } returns false }
-        assertFalse(LocalAddressBookStore.shouldBeReadOnly(collectionNotReadOnly, false))
-        assertTrue(LocalAddressBookStore.shouldBeReadOnly(collectionNotReadOnly, true))
+
+        val results = listOf(
+            LocalAddressBookStore.shouldBeReadOnly(collectionReadOnly, false),
+            LocalAddressBookStore.shouldBeReadOnly(collectionReadOnly, true),
+            LocalAddressBookStore.shouldBeReadOnly(collectionNotReadOnly, false),
+            LocalAddressBookStore.shouldBeReadOnly(collectionNotReadOnly, true)
+        )
+
+        results shouldContainExactly listOf(true, true, false, true)
     }
 
 

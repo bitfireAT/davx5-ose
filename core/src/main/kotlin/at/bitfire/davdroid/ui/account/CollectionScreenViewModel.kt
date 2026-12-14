@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import at.bitfire.davdroid.accounts.AccountId
+import at.bitfire.davdroid.accounts.AndroidAccountManager
 import at.bitfire.davdroid.db.AppDatabase
 import at.bitfire.davdroid.db.Collection
 import at.bitfire.davdroid.di.qualifier.ApplicationScope
@@ -66,6 +67,7 @@ class CollectionScreenViewModel @AssistedInject constructor(
     @ApplicationContext val context: Context,
     private val accountRepository: AccountRepository,
     private val accountSettingsFactory: AccountSettingsFactory,
+    private val androidAccountManager: AndroidAccountManager,
     @ApplicationScope private val applicationScope: CoroutineScope,
     @Assisted val collectionId: Long,
     private val collectionRepository: DavCollectionRepository,
@@ -303,12 +305,16 @@ class CollectionScreenViewModel @AssistedInject constructor(
         localDataStore: LocalDataStore<*>,
         watchUris: List<Uri>
     ): Flow<LocalItemsCount?> = callbackFlow {
-        val client = try {
-            localDataStore.acquireLocalStorageClient()
-        } catch (e: SecurityException) {
-            logger.log(Level.WARNING, "No permission to access data store", e)
-            null
-        } ?: run {
+        val systemAccount = androidAccountManager.getAndroidAccount(accountId)
+        val client = systemAccount?.let {
+            try {
+                localDataStore.acquireLocalStorageClient()
+            } catch (e: SecurityException) {
+                logger.log(Level.WARNING, "No permission to access data store", e)
+                null
+            }
+        }
+        if (systemAccount == null || client == null) {
             // Emit null so that combine() can still emit values from other flows (e.g. calendar
             // stats can still be shown even when tasks permissions are missing).
             trySendBlocking(null)
@@ -319,7 +325,7 @@ class CollectionScreenViewModel @AssistedInject constructor(
         }
 
         fun queryAndSend() {
-            val count = localDataStore.getByDbCollectionId(accountId, client, collectionId)?.let { store ->
+            val count = localDataStore.getByDbCollectionId(systemAccount, accountId, client, collectionId)?.let { store ->
                 LocalItemsCount(
                     contentProviderName = getProviderAppName(localDataStore.authority),
                     total = store.countAll(),

@@ -95,25 +95,25 @@ class LocalCalendarStore @Inject constructor(
         return LocalCalendar(provider.createAndGetCalendar(values))
     }
 
-    override fun getAll(accountId: AccountId, client: LocalStorageClient): List<LocalCalendar> {
-        val account = androidAccountManager.getAndroidAccountOrThrow(accountId)
-        return AndroidCalendarProvider(account, client)
+    override fun getAll(systemAccount: Account, accountId: AccountId, client: LocalStorageClient): List<LocalCalendar> {
+        return AndroidCalendarProvider(systemAccount, client)
             .findCalendars("${Calendars.SYNC_EVENTS}!=0", null)
             .map { androidCalendar -> LocalCalendar(androidCalendar) }
     }
 
     override fun getByDbCollectionId(
+        systemAccount: Account,
         accountId: AccountId,
         client: LocalStorageClient,
         dbCollectionId: Long
     ): LocalCalendar? {
-        val account = androidAccountManager.getAndroidAccount(accountId) ?: return null
-        return AndroidCalendarProvider(account, client)
+        return AndroidCalendarProvider(systemAccount, client)
             .findFirstCalendar("${Calendars._SYNC_ID}=?", arrayOf(dbCollectionId.toString()))
             ?.let { androidCalendar -> LocalCalendar(androidCalendar) }
     }
 
     override fun update(
+        systemAccount: Account,
         accountId: AccountId,
         client: LocalStorageClient,
         localCollection: LocalCalendar,

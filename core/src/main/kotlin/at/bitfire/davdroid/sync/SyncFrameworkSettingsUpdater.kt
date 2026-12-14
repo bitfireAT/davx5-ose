@@ -95,13 +95,14 @@ class SyncFrameworkSettingsUpdater @Inject constructor(
             SyncDataType.CONTACTS -> {
                 // Contact updates are handled by their respective address book accounts, so we must always
                 // disable the content-triggered sync for the main account.
-                if (account != null)
+                if (account != null) {
                     syncFramework.disableSyncAbility(account, ContactsContract.AUTHORITY)
 
-                // pass through request to update all existing address books
-                localAddressBookStore.acquireLocalStorageClient()?.use { client ->
-                    for (addressBookAccount in localAddressBookStore.getAll(accountId, client))
-                        addressBookAccount.updateSyncFrameworkSettings()
+                    // pass through request to update all existing address books
+                    localAddressBookStore.acquireLocalStorageClient()?.use { client ->
+                        for (addressBookAccount in localAddressBookStore.getAll(account, accountId, client))
+                            addressBookAccount.updateSyncFrameworkSettings()
+                    }
                 }
             }
             SyncDataType.EVENTS ->

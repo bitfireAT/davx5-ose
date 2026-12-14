@@ -52,19 +52,19 @@ class AccountSettingsMigration20 @Inject constructor(
     override fun migrate(accountId: AccountId, store: AccountSettingsStore) {
         val account = androidAccountManager.getAndroidAccountOrThrow(accountId)
         serviceRepository.getByAccountIdAndTypeBlocking(accountId, Service.TYPE_CARDDAV)?.let { cardDavService ->
-            migrateAddressBooks(accountId, cardDavService.id)
+            migrateAddressBooks(account, accountId, cardDavService.id)
         }
 
         serviceRepository.getByAccountIdAndTypeBlocking(accountId, Service.TYPE_CALDAV)?.let { calDavService ->
             migrateCalendars(account, calDavService.id)
-            migrateTaskLists(accountId, calDavService.id)
+            migrateTaskLists(account, accountId, calDavService.id)
         }
     }
 
     @OpenForTesting
-    internal fun migrateAddressBooks(accountId: AccountId, cardDavServiceId: Long) {
+    internal fun migrateAddressBooks(systemAccount: Account, accountId: AccountId, cardDavServiceId: Long) {
         addressBookStore.acquireLocalStorageClient()?.use { client ->
-            for (addressBook in addressBookStore.getAll(accountId, client)) {
+            for (addressBook in addressBookStore.getAll(systemAccount, accountId, client)) {
                 val url = accountManager.getUserData(addressBook.addressBookAccount, ADDRESS_BOOK_USER_DATA_URL)
                     ?: continue
                 val collection = collectionRepository.getByServiceAndUrl(cardDavServiceId, url) ?: continue
@@ -93,10 +93,10 @@ class AccountSettingsMigration20 @Inject constructor(
     }
 
     @OpenForTesting
-    internal fun migrateTaskLists(accountId: AccountId, calDavServiceId: Long) {
+    internal fun migrateTaskLists(systemAccount: Account, accountId: AccountId, calDavServiceId: Long) {
         val taskListStore = tasksAppManager.getDataStore() ?: /* no tasks app */ return
         taskListStore.acquireLocalStorageClient()?.use { client ->
-            for (taskList in taskListStore.getAll(accountId, client)) {
+            for (taskList in taskListStore.getAll(systemAccount, accountId, client)) {
                 when (taskList) {
                     is LocalTaskList -> {       // tasks.org, OpenTasks
                         val url = taskList.dmfsTaskList.syncId ?: continue
