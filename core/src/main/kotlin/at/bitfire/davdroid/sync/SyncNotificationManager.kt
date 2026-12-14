@@ -13,7 +13,6 @@ import android.provider.Settings
 import androidx.annotation.StringRes
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import androidx.core.net.toUri
 import at.bitfire.davdroid.R
 import at.bitfire.davdroid.accounts.AccountId
 import at.bitfire.davdroid.repository.AccountRepository
@@ -106,7 +105,7 @@ class SyncNotificationManager @AssistedInject constructor(
     suspend fun notifyAuthenticationFailed() {
         val accountName = accountRepository.getAccountName(accountId)
         val canUpdateCredentials = AccountSettings.changingCredentialsAllowed(settingsManager)
-        notificationRegistry.notifyIfPossible(NotificationRegistry.NOTIFY_AUTHENTICATION_FAILED, tag = accountId.toString()) {
+        notificationRegistry.notifyIfPossible(NotificationRegistry.NOTIFY_AUTHENTICATION_FAILED, tag = accountId.toString()) { requestCode ->
             val message = context.getString(
                 if (canUpdateCredentials)
                     R.string.sync_error_authentication_failed_update
@@ -115,9 +114,6 @@ class SyncNotificationManager @AssistedInject constructor(
             )
             val contentIntent = AccountSettingsActivity.createIntent(context, accountId, editPassword = canUpdateCredentials)
 
-            // to make the PendingIntent unique per account
-            contentIntent.data = "davdroid:authentication/$accountId".toUri()
-
             val builder = NotificationCompat.Builder(context, notificationRegistry.CHANNEL_SYNC_ERRORS)
             builder.setSmallIcon(R.drawable.ic_sync_problem_notify)
                 .setContentTitle(context.getString(R.string.sync_error_authentication_failed_title))
@@ -125,7 +121,7 @@ class SyncNotificationManager @AssistedInject constructor(
                 .setStyle(NotificationCompat.BigTextStyle(builder).bigText(message))
                 .setSubText(accountName)
                 .setOnlyAlertOnce(true)
-                .setContentIntent(contentIntent.toPendingIntent(context))
+                .setContentIntent(contentIntent.toPendingIntent(context, requestCode))
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
                 .setCategory(NotificationCompat.CATEGORY_ERROR)
                 .build()
@@ -202,11 +198,8 @@ class SyncNotificationManager @AssistedInject constructor(
         remote: Url?
     ) {
         val accountName = accountRepository.getAccountName(accountId)
-        notificationRegistry.notifyIfPossible(NotificationRegistry.NOTIFY_SYNC_ERROR, tag = collectionTag(collectionId)) {
+        notificationRegistry.notifyIfPossible(NotificationRegistry.NOTIFY_SYNC_ERROR, tag = collectionTag(collectionId)) { requestCode ->
             val contentIntent = buildDebugInfoIntent(syncDataType, e, local, remote)
-
-            // to make the PendingIntent unique
-            contentIntent.data = "davdroid:exception/${e.hashCode()}".toUri()
 
             val (channel, priority) = when (e) {
                 is IOException -> notificationRegistry.CHANNEL_SYNC_IO_ERRORS to NotificationCompat.PRIORITY_MIN
@@ -220,7 +213,7 @@ class SyncNotificationManager @AssistedInject constructor(
                 .setStyle(NotificationCompat.BigTextStyle(builder).bigText(message))
                 .setSubText(accountName)
                 .setOnlyAlertOnce(true)
-                .setContentIntent(contentIntent.toPendingIntent(context))
+                .setContentIntent(contentIntent.toPendingIntent(context, requestCode))
                 .setPriority(priority)
                 .setCategory(NotificationCompat.CATEGORY_ERROR)
 
@@ -249,7 +242,7 @@ class SyncNotificationManager @AssistedInject constructor(
         notificationRegistry.notifyIfPossible(
             NotificationRegistry.NOTIFY_INVALID_RESOURCE,
             tag = collectionTag(collectionId)
-        ) {
+        ) { requestCode ->
             val intent = buildDebugInfoIntent(dataType, e, null, remote)
 
             val builder = NotificationCompat.Builder(context, notificationRegistry.CHANNEL_SYNC_WARNINGS)
@@ -257,7 +250,7 @@ class SyncNotificationManager @AssistedInject constructor(
                 .setContentTitle(title)
                 .setContentText(context.getString(R.string.sync_invalid_resources_ignoring))
                 .setSubText(accountName)
-                .setContentIntent(intent.toPendingIntent(context, withParentStack = false))
+                .setContentIntent(intent.toPendingIntent(context, requestCode, withParentStack = false))
                 .setAutoCancel(true)
                 .setOnlyAlertOnce(true)
                 .priority = NotificationCompat.PRIORITY_LOW

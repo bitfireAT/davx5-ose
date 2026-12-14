@@ -45,7 +45,7 @@ class PushNotificationManager @Inject constructor(
         autoCancel: Boolean = true,
         onlyAlertOnce: Boolean = true
     ) {
-        notificationRegistry.notifyIfPossible(id) {
+        notificationRegistry.notifyIfPossible(id) { requestCode ->
             NotificationCompat.Builder(context, channelId)
                 .setSmallIcon(icon)
                 .setContentTitle(title)
@@ -55,7 +55,7 @@ class PushNotificationManager @Inject constructor(
                 .setCategory(category)
                 .setAutoCancel(autoCancel)
                 .setOnlyAlertOnce(onlyAlertOnce)
-                .setContentIntent(intent.toPendingIntent(context))
+                .setContentIntent(intent.toPendingIntent(context, requestCode))
                 .build()
         }
     }

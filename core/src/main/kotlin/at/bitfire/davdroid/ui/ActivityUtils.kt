@@ -44,20 +44,24 @@ object ActivityUtils {
 fun Intent.hasHandler(context: Context) = resolveActivity(context.packageManager) != null
 
 /**
- * Creates an immutable activity [PendingIntent] for this Intent (request code 0).
+ * Creates an immutable activity [PendingIntent] for this Intent.
  *
  * @param context          context to create the [PendingIntent] with
- * @param withParentStack  whether to add the parent activities from the manifest; `false` for Intents of other apps
+ * @param requestCode      distinguishes PendingIntents whose Intents differ only in extras (which
+ * [PendingIntent.FLAG_UPDATE_CURRENT] would overwrite); for notifications use the one passed by
+ * [NotificationRegistry.notifyIfPossible], `0` if only one variant can exist
+ * @param withParentStack  whether to add the parent activities declared in the manifest; `false` if the Intent
+ * doesn't open an own activity with a declared parent
  * @return the pending intent
  */
-fun Intent.toPendingIntent(context: Context, withParentStack: Boolean = true): PendingIntent {
+fun Intent.toPendingIntent(context: Context, requestCode: Int, withParentStack: Boolean = true): PendingIntent {
     val builder = TaskStackBuilder.create(context)
     if (withParentStack)
         builder.addNextIntentWithParentStack(this)
     else
         builder.addNextIntent(this)
     // only null with FLAG_NO_CREATE
-    return checkNotNull(builder.getPendingIntent(0, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+    return checkNotNull(builder.getPendingIntent(requestCode, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
 }
 
 /**

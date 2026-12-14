@@ -185,7 +185,7 @@ internal fun Exception.toDocumentsProviderException(context: Context): Exception
         this is UnauthorizedException && Build.VERSION.SDK_INT >= 26 ->
             AuthenticationRequiredException(
                 this,
-                Intent(context, WebdavMountsActivity::class.java).toPendingIntent(context)
+                Intent(context, WebdavMountsActivity::class.java).toPendingIntent(context, requestCode = 0)
             )
 
         this is FileNotFoundException ||
