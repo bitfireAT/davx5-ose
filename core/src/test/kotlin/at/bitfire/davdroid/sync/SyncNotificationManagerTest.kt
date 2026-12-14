@@ -62,6 +62,26 @@ class SyncNotificationManagerTest {
     }
 
     @Test
+    fun `notifyAccountUnavailable() posts a sync error notification tagged with the account`() = runTest {
+        notificationManager.notifyAccountUnavailable()
+
+        systemNotifications
+            .getNotification(accountTag, NotificationRegistry.NOTIFY_SYNC_ERROR)
+            .shouldNotBeNull()
+    }
+
+    @Test
+    fun `dismissAccountUnavailable() cancels the account notification`() = runTest {
+        notificationManager.notifyAccountUnavailable()
+
+        notificationManager.dismissAccountUnavailable()
+
+        systemNotifications
+            .getNotification(accountTag, NotificationRegistry.NOTIFY_SYNC_ERROR)
+            .shouldBeNull()
+    }
+
+    @Test
     fun `notifySoftError() posts a sync error notification tagged with account and data type`() = runTest {
         notificationManager.notifySoftError(SyncDataType.EVENTS)
 
@@ -83,6 +103,8 @@ class SyncNotificationManagerTest {
             .getNotification(softErrorTag(SyncDataType.CONTACTS), NotificationRegistry.NOTIFY_SYNC_ERROR)
             .shouldNotBeNull()
     }
+
+    private val accountTag = "$accountId-account"
 
     private fun softErrorTag(dataType: SyncDataType) = "$accountId-$dataType"
 

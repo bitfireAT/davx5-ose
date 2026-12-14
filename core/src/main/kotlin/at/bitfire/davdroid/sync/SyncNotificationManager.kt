@@ -142,6 +142,33 @@ class SyncNotificationManager @AssistedInject constructor(
         .cancel(accountId.toString(), NotificationRegistry.NOTIFY_AUTHENTICATION_FAILED)
 
     /**
+     * Notifies the user that the (linked) Android account is not available, for instance because it
+     * was removed in the system settings. Shown once per account.
+     *
+     * Use [dismissAccountUnavailable] to dismiss the notification.
+     */
+    suspend fun notifyAccountUnavailable() {
+        val accountName = accountRepository.getAccountName(accountId)
+        notificationRegistry.notifyIfPossible(NotificationRegistry.NOTIFY_SYNC_ERROR, tag = accountTag()) {
+            NotificationCompat.Builder(context, notificationRegistry.CHANNEL_SYNC_ERRORS)
+                .setSmallIcon(R.drawable.ic_sync_problem_notify)
+                .setContentTitle(accountName)
+                .setContentText(context.getString(R.string.sync_error_account_unavailable))
+                .setSubText(accountName)
+                .setOnlyAlertOnce(true)
+                .setCategory(NotificationCompat.CATEGORY_ERROR)
+                .build()
+        }
+    }
+
+    /**
+     * Dismisses the notification shown by [notifyAccountUnavailable], for instance when the
+     * Android account is available again.
+     */
+    fun dismissAccountUnavailable() =
+        dismissNotification(accountTag())
+
+    /**
      * Notifies the user about a soft error (like a network problem) for the given data type,
      * shown once per account and data type. Currently posted when the retry limit is reached.
      *
@@ -279,6 +306,11 @@ class SyncNotificationManager @AssistedInject constructor(
 
 
     // helpers
+
+    /**
+     * Builds the notification tag for account-level errors (like an unavailable Android account).
+     */
+    private fun accountTag() = "$accountId-account"
 
     /**
      * Builds the notification tag for a given collection. Used to uniquely identify (and dismiss)

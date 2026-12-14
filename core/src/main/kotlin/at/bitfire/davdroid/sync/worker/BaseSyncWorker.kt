@@ -7,20 +7,16 @@ package at.bitfire.davdroid.sync.worker
 import android.content.Context
 import android.os.Build
 import androidx.annotation.IntDef
-import androidx.core.app.NotificationCompat
-import androidx.core.app.NotificationManagerCompat
 import androidx.work.CoroutineWorker
 import androidx.work.Data
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import at.bitfire.davdroid.R
 import at.bitfire.davdroid.accounts.AccountId
 import at.bitfire.davdroid.accounts.AndroidAccountProvider
 import at.bitfire.davdroid.accounts.DbAccountId
 import at.bitfire.davdroid.accounts.LegacyAccount
 import at.bitfire.davdroid.push.PushNotificationManager
-import at.bitfire.davdroid.repository.AccountRepository
 import at.bitfire.davdroid.settings.AccountSettingsFactory
 import at.bitfire.davdroid.sync.AddressBookSyncer
 import at.bitfire.davdroid.sync.CalendarSyncer
@@ -91,9 +87,6 @@ abstract class BaseSyncWorker(
 ) : CoroutineWorker(context, workerParams) {
 
     @Inject
-    lateinit var accountRepository: AccountRepository
-
-    @Inject
     lateinit var accountSettingsFactory: AccountSettingsFactory
 
     @Inject
@@ -148,6 +141,8 @@ abstract class BaseSyncWorker(
         // Dismiss any pending push notification
         pushNotificationManager.dismiss(accountId, dataType)
 
+        val syncNotificationManager = syncNotificationManagerFactory.create(accountId)
+
         try {
             val accountSettings = try {
                 accountSettingsFactory.create(accountId)
@@ -169,23 +164,12 @@ abstract class BaseSyncWorker(
                 logger.log(Level.WARNING, "Couldn't provide Android account for $accountId", e)
 
                 // tell the user, otherwise all syncs of this account would fail silently
-                val accountName = accountRepository.getAccountName(accountId)
-                notificationRegistry.notifyIfPossible(NotificationRegistry.NOTIFY_SYNC_ERROR, tag = "$accountId-account") {
-                    NotificationCompat.Builder(applicationContext, notificationRegistry.CHANNEL_SYNC_ERRORS)
-                        .setSmallIcon(R.drawable.ic_sync_problem_notify)
-                        .setContentTitle(accountName)
-                        .setContentText(applicationContext.getString(R.string.sync_error_account_unavailable))
-                        .setSubText(accountName)
-                        .setOnlyAlertOnce(true)
-                        .setCategory(NotificationCompat.CATEGORY_ERROR)
-                        .build()
-                }
+                syncNotificationManager.notifyAccountUnavailable()
                 return Result.failure()
             }
 
             // account is available (again), so dismiss a previous "account unavailable" notification
-            NotificationManagerCompat.from(applicationContext)
-                .cancel("$accountId-account", NotificationRegistry.NOTIFY_SYNC_ERROR)
+            syncNotificationManager.dismissAccountUnavailable()
 
             if (inputData.getBoolean(INPUT_MANUAL, false))
                 logger.info("Manual sync, skipping network checks")
