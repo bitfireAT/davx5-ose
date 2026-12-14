@@ -203,10 +203,12 @@ dependencies {
     androidTestImplementation(libs.hilt.android.testing)
     androidTestImplementation(libs.junit)
     androidTestImplementation(libs.kotest.assertions.core)
+    androidTestImplementation(libs.kotest.assertions.ktor)
     androidTestImplementation(libs.kotlin.power.assert.runtime)     // for power-assert plugin
     androidTestImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(libs.ktor.client.mock)
     androidTestImplementation(libs.mockk.android)
+    androidTestImplementation(libs.turbine)
     androidTestImplementation(testFixtures(project(":synctools")))
     androidTestImplementation(project(":features:preconfigured-settings:external-scanner"))
 

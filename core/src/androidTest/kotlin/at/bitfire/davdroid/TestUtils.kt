@@ -15,19 +15,9 @@ import androidx.work.testing.WorkManagerTestInitHelper
 import io.kotest.assertions.nondeterministic.eventually
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.junit.Assert.assertTrue
-import kotlin.math.abs
 import kotlin.time.Duration.Companion.seconds
 
 object TestUtils {
-
-    fun assertWithin(expected: Long, actual: Long, tolerance: Long) {
-        val absDifference = abs(expected - actual)
-        assertTrue(
-            "$actual not within ($expected ± $tolerance)",
-            absDifference <= tolerance
-        )
-    }
 
     /**
      * Retries [assertion] until it passes, in real time (not the virtual time of runTest).

@@ -8,10 +8,10 @@ import android.content.Entity
 import android.provider.CalendarContract.Attendees
 import android.provider.CalendarContract.Events
 import androidx.core.content.contentValuesOf
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VEvent
 import net.fortuna.ical4j.model.property.Organizer
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -31,8 +31,10 @@ class OrganizerHandlerTest {
             Attendees.ATTENDEE_EMAIL to "organizer@example.com",
             Attendees.ATTENDEE_TYPE to Attendees.RELATIONSHIP_ORGANIZER
         ))
+
         handler.process(entity, entity, result)
-        assertEquals(Organizer("mailto:organizer@example.com"), result.organizer)
+
+        result.organizer shouldBe Organizer("mailto:organizer@example.com")
     }
 
     @Test
@@ -50,20 +52,20 @@ class OrganizerHandlerTest {
             Attendees.ATTENDEE_EMAIL to "organizer@example.com",
             Attendees.ATTENDEE_TYPE to Attendees.RELATIONSHIP_ORGANIZER
         ))
-
         // Exception has no attendees
         val exceptionEntity = Entity(contentValuesOf())
 
         // Process main event
         val mainVEvent = VEvent()
         handler.process(mainEntity, mainEntity, mainVEvent)
-        assertEquals(Organizer("mailto:organizer@example.com"), mainVEvent.organizer)
+        mainVEvent.organizer shouldBe Organizer("mailto:organizer@example.com")
 
         // Process exception - should still get ORGANIZER from main event
         val exceptionVEvent = VEvent()
         handler.process(exceptionEntity, mainEntity, exceptionVEvent)
-        assertEquals(Organizer("mailto:organizer@example.com"), exceptionVEvent.organizer)
+        exceptionVEvent.organizer shouldBe Organizer("mailto:organizer@example.com")
     }
+
     @Test
     fun `No ORGANIZER in exception when main has no attendees`() {
         // If main event has no attendees, no ORGANIZER should be added
@@ -71,16 +73,15 @@ class OrganizerHandlerTest {
             Events.ORGANIZER to "organizer@example.com"
         ))
         // No attendees subValues
-
         val exceptionEntity = Entity(contentValuesOf())
 
         val mainVEvent = VEvent()
         handler.process(mainEntity, mainEntity, mainVEvent)
-        assertNull(mainVEvent.organizer)
+        mainVEvent.organizer.shouldBeNull()
 
         val exceptionVEvent = VEvent()
         handler.process(exceptionEntity, mainEntity, exceptionVEvent)
-        assertNull(exceptionVEvent.organizer)
+        exceptionVEvent.organizer.shouldBeNull()
     }
 
     @Test
@@ -95,13 +96,14 @@ class OrganizerHandlerTest {
             Attendees.ATTENDEE_EMAIL to "organizer@example.com",
             Attendees.ATTENDEE_TYPE to Attendees.RELATIONSHIP_ORGANIZER
         ))
+
         val mainVEvent = VEvent()
         handler.process(mainEntity, mainEntity, mainVEvent)
-        assertNull(mainVEvent.organizer)
+        mainVEvent.organizer.shouldBeNull()
 
         val exceptionVEvent = VEvent()
         handler.process(exceptionEntity, mainEntity, exceptionVEvent)
-        assertEquals(Organizer("mailto:organizer@example.com"), exceptionVEvent.organizer)
+        exceptionVEvent.organizer shouldBe Organizer("mailto:organizer@example.com")
     }
 
     @Test
@@ -116,10 +118,7 @@ class OrganizerHandlerTest {
 
         handler.process(entity, entity, result)
 
-        assertEquals(
-            Organizer("mailto:organizer@example.com"),
-            result.organizer
-        )
+        result.organizer shouldBe Organizer("mailto:organizer@example.com")
     }
 
     @Test
@@ -130,19 +129,15 @@ class OrganizerHandlerTest {
         mainEntity.addSubValue(Attendees.CONTENT_URI, contentValuesOf(
             Attendees.ATTENDEE_EMAIL to "attendee@example.com"
         ))
-
         val exceptionEntity = Entity(contentValuesOf(
             Events.ORGANIZER to "other@example.com"
         ))
-
         val exceptionVEvent = VEvent()
+
         handler.process(exceptionEntity, mainEntity, exceptionVEvent)
 
         // override with main
-        assertEquals(
-            Organizer("mailto:organizer@example.com"),
-            exceptionVEvent.organizer
-        )
+        exceptionVEvent.organizer shouldBe Organizer("mailto:organizer@example.com")
     }
 
     @Test
@@ -152,11 +147,11 @@ class OrganizerHandlerTest {
 
         val mainVEvent = VEvent()
         handler.process(mainEntity, mainEntity, mainVEvent)
-        assertNull(mainVEvent.organizer)
+        mainVEvent.organizer.shouldBeNull()
 
         val exceptionVEvent = VEvent()
         handler.process(exceptionEntity, mainEntity, exceptionVEvent)
-        assertNull(exceptionVEvent.organizer)
+        exceptionVEvent.organizer.shouldBeNull()
     }
 
 }

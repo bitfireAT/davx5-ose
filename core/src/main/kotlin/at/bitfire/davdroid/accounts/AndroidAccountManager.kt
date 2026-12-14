@@ -170,6 +170,11 @@ class AndroidAccountManager @Inject constructor(
         return systemAccountId == null || dbAccountDao.getFromSystemAccountId(systemAccountId) == null
     }
 
+    fun isOrphanedBlocking(account: Account): Boolean {
+        val systemAccountId = getSystemAccountId(account)
+        return systemAccountId == null || dbAccountDao.getFromSystemAccountIdBlocking(systemAccountId) == null
+    }
+
     /**
      * Removes the given Android account.
      */
@@ -271,6 +276,19 @@ class AndroidAccountManager @Inject constructor(
         }
         .distinctUntilChanged()     // after mapping, because a removed and re-created account with the same name can have another linked ID
         .flowOn(ioDispatcher)     // registering the listener and reading user data cause I/O
+
+    @WorkerThread
+    fun getAll(): List<AndroidAccountInfo> {
+        val accountManager = accountManager.get()
+        return buildList {
+            for (account in accountManager.getAccountsByType(legacyAccountType)) {
+                add(AndroidAccountInfo(account, isLegacy = true))
+            }
+            for (account in accountManager.getAccountsByType(dbAccountType)) {
+                add(AndroidAccountInfo(account, isLegacy = false))
+            }
+        }
+    }
 
     /**
      * Returns the [AccountId] for a given Android [Account].

@@ -8,7 +8,7 @@ import android.content.ContentValues
 import android.content.Entity
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.mapping.tasks.VToDoUtil
-import at.bitfire.synctools.test.assertContentValuesEqual
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.ParameterList
 import net.fortuna.ical4j.model.property.DtStart
 import net.fortuna.ical4j.model.property.Due
@@ -35,9 +35,9 @@ class DurationBuilderTest {
             from = VToDoUtil.build(),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldBe contentValuesOf(
             Tasks.DURATION to null
-        ), result.entityValues)
+        )
     }
 
     @Test
@@ -47,10 +47,8 @@ class DurationBuilderTest {
             from = VToDoUtil.build(DtStart(start), Duration(ParameterList(), "PT2H")),
             to = result
         )
-        assertContentValuesEqual(
-            contentValuesOf(
-                Tasks.DURATION to "PT2H"
-            ), result.entityValues
+        result.entityValues shouldBe contentValuesOf(
+            Tasks.DURATION to "PT2H"
         )
     }
 
@@ -61,10 +59,8 @@ class DurationBuilderTest {
             from = VToDoUtil.build(DtStart(start), Due(start.plusMinutes(45)), Duration(ParameterList(), "PT45M")),
             to = result
         )
-        assertContentValuesEqual(
-            contentValuesOf(
-                Tasks.DURATION to null
-            ), result.entityValues
+        result.entityValues shouldBe contentValuesOf(
+            Tasks.DURATION to null
         )
     }
 
@@ -75,9 +71,9 @@ class DurationBuilderTest {
             from = VToDoUtil.build(Duration(ParameterList(), "PT2H")),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldBe contentValuesOf(
             Tasks.DURATION to null
-        ), result.entityValues)
+        )
     }
 
 }

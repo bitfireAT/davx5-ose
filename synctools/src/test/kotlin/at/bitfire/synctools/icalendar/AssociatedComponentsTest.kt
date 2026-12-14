@@ -5,6 +5,7 @@
 package at.bitfire.synctools.icalendar
 
 import at.bitfire.dateValue
+import io.kotest.assertions.throwables.shouldThrowWithMessage
 import net.fortuna.ical4j.model.component.VEvent
 import net.fortuna.ical4j.model.property.RecurrenceId
 import net.fortuna.ical4j.model.property.Uid
@@ -12,9 +13,11 @@ import org.junit.Test
 
 class AssociatedComponentsTest {
 
-    @Test(expected = IllegalArgumentException::class)
+    @Test
     fun testEmpty() {
-        AssociatedEvents(null, emptyList())
+        shouldThrowWithMessage<IllegalArgumentException>("At least one component is required") {
+            AssociatedEvents(null, emptyList())
+        }
     }
 
     @Test
@@ -36,17 +39,19 @@ class AssociatedComponentsTest {
         ))
     }
 
-    @Test(expected = IllegalArgumentException::class)
+    @Test
     fun testOnlyExceptions_UidNotIdentical() {
-        AssociatedEvents(null, listOf(
-            VEvent(propertyListOf(
-                RecurrenceId(dateValue("20250629"))
-            )),
-            VEvent(propertyListOf(
-                Uid("test1"),
-                RecurrenceId(dateValue("20250630"))
+        shouldThrowWithMessage<IllegalArgumentException>("Exceptions must not have different UIDs") {
+            AssociatedEvents(null, listOf(
+                VEvent(propertyListOf(
+                    RecurrenceId(dateValue("20250629"))
+                )),
+                VEvent(propertyListOf(
+                    Uid("test1"),
+                    RecurrenceId(dateValue("20250630"))
+                ))
             ))
-        ))
+        }
     }
 
     @Test
@@ -54,11 +59,13 @@ class AssociatedComponentsTest {
         AssociatedEvents(VEvent(), emptyList())
     }
 
-    @Test(expected = IllegalArgumentException::class)
+    @Test
     fun testOnlyMain_RecurId() {
-        AssociatedEvents(VEvent(propertyListOf(
-            RecurrenceId(dateValue("20250629"))
-        )), emptyList())
+        shouldThrowWithMessage<IllegalArgumentException>("Main event must not have a RECURRENCE-ID") {
+            AssociatedEvents(VEvent(propertyListOf(
+                RecurrenceId(dateValue("20250629"))
+            )), emptyList())
+        }
     }
 
     @Test
@@ -66,12 +73,14 @@ class AssociatedComponentsTest {
         AssociatedEvents(VEvent(propertyListOf(Uid("test1"))), emptyList())
     }
 
-    @Test(expected = IllegalArgumentException::class)
+    @Test
     fun testOnlyMain_UidAndRecurId() {
-        AssociatedEvents(VEvent(propertyListOf(
-            Uid("test1"),
-            RecurrenceId(dateValue("20250629"))
-        )), emptyList())
+        shouldThrowWithMessage<IllegalArgumentException>("Main event must not have a RECURRENCE-ID") {
+            AssociatedEvents(VEvent(propertyListOf(
+                Uid("test1"),
+                RecurrenceId(dateValue("20250629"))
+            )), emptyList())
+        }
     }
 
 }

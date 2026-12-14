@@ -5,7 +5,7 @@
 package at.bitfire.davdroid.db
 
 import at.bitfire.davdroid.util.DavUtils.toUrl
-import at.bitfire.synctools.test.assertThrows
+import io.kotest.assertions.throwables.shouldThrowWithMessage
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -22,10 +22,8 @@ class CollectionTest {
 
     @Test
     fun `url without trailing slash should throw`() {
-        assertThrows(
-            IllegalArgumentException(
-                "Not a collection URL (path does not end with a slash): https://domain.example/collection/file"
-            )
+        shouldThrowWithMessage<IllegalArgumentException>(
+            "Not a collection URL (path does not end with a slash): https://domain.example/collection/file"
         ) {
             Collection(
                 type = Collection.TYPE_CALENDAR,
@@ -36,8 +34,8 @@ class CollectionTest {
 
     @Test
     fun `url with empty path should throw`() {
-        assertThrows(
-            IllegalArgumentException("Not a collection URL (path does not end with a slash): https://domain.example")
+        shouldThrowWithMessage<IllegalArgumentException>(
+            "Not a collection URL (path does not end with a slash): https://domain.example"
         ) {
             Collection(
                 type = Collection.TYPE_CALENDAR,

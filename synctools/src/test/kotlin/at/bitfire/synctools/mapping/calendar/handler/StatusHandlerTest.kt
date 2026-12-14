@@ -8,10 +8,10 @@ import android.content.ContentValues
 import android.content.Entity
 import android.provider.CalendarContract.Events
 import androidx.core.content.contentValuesOf
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VEvent
 import net.fortuna.ical4j.model.property.immutable.ImmutableStatus
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -25,8 +25,10 @@ class StatusHandlerTest {
     fun `No status`() {
         val result = VEvent()
         val entity = Entity(ContentValues())
+
         handler.process(entity, entity, result)
-        assertNull(result.status)
+
+        result.status.shouldBeNull()
     }
 
     @Test
@@ -35,8 +37,10 @@ class StatusHandlerTest {
         val entity = Entity(contentValuesOf(
             Events.STATUS to Events.STATUS_CONFIRMED
         ))
+
         handler.process(entity, entity, result)
-        assertEquals(ImmutableStatus.VEVENT_CONFIRMED, result.status)
+
+        result.status shouldBe ImmutableStatus.VEVENT_CONFIRMED
     }
 
     @Test
@@ -45,8 +49,10 @@ class StatusHandlerTest {
         val entity = Entity(contentValuesOf(
             Events.STATUS to Events.STATUS_TENTATIVE
         ))
+
         handler.process(entity, entity, result)
-        assertEquals(ImmutableStatus.VEVENT_TENTATIVE, result.status)
+
+        result.status shouldBe ImmutableStatus.VEVENT_TENTATIVE
     }
 
     @Test
@@ -55,8 +61,10 @@ class StatusHandlerTest {
         val entity = Entity(contentValuesOf(
             Events.STATUS to Events.STATUS_CANCELED
         ))
+
         handler.process(entity, entity, result)
-        assertEquals(ImmutableStatus.VEVENT_CANCELLED, result.status)
+
+        result.status shouldBe ImmutableStatus.VEVENT_CANCELLED
     }
 
 }

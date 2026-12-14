@@ -24,7 +24,7 @@ androidx-work = "2.12.0"
 bitfire-cert4android = "5b8f57e778"
 bitfire-dav4jvm = "6.0.1"
 compose-bom = "2026.12.00"
-coil = "3.6.3"
+coil = "3.7.0"
 conscrypt = "2.10.0"
 dnsjava = "3.7.1"
 ezvcard = "0.12.2"
@@ -34,9 +34,9 @@ guava = "33.8.0-android"
 hilt = "2.61"
 kotest = "6.2.7"
 # keep in sync with ksp version
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 kotlinx-coroutines = "1.11.0"
-ksp = "2.3.14"
+ksp = "2.3.15"
 ktor = "3.6.2"
 mikepenz-aboutLibraries = "15.3.0"
 mockk = "1.14.13"
@@ -119,7 +119,11 @@ hilt-android-compiler = { module = "com.google.dagger:hilt-android-compiler", ve
 hilt-android-testing = { module = "com.google.dagger:hilt-android-testing", version.ref = "hilt" }
 junit = { module = "junit:junit", version = "4.13.2" }
 kotest-assertions-core = { module = "io.kotest:kotest-assertions-core", version.ref = "kotest" }
+kotest-assertions-ktor = { module = "io.kotest:kotest-assertions-ktor", version.ref = "kotest" }
 kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
+# see CommonBuildConfigPlugin.configureKotlinMetadataConstraint()
+#noinspection UnusedVersionCatalogEntry
+kotlin-metadata-jvm = { module = "org.jetbrains.kotlin:kotlin-metadata-jvm", version.ref = "kotlin" }
 kotlin-power-assert-runtime = { module = "org.jetbrains.kotlin:kotlin-power-assert-runtime", version.ref = "kotlin" }
 kotlin-stdlib = { module = "org.jetbrains.kotlin:kotlin-stdlib", version.ref = "kotlin" }
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
