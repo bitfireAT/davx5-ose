@@ -28,6 +28,7 @@ import at.bitfire.davdroid.sync.JtxSyncer
 import at.bitfire.davdroid.sync.ResyncType
 import at.bitfire.davdroid.sync.SyncConditions
 import at.bitfire.davdroid.sync.SyncDataType
+import at.bitfire.davdroid.sync.SyncNotificationManager
 import at.bitfire.davdroid.sync.SyncResult
 import at.bitfire.davdroid.sync.SyncSettings
 import at.bitfire.davdroid.sync.SyncSettingsProvider
@@ -118,6 +119,9 @@ abstract class BaseSyncWorker(
 
     @Inject
     lateinit var syncConditionsFactory: SyncConditions.Factory
+
+    @Inject
+    lateinit var syncNotificationManagerFactory: SyncNotificationManager.Factory
 
     @Inject
     lateinit var syncSettingsProvider: SyncSettingsProvider
@@ -261,10 +265,10 @@ abstract class BaseSyncWorker(
         val output = Data.Builder()
             .putString("syncresult", syncResult.toString())
 
+        val syncNotificationManager = syncNotificationManagerFactory.create(accountId)
+
         // Check for errors
         if (syncResult.hasError) {
-            val softErrorNotificationTag = "$accountId-$dataType"
-
             // On soft errors the sync is retried a few times before considered failed (but not with rejected credentials)
             if (syncResult.softError && !syncResult.authenticationFailed) {
                 logger.warning("Soft error while syncing: $syncResult")
@@ -282,36 +286,21 @@ abstract class BaseSyncWorker(
                 }
 
                 logger.warning("Max retries on soft errors reached ($runAttemptCount of $MAX_RUN_ATTEMPTS). Treating as failed")
-                val accountName = accountRepository.getAccountName(accountId)
-                notificationRegistry.notifyIfPossible(NotificationRegistry.NOTIFY_SYNC_ERROR, tag = softErrorNotificationTag) {
-                    NotificationCompat.Builder(applicationContext, notificationRegistry.CHANNEL_SYNC_IO_ERRORS)
-                        .setSmallIcon(R.drawable.ic_sync_problem_notify)
-                        .setContentTitle(accountName)
-                        .setContentText(applicationContext.getString(R.string.sync_error_retry_limit_reached))
-                        .setSubText(accountName)
-                        .setOnlyAlertOnce(true)
-                        .setPriority(NotificationCompat.PRIORITY_MIN)
-                        .setCategory(NotificationCompat.CATEGORY_ERROR)
-                        .build()
-                }
+                syncNotificationManager.notifySoftError(dataType)
 
                 output.putBoolean(OUTPUT_TOO_MANY_RETRIES, true)
                 return Result.failure(output.build())
             }
+        }
 
-            // If no soft error found, dismiss sync error notification
-            val notificationManager = NotificationManagerCompat.from(applicationContext)
-            notificationManager.cancel(
-                softErrorNotificationTag,
-                NotificationRegistry.NOTIFY_SYNC_ERROR
-            )
+        // The run ended without pending retries, so a previous soft error notification for this data type is obsolete
+        syncNotificationManager.dismissSoftError(dataType)
 
-            // On a hard error - fail with an error message
-            // Note: SyncManager should have notified the user
-            if (syncResult.hardError) {
-                logger.warning("Hard error while syncing: $syncResult")
-                return Result.failure(output.build())
-            }
+        // On a hard error - fail with an error message
+        // Note: SyncManager should have notified the user
+        if (syncResult.hardError) {
+            logger.warning("Hard error while syncing: $syncResult")
+            return Result.failure(output.build())
         }
 
         logger.info("Sync worker succeeded: $syncResult")

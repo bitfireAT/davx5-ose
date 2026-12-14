@@ -20,9 +20,9 @@ import at.bitfire.davdroid.repository.AccountRepository
 import at.bitfire.davdroid.resource.local.LocalResource
 import at.bitfire.davdroid.settings.AccountSettings
 import at.bitfire.davdroid.settings.SettingsManager
-import at.bitfire.davdroid.ui.debuginfo.DebugInfoActivity
 import at.bitfire.davdroid.ui.NotificationRegistry
 import at.bitfire.davdroid.ui.account.AccountSettingsActivity
+import at.bitfire.davdroid.ui.debuginfo.DebugInfoActivity
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -142,6 +142,34 @@ class SyncNotificationManager @AssistedInject constructor(
         .cancel(accountId.toString(), NotificationRegistry.NOTIFY_AUTHENTICATION_FAILED)
 
     /**
+     * Notifies the user about a soft error (like a network problem) for the given data type,
+     * shown once per account and data type. Currently posted when the retry limit is reached.
+     *
+     * Use [dismissSoftError] to dismiss the notification.
+     */
+    suspend fun notifySoftError(dataType: SyncDataType) {
+        val accountName = accountRepository.getAccountName(accountId)
+        notificationRegistry.notifyIfPossible(NotificationRegistry.NOTIFY_SYNC_ERROR, tag = softErrorTag(dataType)) {
+            NotificationCompat.Builder(context, notificationRegistry.CHANNEL_SYNC_IO_ERRORS)
+                .setSmallIcon(R.drawable.ic_sync_problem_notify)
+                .setContentTitle(accountName)
+                .setContentText(context.getString(R.string.sync_error_retry_limit_reached))
+                .setSubText(accountName)
+                .setOnlyAlertOnce(true)
+                .setPriority(NotificationCompat.PRIORITY_MIN)
+                .setCategory(NotificationCompat.CATEGORY_ERROR)
+                .build()
+        }
+    }
+
+    /**
+     * Dismisses the notification shown by [notifySoftError] for the given data type,
+     * for instance when the sync was successful again.
+     */
+    fun dismissSoftError(dataType: SyncDataType) =
+        dismissNotification(softErrorTag(dataType))
+
+    /**
      * Notifies the user that an exception occurred during synchronization. Includes the affected
      * local resource, its collection, the URL, the exception and a user message.
      *
@@ -165,7 +193,7 @@ class SyncNotificationManager @AssistedInject constructor(
         remote: Url?
     ) {
         val accountName = accountRepository.getAccountName(accountId)
-        notificationRegistry.notifyIfPossible(NotificationRegistry.NOTIFY_SYNC_ERROR, tag = buildTag(collectionId)) {
+        notificationRegistry.notifyIfPossible(NotificationRegistry.NOTIFY_SYNC_ERROR, tag = collectionTag(collectionId)) {
             val contentIntent = buildDebugInfoIntent(syncDataType, e, local, remote)
 
             // to make the PendingIntent unique
@@ -220,7 +248,7 @@ class SyncNotificationManager @AssistedInject constructor(
         val accountName = accountRepository.getAccountName(accountId)
         notificationRegistry.notifyIfPossible(
             NotificationRegistry.NOTIFY_INVALID_RESOURCE,
-            tag = buildTag(collectionId)
+            tag = collectionTag(collectionId)
         ) {
             val intent = buildDebugInfoIntent(dataType, e, null, remote)
 
@@ -247,7 +275,7 @@ class SyncNotificationManager @AssistedInject constructor(
      * @param collectionId ID of the collection whose notification should be dismissed.
      */
     fun dismissCollectionError(collectionId: Long) =
-        dismissNotification(buildTag(collectionId))
+        dismissNotification(collectionTag(collectionId))
 
 
     // helpers
@@ -256,7 +284,12 @@ class SyncNotificationManager @AssistedInject constructor(
      * Builds the notification tag for a given collection. Used to uniquely identify (and dismiss)
      * sync error/warning notifications for that collection.
      */
-    private fun buildTag(collectionId: Long) = "collection-$collectionId"
+    private fun collectionTag(collectionId: Long) = "collection-$collectionId"
+
+    /**
+     * Builds the notification tag for a soft error of the given data type.
+     */
+    private fun softErrorTag(dataType: SyncDataType) = "$accountId-$dataType"
 
     /**
      * Dismisses the sync error notification for a specific tag.
