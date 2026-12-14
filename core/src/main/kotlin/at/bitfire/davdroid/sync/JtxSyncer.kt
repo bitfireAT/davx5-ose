@@ -4,7 +4,9 @@
 
 package at.bitfire.davdroid.sync
 
+import android.accounts.Account
 import at.bitfire.davdroid.accounts.AccountId
+import at.bitfire.davdroid.accounts.AndroidAccountManager
 import at.bitfire.davdroid.db.Collection
 import at.bitfire.davdroid.db.Service
 import at.bitfire.davdroid.resource.local.LocalJtxCollection
@@ -22,18 +24,21 @@ import dagger.assisted.AssistedInject
  */
 class JtxSyncer @AssistedInject constructor(
     @Assisted accountId: AccountId,
+    @Assisted systemAccount: Account,
     @Assisted resync: ResyncType?,
     @Assisted syncResult: SyncResult,
     @Assisted settings: SyncSettings,
+    private val androidAccountManager: AndroidAccountManager,
     localJtxCollectionStore: LocalJtxCollectionStore,
     private val jtxSyncManagerFactory: JtxSyncManager.Factory,
     private val tasksAppManager: dagger.Lazy<TasksAppManager>
-) : Syncer<LocalJtxCollectionStore, LocalJtxCollection>(accountId, resync, syncResult, settings) {
+) : Syncer<LocalJtxCollectionStore, LocalJtxCollection>(accountId, systemAccount, resync, syncResult, settings) {
 
     @AssistedFactory
     interface Factory {
         fun create(
             accountId: AccountId,
+            systemAccount: Account,
             resyncType: ResyncType?,
             syncResult: SyncResult,
             settings: SyncSettings
@@ -57,7 +62,7 @@ class JtxSyncer @AssistedInject constructor(
         }
 
         // make sure account can be seen by jtx board
-        androidAccountManager.ensureAccountVisibility(accountId, TaskProvider.ProviderName.JtxBoard.packageName)
+        androidAccountManager.ensureAccountVisibility(systemAccount, TaskProvider.ProviderName.JtxBoard.packageName)
 
         return true
     }

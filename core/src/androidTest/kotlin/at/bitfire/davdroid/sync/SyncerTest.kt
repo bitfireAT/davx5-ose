@@ -47,11 +47,12 @@ class SyncerTest {
     val client: LocalStorageClient = mockk(relaxed = true)
     val syncResult = SyncResult()
 
-    private val accountId = LegacyAccount(Account("test", "test"))
+    private val systemAccount = Account("test", "test")
+    private val accountId = LegacyAccount(systemAccount)
 
     @SpyK
     @InjectMockKs
-    var syncer = TestSyncer(accountId, null, syncResult, SyncSettingsFixtures.default(), dataStore).apply {
+    var syncer = TestSyncer(accountId, systemAccount, null, syncResult, SyncSettingsFixtures.default(), dataStore).apply {
         /* Dependencies that are only used by invoke(). They have to be set before the spy is created, because
         the spy only gets a copy of the fields, while the lazy syncNotificationManager still resolves them
         on the original object. */
@@ -229,11 +230,12 @@ class SyncerTest {
 
     class TestSyncer(
         accountId: AccountId,
+        systemAccount: Account,
         resyncType: ResyncType?,
         syncResult: SyncResult,
         settings: SyncSettings,
         theDataStore: LocalTestStore
-    ) : Syncer<LocalTestStore, LocalTestCollection>(accountId, resyncType, syncResult, settings) {
+    ) : Syncer<LocalTestStore, LocalTestCollection>(accountId, systemAccount, resyncType, syncResult, settings) {
 
         override val dataStore: LocalTestStore =
             theDataStore
