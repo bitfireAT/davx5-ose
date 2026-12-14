@@ -8,22 +8,27 @@ import androidx.annotation.VisibleForTesting
 import org.conscrypt.Conscrypt
 import java.security.Security
 import java.util.logging.Logger
+import javax.inject.Inject
+import javax.inject.Singleton
 import javax.net.ssl.SSLContext
 
 /**
  * Integration with the Conscrypt library that provides recent TLS versions and ciphers,
  * regardless of the device Android version.
  */
-class ConscryptIntegration {
+@Singleton
+class ConscryptIntegration @Inject constructor(
+    private val logger: Logger,
+) {
 
-    private val logger
-        get() = Logger.getLogger(javaClass.name)
+    /** whether Conscrypt is already initialized */
+    private var initialized = false
 
     /**
      * Loads and initializes Conscrypt (if not already done). Safe to be called multiple times.
      */
     fun initialize() {
-        synchronized(ConscryptIntegration::class.java) {
+        synchronized(this) {
             if (initialized)
                 return
 
@@ -47,11 +52,5 @@ class ConscryptIntegration {
     @VisibleForTesting
     internal fun conscryptInstalled() =
         Security.getProviders().any { Conscrypt.isConscrypt(it) }
-
-
-    companion object {
-        /** whether Conscrypt is already initialized */
-        private var initialized = false
-    }
 
 }
