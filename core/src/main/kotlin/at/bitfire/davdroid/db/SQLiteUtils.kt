@@ -17,15 +17,11 @@ import androidx.sqlite.SQLiteStatement
  */
 fun SQLiteConnection.execSQL(sql: String, vararg bindArgs: Any?) {
     prepare(sql).use { stmt ->
-        for ((index, arg) in bindArgs.withIndex())
+        for ([index, arg] in bindArgs.withIndex())
             stmt.bindValue(index + 1, arg)      // bind indexes are 1-based
         stmt.step()
     }
 }
-
-/** [SQLiteStatement.getText], but `null` for SQL `NULL` instead of throwing. */
-fun SQLiteStatement.getTextOrNull(index: Int): String? =
-    if (isNull(index)) null else getText(index)
 
 private fun SQLiteStatement.bindValue(index: Int, value: Any?) {
     when (value) {
@@ -42,3 +38,7 @@ private fun SQLiteStatement.bindValue(index: Int, value: Any?) {
         else -> throw IllegalArgumentException("Unsupported bind argument type: ${value::class}")
     }
 }
+
+/** [SQLiteStatement.getText], but `null` for SQL `NULL` instead of throwing. */
+fun SQLiteStatement.getTextOrNull(index: Int): String? =
+    if (isNull(index)) null else getText(index)
