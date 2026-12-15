@@ -59,6 +59,7 @@ class AppDatabaseTest {
 
         // open and migrate (to current version) database
         Room.databaseBuilder(context, AppDatabase::class.java, TEST_DB)
+            .addTypeConverter(Converters(logger))
             // manual migrations
             .addMigrations(*manualMigrations.toTypedArray())
             // auto-migrations that need to be specified explicitly
