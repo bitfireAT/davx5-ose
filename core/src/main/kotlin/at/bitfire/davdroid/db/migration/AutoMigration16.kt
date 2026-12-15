@@ -7,7 +7,8 @@ package at.bitfire.davdroid.db.migration
 import androidx.room.ProvidedAutoMigrationSpec
 import androidx.room.RenameColumn
 import androidx.room.migration.AutoMigrationSpec
-import androidx.sqlite.db.SupportSQLiteDatabase
+import androidx.sqlite.SQLiteConnection
+import at.bitfire.davdroid.db.execSQL
 import at.bitfire.synctools.icalendar.timezoneDefToTzId
 import dagger.Binds
 import dagger.Module
@@ -24,14 +25,20 @@ import javax.inject.Inject
 @RenameColumn(tableName = "collection", fromColumnName = "timezone", toColumnName = "timezoneId")
 class AutoMigration16 @Inject constructor(): AutoMigrationSpec {
 
-    override fun onPostMigrate(db: SupportSQLiteDatabase) {
-        db.query("SELECT id, timezoneId FROM collection").use { cursor ->
-            while (cursor.moveToNext()) {
-                val id: Long = cursor.getLong(0)
-                val timezoneDef: String = cursor.getString(1) ?: continue
-                val timezoneId = timezoneDefToTzId(timezoneDef)
-                db.execSQL("UPDATE collection SET timezoneId=? WHERE id=?", arrayOf<Any?>(timezoneId, id))
+    override fun onPostMigrate(conn: SQLiteConnection) {
+        // read all VTIMEZONEs before writing, because the SELECT must not still be stepped while
+        // the same table is being written
+        val timezoneDefs = mutableListOf<Pair<Long, String>>()   // (id, VTIMEZONE)
+        conn.prepare("SELECT id, timezoneId FROM collection").use { stmt ->
+            while (stmt.step()) {
+                if (stmt.isNull(1)) continue
+                timezoneDefs += stmt.getLong(0) to stmt.getText(1)
             }
+        }
+
+        for ((id, timezoneDef) in timezoneDefs) {
+            val timezoneId = timezoneDefToTzId(timezoneDef)
+            conn.execSQL("UPDATE collection SET timezoneId=? WHERE id=?", timezoneId, id)
         }
     }
 

@@ -18,10 +18,10 @@ class AutoMigration18Test : DatabaseMigrationTest(toVersion = 18) {
     @Test
     fun testMigration_AllAuthorities() {
         testMigration(
-            prepare = { connection ->
-                connection.execSQL("INSERT INTO service (id, accountName, type) VALUES (?, ?, ?)", 1, "test", Service.TYPE_CALDAV)
+            prepare = { conn ->
+                conn.execSQL("INSERT INTO service (id, accountName, type) VALUES (?, ?, ?)", 1, "test", Service.TYPE_CALDAV)
                 listOf(1L, 2L, 3L).forEach { id ->
-                    connection.insertCollection(id)
+                    conn.insertCollection(id)
                 }
 
                 listOf(
@@ -36,10 +36,10 @@ class AutoMigration18Test : DatabaseMigrationTest(toVersion = 18) {
                     SyncStatsRow(8, 2, "org.tasks.opentasks", 2000), // highest lastSync for collection 2
 
                     SyncStatsRow(9, 3, "org.tasks.opentasks", 1000),
-                ).forEach { connection.insertSyncStats(it) }
+                ).forEach { conn.insertSyncStats(it) }
             },
-            validate = { connection ->
-                val found = connection.querySyncStats()
+            validate = { conn ->
+                val found = conn.querySyncStats()
 
                 // Expect one TASKS row per collection (collections 1, 2, 3)
                 found shouldBe listOf(

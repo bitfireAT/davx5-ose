@@ -33,12 +33,12 @@ class AutoMigration16Test: DatabaseMigrationTest(toVersion = 16) {
         """.trimIndent()
 
         testMigration(
-            prepare = { connection ->
-                connection.execSQL("INSERT INTO service (id, accountName, type) VALUES (?, ?, ?)", 1, "test", Service.TYPE_CALDAV)
-                connection.insertCollection(id = 1, timezone = minimalVTimezone)
+            prepare = { conn ->
+                conn.execSQL("INSERT INTO service (id, accountName, type) VALUES (?, ?, ?)", 1, "test", Service.TYPE_CALDAV)
+                conn.insertCollection(id = 1, timezone = minimalVTimezone)
             },
-            validate = { connection ->
-                connection.queryTimeZoneId(collectionId = 1) shouldBe "America/New_York"
+            validate = { conn ->
+                conn.queryTimeZoneId(collectionId = 1) shouldBe "America/New_York"
             }
         )
     }
@@ -46,12 +46,12 @@ class AutoMigration16Test: DatabaseMigrationTest(toVersion = 16) {
     @Test
     fun testMigrate_WithTimeZone_Unparseable() {
         testMigration(
-            prepare = { connection ->
-                connection.execSQL("INSERT INTO service (id, accountName, type) VALUES (?, ?, ?)", 1, "test", Service.TYPE_CALDAV)
-                connection.insertCollection(id = 1, timezone = "Some Garbage Content")
+            prepare = { conn ->
+                conn.execSQL("INSERT INTO service (id, accountName, type) VALUES (?, ?, ?)", 1, "test", Service.TYPE_CALDAV)
+                conn.insertCollection(id = 1, timezone = "Some Garbage Content")
             },
-            validate = { connection ->
-                connection.queryTimeZoneId(collectionId = 1) shouldBe null
+            validate = { conn ->
+                conn.queryTimeZoneId(collectionId = 1) shouldBe null
             }
         )
     }
@@ -59,12 +59,12 @@ class AutoMigration16Test: DatabaseMigrationTest(toVersion = 16) {
     @Test
     fun testMigrate_WithoutTimezone() {
         testMigration(
-            prepare = { connection ->
-                connection.execSQL("INSERT INTO service (id, accountName, type) VALUES (?, ?, ?)", 1, "test", Service.TYPE_CALDAV)
-                connection.insertCollection(id = 1, timezone = null)
+            prepare = { conn ->
+                conn.execSQL("INSERT INTO service (id, accountName, type) VALUES (?, ?, ?)", 1, "test", Service.TYPE_CALDAV)
+                conn.insertCollection(id = 1, timezone = null)
             },
-            validate = { connection ->
-                connection.queryTimeZoneId(collectionId = 1) shouldBe null
+            validate = { conn ->
+                conn.queryTimeZoneId(collectionId = 1) shouldBe null
             }
         )
     }

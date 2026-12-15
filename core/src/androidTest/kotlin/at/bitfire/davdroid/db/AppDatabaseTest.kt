@@ -13,9 +13,12 @@ import androidx.test.platform.app.InstrumentationRegistry
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
+import io.kotest.matchers.string.shouldContain
+import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import java.io.StringWriter
 import javax.inject.Inject
 
 @HiltAndroidTest
@@ -29,6 +32,9 @@ class AppDatabaseTest {
 
     @Inject @ApplicationContext
     lateinit var context: Context
+
+    @Inject
+    lateinit var db: AppDatabase
 
     @Inject
     lateinit var manualMigrations: Set<@JvmSuppressWildcards Migration>
@@ -58,6 +64,39 @@ class AppDatabaseTest {
         helper.createDatabase(8).close()
 
         helper.runMigrationsAndValidate(22, manualMigrations.toList()).close()
+    }
+
+    @Test
+    fun testDump_ListsRows() = runTest {
+        db.serviceDao().insertOrReplaceBlocking(Service(id = 0, accountName = "test", type = Service.TYPE_CALDAV))
+
+        val writer = StringWriter()
+        db.dump(writer, emptyArray())
+
+        writer.toString() shouldContain "service\n"
+        writer.toString() shouldContain "test"
+    }
+
+    @Test
+    fun testDump_IgnoredTable() = runTest {
+        db.serviceDao().insertOrReplaceBlocking(Service(id = 0, accountName = "test1", type = Service.TYPE_CALDAV))
+        db.serviceDao().insertOrReplaceBlocking(Service(id = 0, accountName = "test2", type = Service.TYPE_CALDAV))
+
+        val writer = StringWriter()
+        db.dump(writer, arrayOf("service"))
+
+        writer.toString() shouldContain "service: 2 row(s), data not listed here"
+    }
+
+    @Test
+    fun testDump_NullValue() = runTest {
+        db.serviceDao().insertOrReplaceBlocking(Service(id = 0, accountName = "test", type = Service.TYPE_CALDAV, principal = null))
+
+        val writer = StringWriter()
+        db.dump(writer, emptyArray())
+
+        // NULL columns are rendered by TextTable as "—"
+        writer.toString() shouldContain "—"
     }
 
 

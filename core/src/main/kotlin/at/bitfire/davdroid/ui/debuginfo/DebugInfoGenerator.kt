@@ -37,8 +37,8 @@ import at.bitfire.davdroid.accounts.AccountId
 import at.bitfire.davdroid.accounts.AndroidAccountManager
 import at.bitfire.davdroid.db.AppDatabase
 import at.bitfire.davdroid.repository.AccountRepository
-import at.bitfire.davdroid.settings.AccountSettingsFactory
 import at.bitfire.davdroid.resource.local.AddressBookAccountManager
+import at.bitfire.davdroid.settings.AccountSettingsFactory
 import at.bitfire.davdroid.settings.SettingsManager
 import at.bitfire.davdroid.sync.SyncDataType
 import at.bitfire.davdroid.sync.account.InvalidAccountException
@@ -79,7 +79,7 @@ class DebugInfoGenerator @Inject constructor(
     private val syncFramework: SyncFrameworkIntegration
 ) {
 
-    operator fun invoke(
+    operator suspend fun invoke(
         syncAccountId: AccountId?,
         syncDataType: String?,
         cause: Throwable?,

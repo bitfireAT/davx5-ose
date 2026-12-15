@@ -8,8 +8,8 @@ import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteStatement
 
 /**
- * Like [androidx.sqlite.execSQL], but with bind arguments — the equivalent of
- * `SupportSQLiteDatabase.execSQL(sql, bindArgs)`.
+ * Like [androidx.sqlite.execSQL], but with bind arguments — the equivalent of the previous
+ * `execSQL(sql, bindArgs)` overload.
  *
  * Room 3 has no such function either, so this stays valid after #3155.
  *

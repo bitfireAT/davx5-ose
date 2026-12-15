@@ -118,7 +118,7 @@ class DebugInfoViewModel @AssistedInject constructor(
      *
      * Note: Part of this method and all of its helpers (listed below) should probably be extracted in the future
      */
-    private fun generateDebugInfo(
+    private suspend fun generateDebugInfo(
         syncAccountId: AccountId?,
         syncDataType: String?,
         cause: Throwable?,

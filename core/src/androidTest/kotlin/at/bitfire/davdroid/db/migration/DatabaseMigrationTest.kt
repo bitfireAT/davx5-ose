@@ -71,13 +71,13 @@ abstract class DatabaseMigrationTest(
         context.deleteDatabase(DB_NAME)
 
         // Prepare the database with the initial version.
-        helper.createDatabase(toVersion - 1).use { connection ->
-            prepare(connection)
+        helper.createDatabase(toVersion - 1).use { conn ->
+            prepare(conn)
         }
 
         // Re-open the database with the new version and provide all the migrations.
-        helper.runMigrationsAndValidate(toVersion, manualMigrations.toList()).use { connection ->
-            validate(connection)
+        helper.runMigrationsAndValidate(toVersion, manualMigrations.toList()).use { conn ->
+            validate(conn)
         }
     }
 
