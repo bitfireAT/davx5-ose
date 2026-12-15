@@ -4,6 +4,7 @@
 
 package at.bitfire.davdroid.sync
 
+import android.accounts.Account
 import at.bitfire.davdroid.accounts.AccountId
 import at.bitfire.davdroid.db.Collection
 import at.bitfire.davdroid.db.Service
@@ -25,17 +26,19 @@ import java.util.logging.Level
  */
 class CalendarSyncer @AssistedInject constructor(
     @Assisted accountId: AccountId,
+    @Assisted systemAccount: Account,
     @Assisted resync: ResyncType?,
     @Assisted syncResult: SyncResult,
     @Assisted settings: SyncSettings,
     calendarStore: LocalCalendarStore,
     private val calendarSyncManagerFactory: CalendarSyncManager.Factory
-) : Syncer<LocalCalendarStore, LocalCalendar>(accountId, resync, syncResult, settings) {
+) : Syncer<LocalCalendarStore, LocalCalendar>(accountId, systemAccount, resync, syncResult, settings) {
 
     @AssistedFactory
     interface Factory {
         fun create(
             accountId: AccountId,
+            systemAccount: Account,
             resyncType: ResyncType?,
             syncResult: SyncResult,
             settings: SyncSettings
@@ -50,8 +53,7 @@ class CalendarSyncer @AssistedInject constructor(
 
     override fun prepare(client: LocalStorageClient): Boolean {
         // Update colors
-        val account = androidAccountManager.getAndroidAccountOrThrow(accountId)
-        val calendarProvider = AndroidCalendarProvider(account, client)
+        val calendarProvider = AndroidCalendarProvider(systemAccount, client)
         if (settings.eventColors)
             calendarProvider.provideCss3ColorIndices()
         else
