@@ -6,7 +6,6 @@ package at.bitfire.davdroid.db.migration
 
 import androidx.sqlite.SQLiteConnection
 import at.bitfire.davdroid.db.Collection.Companion.TYPE_CALENDAR
-import at.bitfire.davdroid.db.Service
 import at.bitfire.davdroid.db.execSQL
 import dagger.hilt.android.testing.HiltAndroidTest
 import io.kotest.matchers.shouldBe
@@ -19,24 +18,24 @@ class AutoMigration18Test : DatabaseMigrationTest(toVersion = 18) {
     fun testMigration_AllAuthorities() {
         testMigration(
             prepare = { conn ->
-                conn.execSQL("INSERT INTO service (id, accountName, type) VALUES (?, ?, ?)", 1, "test", Service.TYPE_CALDAV)
-                listOf(1L, 2L, 3L).forEach { id ->
-                    conn.insertCollection(id)
+                with(conn) {
+                    insertService()
+                    listOf(1L, 2L, 3L).forEach { id ->
+                        insertCollection(id)
+                    }
+
+                    insertSyncStats(1, 1, "com.android.contacts", 1000)
+                    insertSyncStats(2, 1, "com.android.calendar", 1000)
+                    insertSyncStats(3, 1, "org.dmfs.tasks", 1000)
+                    insertSyncStats(4, 1, "org.tasks.opentasks", 2000)
+                    insertSyncStats(5, 1, "at.techbee.jtx.provider", 3000)     // highest lastSync for collection 1
+                    insertSyncStats(6, 1, "unknown.authority", 1000)          // ignored
+
+                    insertSyncStats(7, 2, "org.dmfs.tasks", 1000)
+                    insertSyncStats(8, 2, "org.tasks.opentasks", 2000)        // highest lastSync for collection 2
+
+                    insertSyncStats(9, 3, "org.tasks.opentasks", 1000)
                 }
-
-                listOf(
-                    SyncStatsRow(1, 1, "com.android.contacts", 1000),
-                    SyncStatsRow(2, 1, "com.android.calendar", 1000),
-                    SyncStatsRow(3, 1, "org.dmfs.tasks", 1000),
-                    SyncStatsRow(4, 1, "org.tasks.opentasks", 2000),
-                    SyncStatsRow(5, 1, "at.techbee.jtx.provider", 3000), // highest lastSync for collection 1
-                    SyncStatsRow(6, 1, "unknown.authority", 1000),  // ignored
-
-                    SyncStatsRow(7, 2, "org.dmfs.tasks", 1000),
-                    SyncStatsRow(8, 2, "org.tasks.opentasks", 2000), // highest lastSync for collection 2
-
-                    SyncStatsRow(9, 3, "org.tasks.opentasks", 1000),
-                ).forEach { conn.insertSyncStats(it) }
             },
             validate = { conn ->
                 val found = conn.querySyncStats()
@@ -62,12 +61,11 @@ class AutoMigration18Test : DatabaseMigrationTest(toVersion = 18) {
         )
     }
 
-    private fun SQLiteConnection.insertSyncStats(row: SyncStatsRow) {
+    private fun SQLiteConnection.insertSyncStats(id: Long, collectionId: Long, authority: String, lastSync: Long) =
         execSQL(
             "INSERT INTO syncstats (id, collectionId, authority, lastSync) VALUES (?, ?, ?, ?)",
-            row.id, row.collectionId, row.authority, row.lastSync
+            id, collectionId, authority, lastSync
         )
-    }
 
     private fun SQLiteConnection.querySyncStats(): List<Entry> {
         val entries = mutableListOf<Entry>()
@@ -78,14 +76,6 @@ class AutoMigration18Test : DatabaseMigrationTest(toVersion = 18) {
         return entries
     }
 
-
-    /** A `syncstats` row as it exists before the migration (column `authority` instead of `dataType`). */
-    private data class SyncStatsRow(
-        val id: Int,
-        val collectionId: Long,
-        val authority: String,
-        val lastSync: Long
-    )
 
     data class Entry(
         val id: Int,

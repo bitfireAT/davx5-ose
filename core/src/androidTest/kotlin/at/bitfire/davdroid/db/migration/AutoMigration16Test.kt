@@ -6,8 +6,8 @@ package at.bitfire.davdroid.db.migration
 
 import androidx.sqlite.SQLiteConnection
 import at.bitfire.davdroid.db.Collection.Companion.TYPE_CALENDAR
-import at.bitfire.davdroid.db.Service
 import at.bitfire.davdroid.db.execSQL
+import at.bitfire.davdroid.db.getTextOrNull
 import dagger.hilt.android.testing.HiltAndroidTest
 import io.kotest.matchers.shouldBe
 import org.junit.Test
@@ -34,7 +34,7 @@ class AutoMigration16Test: DatabaseMigrationTest(toVersion = 16) {
 
         testMigration(
             prepare = { conn ->
-                conn.execSQL("INSERT INTO service (id, accountName, type) VALUES (?, ?, ?)", 1, "test", Service.TYPE_CALDAV)
+                conn.insertService()
                 conn.insertCollection(id = 1, timezone = minimalVTimezone)
             },
             validate = { conn ->
@@ -47,7 +47,7 @@ class AutoMigration16Test: DatabaseMigrationTest(toVersion = 16) {
     fun testMigrate_WithTimeZone_Unparseable() {
         testMigration(
             prepare = { conn ->
-                conn.execSQL("INSERT INTO service (id, accountName, type) VALUES (?, ?, ?)", 1, "test", Service.TYPE_CALDAV)
+                conn.insertService()
                 conn.insertCollection(id = 1, timezone = "Some Garbage Content")
             },
             validate = { conn ->
@@ -60,7 +60,7 @@ class AutoMigration16Test: DatabaseMigrationTest(toVersion = 16) {
     fun testMigrate_WithoutTimezone() {
         testMigration(
             prepare = { conn ->
-                conn.execSQL("INSERT INTO service (id, accountName, type) VALUES (?, ?, ?)", 1, "test", Service.TYPE_CALDAV)
+                conn.insertService()
                 conn.insertCollection(id = 1, timezone = null)
             },
             validate = { conn ->
@@ -82,7 +82,7 @@ class AutoMigration16Test: DatabaseMigrationTest(toVersion = 16) {
         prepare("SELECT timezoneId FROM collection WHERE id=?").use { stmt ->
             stmt.bindLong(1, collectionId)
             stmt.step() shouldBe true
-            if (stmt.isNull(0)) null else stmt.getText(0)
+            stmt.getTextOrNull(0)
         }
 
 }

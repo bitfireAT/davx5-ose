@@ -12,6 +12,8 @@ import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import androidx.test.platform.app.InstrumentationRegistry
 import at.bitfire.davdroid.db.AppDatabase
+import at.bitfire.davdroid.db.Service
+import at.bitfire.davdroid.db.execSQL
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.testing.HiltAndroidRule
 import org.junit.Before
@@ -59,13 +61,7 @@ abstract class DatabaseMigrationTest(
         prepare: (SQLiteConnection) -> Unit,
         validate: (SQLiteConnection) -> Unit
     ) {
-        val helper = MigrationTestHelper(
-            instrumentation = InstrumentationRegistry.getInstrumentation(),
-            file = context.getDatabasePath(DB_NAME),
-            driver = AndroidSQLiteDriver(),
-            databaseClass = AppDatabase::class,
-            autoMigrationSpecs = autoMigrations.toList()
-        )
+        val helper = migrationTestHelper(context, autoMigrations.toList())
 
         // createDatabase() fails when the database file already exists
         context.deleteDatabase(DB_NAME)
@@ -81,9 +77,30 @@ abstract class DatabaseMigrationTest(
         }
     }
 
+    /** Inserts a minimal CalDAV service, which the `collection` test rows can refer to. */
+    protected fun SQLiteConnection.insertService(id: Long = 1) =
+        execSQL("INSERT INTO service (id, accountName, type) VALUES (?, ?, ?)", id, "test", Service.TYPE_CALDAV)
+
 
     companion object {
         const val DB_NAME = "test"
     }
 
 }
+
+/**
+ * [MigrationTestHelper] for the app database, writing to [DatabaseMigrationTest.DB_NAME].
+ *
+ * Callers must delete that database file first (`context.deleteDatabase`), because `createDatabase`
+ * fails when it already exists.
+ */
+internal fun migrationTestHelper(
+    context: Context,
+    autoMigrationSpecs: List<AutoMigrationSpec>
+) = MigrationTestHelper(
+    instrumentation = InstrumentationRegistry.getInstrumentation(),
+    file = context.getDatabasePath(DatabaseMigrationTest.DB_NAME),
+    driver = AndroidSQLiteDriver(),
+    databaseClass = AppDatabase::class,
+    autoMigrationSpecs = autoMigrationSpecs
+)

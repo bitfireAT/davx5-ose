@@ -23,15 +23,19 @@ fun SQLiteConnection.execSQL(sql: String, vararg bindArgs: Any?) {
     }
 }
 
+/** [SQLiteStatement.getText], but `null` for SQL `NULL` instead of throwing. */
+fun SQLiteStatement.getTextOrNull(index: Int): String? =
+    if (isNull(index)) null else getText(index)
+
 private fun SQLiteStatement.bindValue(index: Int, value: Any?) {
     when (value) {
         null -> bindNull(index)
         is Boolean -> bindBoolean(index, value)
         is Byte -> bindLong(index, value.toLong())
         is Short -> bindLong(index, value.toLong())
-        is Int -> bindLong(index, value.toLong())
+        is Int -> bindInt(index, value)
         is Long -> bindLong(index, value)
-        is Float -> bindDouble(index, value.toDouble())
+        is Float -> bindFloat(index, value)
         is Double -> bindDouble(index, value)
         is String -> bindText(index, value)
         is ByteArray -> bindBlob(index, value)

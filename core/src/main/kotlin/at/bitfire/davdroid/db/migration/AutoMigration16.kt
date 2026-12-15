@@ -25,11 +25,11 @@ import javax.inject.Inject
 @RenameColumn(tableName = "collection", fromColumnName = "timezone", toColumnName = "timezoneId")
 class AutoMigration16 @Inject constructor(): AutoMigrationSpec {
 
-    override fun onPostMigrate(conn: SQLiteConnection) {
+    override fun onPostMigrate(connection: SQLiteConnection) {
         // read all VTIMEZONEs before writing, because the SELECT must not still be stepped while
         // the same table is being written
         val timezoneDefs = mutableListOf<Pair<Long, String>>()   // (id, VTIMEZONE)
-        conn.prepare("SELECT id, timezoneId FROM collection").use { stmt ->
+        connection.prepare("SELECT id, timezoneId FROM collection").use { stmt ->
             while (stmt.step()) {
                 if (stmt.isNull(1)) continue
                 timezoneDefs += stmt.getLong(0) to stmt.getText(1)
@@ -38,7 +38,7 @@ class AutoMigration16 @Inject constructor(): AutoMigrationSpec {
 
         for ((id, timezoneDef) in timezoneDefs) {
             val timezoneId = timezoneDefToTzId(timezoneDef)
-            conn.execSQL("UPDATE collection SET timezoneId=? WHERE id=?", timezoneId, id)
+            connection.execSQL("UPDATE collection SET timezoneId=? WHERE id=?", timezoneId, id)
         }
     }
 

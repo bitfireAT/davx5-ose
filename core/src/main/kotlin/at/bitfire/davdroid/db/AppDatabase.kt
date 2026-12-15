@@ -163,7 +163,7 @@ abstract class AppDatabase: RoomDatabase() {
                             val cols = stmt.getColumnCount()
                             // print rows
                             while (stmt.step()) {
-                                val values = Array<Any?>(cols) { idx -> if (stmt.isNull(idx)) null else stmt.getText(idx) }
+                                val values = Array(cols) { idx -> stmt.getTextOrNull(idx) }
                                 table.addLine(*values)
                             }
                             writer.append(table.toString())

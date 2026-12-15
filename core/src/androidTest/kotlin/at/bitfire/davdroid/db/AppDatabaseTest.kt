@@ -7,9 +7,8 @@ package at.bitfire.davdroid.db
 import android.content.Context
 import androidx.room.migration.AutoMigrationSpec
 import androidx.room.migration.Migration
-import androidx.room.testing.MigrationTestHelper
-import androidx.sqlite.driver.AndroidSQLiteDriver
-import androidx.test.platform.app.InstrumentationRegistry
+import at.bitfire.davdroid.db.migration.DatabaseMigrationTest
+import at.bitfire.davdroid.db.migration.migrationTestHelper
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
@@ -50,16 +49,10 @@ class AppDatabaseTest {
      */
     @Test
     fun testAllMigrations() {
-        val helper = MigrationTestHelper(
-            instrumentation = InstrumentationRegistry.getInstrumentation(),
-            file = context.getDatabasePath(TEST_DB),
-            driver = AndroidSQLiteDriver(),
-            databaseClass = AppDatabase::class,
-            autoMigrationSpecs = autoMigrations.toList()
-        )
+        val helper = migrationTestHelper(context, autoMigrations.toList())
 
         // createDatabase() fails when the database file already exists
-        context.deleteDatabase(TEST_DB)
+        context.deleteDatabase(DatabaseMigrationTest.DB_NAME)
 
         helper.createDatabase(8).close()
 
@@ -70,11 +63,10 @@ class AppDatabaseTest {
     fun testDump_ListsRows() = runTest {
         db.serviceDao().insertOrReplaceBlocking(Service(id = 0, accountName = "test", type = Service.TYPE_CALDAV))
 
-        val writer = StringWriter()
-        db.dump(writer, emptyArray())
+        val dump = db.dumpToString()
 
-        writer.toString() shouldContain "service\n"
-        writer.toString() shouldContain "test"
+        dump shouldContain "service\n"
+        dump shouldContain "test"
     }
 
     @Test
@@ -82,26 +74,26 @@ class AppDatabaseTest {
         db.serviceDao().insertOrReplaceBlocking(Service(id = 0, accountName = "test1", type = Service.TYPE_CALDAV))
         db.serviceDao().insertOrReplaceBlocking(Service(id = 0, accountName = "test2", type = Service.TYPE_CALDAV))
 
-        val writer = StringWriter()
-        db.dump(writer, arrayOf("service"))
+        val dump = db.dumpToString("service")
 
-        writer.toString() shouldContain "service: 2 row(s), data not listed here"
+        dump shouldContain "service: 2 row(s), data not listed here"
     }
 
     @Test
     fun testDump_NullValue() = runTest {
         db.serviceDao().insertOrReplaceBlocking(Service(id = 0, accountName = "test", type = Service.TYPE_CALDAV, principal = null))
 
-        val writer = StringWriter()
-        db.dump(writer, emptyArray())
+        val dump = db.dumpToString()
 
         // NULL columns are rendered by TextTable as "—"
-        writer.toString() shouldContain "—"
+        dump shouldContain "—"
     }
 
 
-    companion object {
-        const val TEST_DB = "test"
+    private suspend fun AppDatabase.dumpToString(vararg ignoreTables: String): String {
+        val writer = StringWriter()
+        dump(writer, arrayOf(*ignoreTables))
+        return writer.toString()
     }
 
 }

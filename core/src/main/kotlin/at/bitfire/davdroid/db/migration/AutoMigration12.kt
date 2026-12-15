@@ -26,9 +26,9 @@ class AutoMigration12 @Inject constructor(
     val logger: Logger
 ): AutoMigrationSpec {
 
-    override fun onPostMigrate(conn: SQLiteConnection) {
+    override fun onPostMigrate(connection: SQLiteConnection) {
         logger.info("Database update to v12, refreshing services to get display names of owners")
-        conn.prepare("SELECT id FROM service").use { stmt ->
+        connection.prepare("SELECT id FROM service").use { stmt ->
             while (stmt.step()) {
                 val serviceId = stmt.getLong(0)
                 RefreshCollectionsWorker.enqueue(context, serviceId)

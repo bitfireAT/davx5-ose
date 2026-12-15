@@ -10,7 +10,6 @@ import androidx.room.ProvidedAutoMigrationSpec
 import androidx.room.RenameColumn
 import androidx.room.migration.AutoMigrationSpec
 import androidx.sqlite.SQLiteConnection
-import androidx.sqlite.execSQL
 import at.bitfire.davdroid.db.execSQL
 import at.bitfire.davdroid.sync.SyncDataType
 import at.bitfire.synctools.storage.TaskProvider
@@ -28,14 +27,14 @@ import javax.inject.Inject
 @RenameColumn(tableName = "syncstats", fromColumnName = "authority", toColumnName = "dataType")
 class AutoMigration18 @Inject constructor() : AutoMigrationSpec {
 
-    override fun onPostMigrate(conn: SQLiteConnection) {
+    override fun onPostMigrate(connection: SQLiteConnection) {
         // Drop old unique index
-        conn.execSQL("DROP INDEX IF EXISTS index_syncstats_collectionId_authority")
+        connection.execSQL("DROP INDEX IF EXISTS index_syncstats_collectionId_authority")
 
         // read all rows before writing, because the SELECT must not still be stepped while
         // the same table is being written
         val rows = mutableListOf<SyncStatsRow>()
-        conn.prepare(
+        connection.prepare(
             "SELECT id, collectionId, dataType, lastSync FROM syncstats ORDER BY lastSync DESC"
         ).use { stmt ->
             while (stmt.step())
@@ -55,22 +54,22 @@ class AutoMigration18 @Inject constructor() : AutoMigrationSpec {
                 TaskProvider.ProviderName.TasksOrg.authority,
                 TaskProvider.ProviderName.OpenTasks.authority -> SyncDataType.TASKS.name
                 else -> {
-                    conn.execSQL("DELETE FROM syncstats WHERE id = ?", row.id)
+                    connection.execSQL("DELETE FROM syncstats WHERE id = ?", row.id)
                     continue
                 }
             }
 
             val keyValue = row.collectionId to dataType
             if (seen.contains(keyValue))
-                conn.execSQL("DELETE FROM syncstats WHERE id = ?", row.id)
+                connection.execSQL("DELETE FROM syncstats WHERE id = ?", row.id)
             else {
-                conn.execSQL("UPDATE syncstats SET dataType = ? WHERE id = ?", dataType, row.id)
+                connection.execSQL("UPDATE syncstats SET dataType = ? WHERE id = ?", dataType, row.id)
                 seen.add(keyValue)
             }
         }
 
         // Create new unique index
-        conn.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_syncstats_collectionId_dataType ON syncstats (collectionId, dataType)")
+        connection.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_syncstats_collectionId_dataType ON syncstats (collectionId, dataType)")
     }
 
 

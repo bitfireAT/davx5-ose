@@ -18,20 +18,22 @@ import dagger.multibindings.IntoSet
 @SuppressLint("RestrictedApi")
 val Migration22 = object: Migration(21, 22) {
     override fun migrate(connection: SQLiteConnection) {
-        // There shouldn't be any existing DB accounts when this migration runs. But if there are, they will be  deleted
-        // (the Android accounts will remain).
-        connection.execSQL("DELETE FROM `account`")
+        with(connection) {
+            // There shouldn't be any existing DB accounts when this migration runs. But if there are, they will be  deleted
+            // (the Android accounts will remain).
+            execSQL("DELETE FROM `account`")
 
-        // Note: Foreign key constraints are disabled during migrations. So we have to manually delete associated data :(
-        connection.execSQL("DELETE FROM `account_setting`")
-        connection.execSQL("DELETE FROM `syncstats` WHERE `collectionId` IN (SELECT `id` FROM `collection` WHERE `serviceId` IN (SELECT `id` FROM `service` WHERE `accountId` IS NOT NULL))")
-        connection.execSQL("DELETE FROM `collection` WHERE `serviceId` IN (SELECT `id` FROM `service` WHERE `accountId` IS NOT NULL)")
-        connection.execSQL("DELETE FROM `homeset` WHERE `serviceId` IN (SELECT `id` FROM `service` WHERE `accountId` IS NOT NULL)")
-        connection.execSQL("DELETE FROM `principal` WHERE `serviceId` IN (SELECT `id` FROM `service` WHERE `accountId` IS NOT NULL)")
-        connection.execSQL("DELETE FROM `service` WHERE `accountId` IS NOT NULL")
+            // Note: Foreign key constraints are disabled during migrations. So we have to manually delete associated data :(
+            execSQL("DELETE FROM `account_setting`")
+            execSQL("DELETE FROM `syncstats` WHERE `collectionId` IN (SELECT `id` FROM `collection` WHERE `serviceId` IN (SELECT `id` FROM `service` WHERE `accountId` IS NOT NULL))")
+            execSQL("DELETE FROM `collection` WHERE `serviceId` IN (SELECT `id` FROM `service` WHERE `accountId` IS NOT NULL)")
+            execSQL("DELETE FROM `homeset` WHERE `serviceId` IN (SELECT `id` FROM `service` WHERE `accountId` IS NOT NULL)")
+            execSQL("DELETE FROM `principal` WHERE `serviceId` IN (SELECT `id` FROM `service` WHERE `accountId` IS NOT NULL)")
+            execSQL("DELETE FROM `service` WHERE `accountId` IS NOT NULL")
 
-        connection.execSQL("ALTER TABLE `account` ADD COLUMN `systemAccountId` TEXT NOT NULL")
-        connection.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_account_systemAccountId` ON `account` (`systemAccountId`)")
+            execSQL("ALTER TABLE `account` ADD COLUMN `systemAccountId` TEXT NOT NULL")
+            execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_account_systemAccountId` ON `account` (`systemAccountId`)")
+        }
 
         foreignKeyCheck(connection, "account")
         foreignKeyCheck(connection, "account_setting")
