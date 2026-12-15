@@ -5,8 +5,10 @@
 package at.bitfire.davdroid.db
 
 import android.content.Context
+import androidx.room.Room
 import androidx.room.migration.AutoMigrationSpec
 import androidx.room.migration.Migration
+import androidx.room.useWriterConnection
 import at.bitfire.davdroid.db.migration.DatabaseMigrationTest
 import at.bitfire.davdroid.db.migration.migrationTestHelper
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -45,18 +47,27 @@ class AppDatabaseTest {
 
 
     /**
-     * Creates a database with schema version 8 (the first exported one) and then migrates it to the latest version.
+     * Creates a database with schema version 8 (the first exported one) and then migrates it to the latest version
+     * like the app does (without driver). Room validates the resulting schema when opening.
      */
     @Test
-    fun testAllMigrations() {
-        val helper = migrationTestHelper(context, autoMigrations.toList())
-
+    fun testAllMigrations() = runTest {
         // createDatabase() fails when the database file already exists
         context.deleteDatabase(DatabaseMigrationTest.DB_NAME)
+        migrationTestHelper(context, autoMigrations.toList()).createDatabase(8).close()
+        val migratedDb = Room.databaseBuilder(context, AppDatabase::class.java, DatabaseMigrationTest.DB_NAME)
+            .addMigrations(*manualMigrations.toTypedArray())
+            .apply {
+                for (spec in autoMigrations)
+                    addAutoMigrationSpec(spec)
+            }
+            .build()
 
-        helper.createDatabase(8).close()
-
-        helper.runMigrationsAndValidate(22, manualMigrations.toList()).close()
+        try {
+            migratedDb.useWriterConnection { }      // opening runs all migrations and throws if one fails
+        } finally {
+            migratedDb.close()
+        }
     }
 
     @Test
