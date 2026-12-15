@@ -19,6 +19,10 @@ is shared and the core development always takes place in davx5-ose.
 
 Verify non-trivial assumptions about protocol behavior against the respective RFC (texts in `doc/`). Reference the RFC in code only for really non-trivial findings (e.g. `// RFC 9110 §9.3.4`) — sparingly, not for obvious things.
 
+## Tests
+
+Use Kotest for assertions only (`shouldBe`, `assertSoftly`, …); tests stay JUnit 4. Use the Kotest skill (ask user to install if not available). Use `assertSoftly(obj) { … }` only to group multiple checks on the same object.
+
 ## Gradle modules
 
 Dependency direction: `:app-ose` uses `:core` uses `:synctools`

@@ -10,11 +10,11 @@ import android.provider.CalendarContract.ExtendedProperties
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.icalendar.propertyListOf
 import at.bitfire.synctools.storage.calendar.EventsContract
-import at.bitfire.synctools.test.assertContentValuesEqual
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldBeSingle
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VEvent
 import net.fortuna.ical4j.model.property.Url
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -28,30 +28,30 @@ class UrlBuilderTest {
     @Test
     fun `URL is URI`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent(propertyListOf(Url(URI("https://example.com")))),
             main = VEvent(),
             to = result
         )
-        assertEquals(1, result.subValues.size)
-        assertContentValuesEqual(
-            contentValuesOf(
-                ExtendedProperties.NAME to EventsContract.EXTNAME_URL,
-                ExtendedProperties.VALUE to "https://example.com"
-            ),
-            result.subValues.first().values
+
+        result.subValues.shouldBeSingle().values shouldBe contentValuesOf(
+            ExtendedProperties.NAME to EventsContract.EXTNAME_URL,
+            ExtendedProperties.VALUE to "https://example.com"
         )
     }
 
     @Test
     fun `No URL`() {
         val result = Entity(ContentValues())
+
         builder.build(
             from = VEvent(),
             main = VEvent(),
             to = result
         )
-        assertTrue(result.subValues.isEmpty())
+
+        result.subValues.shouldBeEmpty()
     }
 
 }

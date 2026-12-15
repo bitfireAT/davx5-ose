@@ -9,10 +9,11 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.security.Security
+import java.util.logging.Logger
 
 class ConscryptIntegrationTest {
 
-    val integration = ConscryptIntegration()
+    val integration = ConscryptIntegration(Logger.getAnonymousLogger())
 
     @Test
     fun testInitialize_InstallsConscrypt() {

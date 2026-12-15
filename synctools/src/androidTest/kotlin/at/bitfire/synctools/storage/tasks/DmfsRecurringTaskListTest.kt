@@ -11,9 +11,10 @@ import android.content.Entity
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.storage.TaskProvider
 import at.bitfire.synctools.test.account.TestAccount
-import at.bitfire.synctools.test.assertEntitiesEqual
-import at.bitfire.synctools.test.assertExceptionsEqual
+import at.bitfire.synctools.test.containColumnsOf
 import at.bitfire.synctools.verifyCompat
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.should
 import io.mockk.junit4.MockKRule
 import io.mockk.spyk
 import kotlinx.coroutines.flow.toList
@@ -96,14 +97,14 @@ class DmfsRecurringTaskListTest(providerName: TaskProvider.ProviderName) :
 
         // verify
         val task2 = recurringTaskList.getById(task.main.entityValues.getAsLong(Tasks._ID)!!)
-        assertTaskAndExceptionsEqual(task, task2!!, onlyFieldsInExpected = true)
+        task2.shouldNotBeNull() should containColumnsOf(task)
     }
 
     @Test
     fun testFindTaskAndExceptions() = runTest {
         val task = insertRecurring(syncId = "testFindTaskAndExceptions")
         val result = recurringTaskList.findTaskAndExceptions("${Tasks._SYNC_ID}=?", arrayOf("testFindTaskAndExceptions"))
-        assertTaskAndExceptionsEqual(task, result!!, onlyFieldsInExpected = true)
+        result.shouldNotBeNull() should containColumnsOf(task)
     }
 
     @Test
@@ -151,8 +152,8 @@ class DmfsRecurringTaskListTest(providerName: TaskProvider.ProviderName) :
         ).toList()
         val orderedResult = result.sortedBy { it.main.entityValues.getAsInteger(Tasks._ID) }
         assertEquals(2, orderedResult.size)
-        assertTaskAndExceptionsEqual(task1, orderedResult[0], onlyFieldsInExpected = true)
-        assertTaskAndExceptionsEqual(task2, orderedResult[1], onlyFieldsInExpected = true)
+        orderedResult[0] should containColumnsOf(task1)
+        orderedResult[1] should containColumnsOf(task2)
     }
 
     @Test
@@ -234,11 +235,7 @@ class DmfsRecurringTaskListTest(providerName: TaskProvider.ProviderName) :
 
         // Verify update
         val task2 = recurringTaskList.getById(addedTaskId)
-        assertTaskAndExceptionsEqual(
-            updatedTaskAndExceptions.withTaskId(addedTaskId),
-            task2!!,
-            onlyFieldsInExpected = true
-        )
+        task2.shouldNotBeNull() should containColumnsOf(updatedTaskAndExceptions.withTaskId(addedTaskId))
     }
 
     @Test
@@ -487,13 +484,6 @@ class DmfsRecurringTaskListTest(providerName: TaskProvider.ProviderName) :
 
 
     // helpers
-
-    private fun assertTaskAndExceptionsEqual(expected: TaskAndExceptions, actual: TaskAndExceptions, onlyFieldsInExpected: Boolean = false) {
-        assertEntitiesEqual(expected.main, actual.main, onlyFieldsInExpected)
-        assertExceptionsEqual(expected.exceptions, actual.exceptions, onlyFieldsInExpected) {
-            it.entityValues.getAsLong(Tasks.ORIGINAL_INSTANCE_TIME)
-        }
-    }
 
     private fun Entity.withTaskId(taskId: Long): Entity =
         Entity(ContentValues(this.entityValues)).also { newEntity ->

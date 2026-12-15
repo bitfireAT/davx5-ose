@@ -18,10 +18,11 @@ class ContentValuesHelpersTest {
     @Test
     fun testCursorToContentValues() {
         val columns = arrayOf("col1", "col2")
-        val c = MatrixCursor(columns)
-        c.addRow(arrayOf("row1_val1", "row1_val2"))
-        c.moveToFirst()
-        val values = c.toContentValues()
+        val values = MatrixCursor(columns).use { c ->
+            c.addRow(arrayOf("row1_val1", "row1_val2"))
+            c.moveToFirst()
+            c.toContentValues()
+        }
         assertEquals("row1_val1", values.getAsString("col1"))
         assertEquals("row1_val2", values.getAsString("col2"))
     }

@@ -11,8 +11,8 @@ import androidx.core.content.contentValuesOf
 import at.bitfire.dateTimeValue
 import at.bitfire.dateValue
 import at.bitfire.synctools.icalendar.propertyListOf
-import at.bitfire.synctools.test.assertContentValuesEqual
 import at.bitfire.synctools.util.getTimeZoneOrThrow
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.TimeZoneRegistryFactory
 import net.fortuna.ical4j.model.component.VEvent
 import net.fortuna.ical4j.model.property.DtStart
@@ -37,20 +37,23 @@ class OriginalInstanceTimeBuilderTest {
     fun `Main event`() {
         val result = Entity(ContentValues())
         val event = VEvent(propertyListOf(DtStart(LocalDateTime.now())))
+
         builder.build(
             from = event,
             main = event,
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+
+        result.entityValues shouldBe contentValuesOf(
             Events.ORIGINAL_ALL_DAY to null,
             Events.ORIGINAL_INSTANCE_TIME to null
-        ), result.entityValues)
+        )
     }
 
     @Test
     fun `Exception (RECURRENCE-ID is DATE, main DTSTART is DATE)`() {
         val result = Entity(ContentValues())
+
         builder.build(
             main = VEvent(propertyListOf(
                 DtStart(dateValue("20200706")),
@@ -62,15 +65,17 @@ class OriginalInstanceTimeBuilderTest {
             )),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+
+        result.entityValues shouldBe contentValuesOf(
             Events.ORIGINAL_ALL_DAY to 1,
             Events.ORIGINAL_INSTANCE_TIME to 1594080000000L
-        ), result.entityValues)
+        )
     }
 
     @Test
     fun `Exception (RECURRENCE-ID is DATE, main DTSTART is DATE-TIME)`() {
         val result = Entity(ContentValues())
+
         builder.build(
             main = VEvent(propertyListOf(
                 DtStart(dateTimeValue("20200706T193000", tzVienna)),
@@ -82,15 +87,17 @@ class OriginalInstanceTimeBuilderTest {
             )),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+
+        result.entityValues shouldBe contentValuesOf(
             Events.ORIGINAL_ALL_DAY to 0,
             Events.ORIGINAL_INSTANCE_TIME to 1594143000000L
-        ), result.entityValues)
+        )
     }
 
     @Test
     fun `Exception (RECURRENCE-ID is DATE-TIME, main DTSTART is DATE)`() {
         val result = Entity(ContentValues())
+
         builder.build(
             main = VEvent(propertyListOf(
                 DtStart(dateValue("20200706")),
@@ -102,15 +109,17 @@ class OriginalInstanceTimeBuilderTest {
             )),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+
+        result.entityValues shouldBe contentValuesOf(
             Events.ORIGINAL_ALL_DAY to 1,
             Events.ORIGINAL_INSTANCE_TIME to 1594080000000L
-        ), result.entityValues)
+        )
     }
 
     @Test
     fun `Exception (RECURRENCE-ID is DATE-TIME, main DTSTART is DATE-TIME)`() {
         val result = Entity(ContentValues())
+
         builder.build(
             main = VEvent(propertyListOf(
                 DtStart(dateTimeValue("20200706T193000", tzVienna)),
@@ -122,10 +131,11 @@ class OriginalInstanceTimeBuilderTest {
             )),
             to = result
         )
-        assertContentValuesEqual(contentValuesOf(
+
+        result.entityValues shouldBe contentValuesOf(
             Events.ORIGINAL_ALL_DAY to 0,
             Events.ORIGINAL_INSTANCE_TIME to 1594143000000L
-        ), result.entityValues)
+        )
     }
 
 }

@@ -11,7 +11,7 @@ android {
     namespace = "at.bitfire.synctools"
 
     defaultConfig {
-        testInstrumentationRunner = "at.bitfire.synctools.LoggingTestRunner"
+        testInstrumentationRunner = "at.bitfire.synctools.CustomAndroidTestRunner"
 
         buildConfigField("String", "version_ical4j", "\"${libs.versions.ical4j.get()}\"")
 
@@ -104,11 +104,13 @@ dependencies {
     implementation(libs.commons.lang)
 
     // test fixtures
+    testFixturesApi(libs.kotest.assertions.core)
     testFixturesImplementation(libs.androidx.test.rules)
 
     // instrumented tests
     androidTestImplementation(libs.androidx.test.rules)
     androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.kotest.assertions.core)
     androidTestImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(libs.mockk.android)
 
@@ -123,6 +125,7 @@ dependencies {
 
     // unit tests
     testImplementation(libs.junit)
+    testImplementation(libs.kotest.assertions.core)
     testImplementation(libs.kotlin.test)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.mockk)

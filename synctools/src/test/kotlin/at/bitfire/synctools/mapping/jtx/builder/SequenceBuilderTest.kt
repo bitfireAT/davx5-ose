@@ -8,8 +8,8 @@ import android.content.ContentValues
 import android.content.Entity
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.icalendar.propertyListOf
-import at.bitfire.synctools.test.assertContentValuesEqual
 import at.techbee.jtx.JtxContract
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VJournal
 import net.fortuna.ical4j.model.component.VToDo
 import net.fortuna.ical4j.model.property.Sequence
@@ -29,10 +29,7 @@ class SequenceBuilderTest {
 
         builder.build(from = task, main = task, to = output)
 
-        assertContentValuesEqual(
-            contentValuesOf(JtxContract.JtxICalObject.SEQUENCE to 0),
-            output.entityValues
-        )
+        output.entityValues shouldBe contentValuesOf(JtxContract.JtxICalObject.SEQUENCE to 0)
     }
 
     @Test
@@ -42,10 +39,7 @@ class SequenceBuilderTest {
 
         builder.build(from = task, main = task, to = output)
 
-        assertContentValuesEqual(
-            contentValuesOf(JtxContract.JtxICalObject.SEQUENCE to 0),
-            output.entityValues
-        )
+        output.entityValues shouldBe contentValuesOf(JtxContract.JtxICalObject.SEQUENCE to 0)
     }
 
     @Test
@@ -55,10 +49,7 @@ class SequenceBuilderTest {
 
         builder.build(from = task, main = task, to = output)
 
-        assertContentValuesEqual(
-            contentValuesOf(JtxContract.JtxICalObject.SEQUENCE to 1),
-            output.entityValues
-        )
+        output.entityValues shouldBe contentValuesOf(JtxContract.JtxICalObject.SEQUENCE to 1)
     }
 
     @Test
@@ -68,9 +59,6 @@ class SequenceBuilderTest {
 
         builder.build(from = journal, main = journal, to = output)
 
-        assertContentValuesEqual(
-            contentValuesOf(JtxContract.JtxICalObject.SEQUENCE to 5),
-            output.entityValues
-        )
+        output.entityValues shouldBe contentValuesOf(JtxContract.JtxICalObject.SEQUENCE to 5)
     }
 }

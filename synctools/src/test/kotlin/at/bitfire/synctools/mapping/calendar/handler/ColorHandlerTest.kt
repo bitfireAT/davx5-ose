@@ -9,10 +9,10 @@ import android.content.Entity
 import android.provider.CalendarContract.Events
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.icalendar.Css3Color
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.component.VEvent
 import net.fortuna.ical4j.model.property.Color
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -27,8 +27,10 @@ class ColorHandlerTest {
     fun `No color`() {
         val result = VEvent()
         val entity = Entity(ContentValues())
+
         handler.process(entity, entity, result)
-        assertNull(result.getProperty<Color>(Color.PROPERTY_NAME).getOrNull())
+
+        result.getProperty<Color>(Color.PROPERTY_NAME).getOrNull().shouldBeNull()
     }
 
     @Test
@@ -37,8 +39,10 @@ class ColorHandlerTest {
         val entity = Entity(contentValuesOf(
             Events.EVENT_COLOR_KEY to Css3Color.silver.name
         ))
+
         handler.process(entity, entity, result)
-        assertEquals("silver", result.getProperty<Color>(Color.PROPERTY_NAME)?.getOrNull()?.value)
+
+        result.getProperty<Color>(Color.PROPERTY_NAME)?.getOrNull()?.value shouldBe "silver"
     }
 
     @Test
@@ -47,8 +51,10 @@ class ColorHandlerTest {
         val entity = Entity(contentValuesOf(
             Events.EVENT_COLOR to Css3Color.silver.argb
         ))
+
         handler.process(entity, entity, result)
-        assertEquals("silver", result.getProperty<Color>(Color.PROPERTY_NAME)?.getOrNull()?.value)
+
+        result.getProperty<Color>(Color.PROPERTY_NAME)?.getOrNull()?.value shouldBe "silver"
     }
 
 }

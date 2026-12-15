@@ -7,20 +7,16 @@ package at.bitfire.davdroid.sync.worker
 import android.content.Context
 import android.os.Build
 import androidx.annotation.IntDef
-import androidx.core.app.NotificationCompat
-import androidx.core.app.NotificationManagerCompat
 import androidx.work.CoroutineWorker
 import androidx.work.Data
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import at.bitfire.davdroid.R
 import at.bitfire.davdroid.accounts.AccountId
 import at.bitfire.davdroid.accounts.AndroidAccountProvider
 import at.bitfire.davdroid.accounts.DbAccountId
 import at.bitfire.davdroid.accounts.LegacyAccount
 import at.bitfire.davdroid.push.PushNotificationManager
-import at.bitfire.davdroid.repository.AccountRepository
 import at.bitfire.davdroid.settings.AccountSettingsFactory
 import at.bitfire.davdroid.sync.AddressBookSyncer
 import at.bitfire.davdroid.sync.CalendarSyncer
@@ -28,6 +24,7 @@ import at.bitfire.davdroid.sync.JtxSyncer
 import at.bitfire.davdroid.sync.ResyncType
 import at.bitfire.davdroid.sync.SyncConditions
 import at.bitfire.davdroid.sync.SyncDataType
+import at.bitfire.davdroid.sync.SyncNotificationManager
 import at.bitfire.davdroid.sync.SyncResult
 import at.bitfire.davdroid.sync.SyncSettings
 import at.bitfire.davdroid.sync.SyncSettingsProvider
@@ -90,9 +87,6 @@ abstract class BaseSyncWorker(
 ) : CoroutineWorker(context, workerParams) {
 
     @Inject
-    lateinit var accountRepository: AccountRepository
-
-    @Inject
     lateinit var accountSettingsFactory: AccountSettingsFactory
 
     @Inject
@@ -120,6 +114,9 @@ abstract class BaseSyncWorker(
     lateinit var syncConditionsFactory: SyncConditions.Factory
 
     @Inject
+    lateinit var syncNotificationManagerFactory: SyncNotificationManager.Factory
+
+    @Inject
     lateinit var syncSettingsProvider: SyncSettingsProvider
 
     @Inject
@@ -144,6 +141,8 @@ abstract class BaseSyncWorker(
         // Dismiss any pending push notification
         pushNotificationManager.dismiss(accountId, dataType)
 
+        val syncNotificationManager = syncNotificationManagerFactory.create(accountId)
+
         try {
             val accountSettings = try {
                 accountSettingsFactory.create(accountId)
@@ -165,23 +164,12 @@ abstract class BaseSyncWorker(
                 logger.log(Level.WARNING, "Couldn't provide Android account for $accountId", e)
 
                 // tell the user, otherwise all syncs of this account would fail silently
-                val accountName = accountRepository.getAccountName(accountId)
-                notificationRegistry.notifyIfPossible(NotificationRegistry.NOTIFY_SYNC_ERROR, tag = "$accountId-account") {
-                    NotificationCompat.Builder(applicationContext, notificationRegistry.CHANNEL_SYNC_ERRORS)
-                        .setSmallIcon(R.drawable.ic_sync_problem_notify)
-                        .setContentTitle(accountName)
-                        .setContentText(applicationContext.getString(R.string.sync_error_account_unavailable))
-                        .setSubText(accountName)
-                        .setOnlyAlertOnce(true)
-                        .setCategory(NotificationCompat.CATEGORY_ERROR)
-                        .build()
-                }
+                syncNotificationManager.notifyAccountUnavailable()
                 return Result.failure()
             }
 
             // account is available (again), so dismiss a previous "account unavailable" notification
-            NotificationManagerCompat.from(applicationContext)
-                .cancel("$accountId-account", NotificationRegistry.NOTIFY_SYNC_ERROR)
+            syncNotificationManager.dismissAccountUnavailable()
 
             if (inputData.getBoolean(INPUT_MANUAL, false))
                 logger.info("Manual sync, skipping network checks")
@@ -202,7 +190,7 @@ abstract class BaseSyncWorker(
             }
 
             val settings = syncSettingsProvider.create(accountSettings)
-            return doSyncWork(accountId, dataType, settings)
+            return doSyncWork(accountId, dataType, settings, syncNotificationManager)
 
         } catch (e: CancellationException) {
             // Not an error: log it (so that it can be told apart from a failed sync) and pass it on to WorkManager.
@@ -218,7 +206,12 @@ abstract class BaseSyncWorker(
         }
     }
 
-    suspend fun doSyncWork(accountId: AccountId, dataType: SyncDataType, settings: SyncSettings): Result {
+    suspend fun doSyncWork(
+        accountId: AccountId,
+        dataType: SyncDataType,
+        settings: SyncSettings,
+        syncNotificationManager: SyncNotificationManager
+    ): Result {
         logger.info("Running ${javaClass.name}: account=$accountId, dataType=$dataType")
 
         // pass supplied parameters to the selected syncer
@@ -261,57 +254,37 @@ abstract class BaseSyncWorker(
         val output = Data.Builder()
             .putString("syncresult", syncResult.toString())
 
-        // Check for errors
-        if (syncResult.hasError) {
-            val softErrorNotificationTag = "$accountId-$dataType"
+        // On soft errors the sync is retried a few times before considered failed (but not with rejected credentials)
+        if (syncResult.softError && !syncResult.authenticationFailed) {
+            logger.warning("Soft error while syncing: $syncResult")
+            if (runAttemptCount < MAX_RUN_ATTEMPTS) {
+                val blockDuration = syncResult.delayUntil - System.currentTimeMillis() / 1000
+                logger.warning("Waiting for $blockDuration seconds, before retrying ...")
 
-            // On soft errors the sync is retried a few times before considered failed (but not with rejected credentials)
-            if (syncResult.softError && !syncResult.authenticationFailed) {
-                logger.warning("Soft error while syncing: $syncResult")
-                if (runAttemptCount < MAX_RUN_ATTEMPTS) {
-                    val blockDuration = syncResult.delayUntil - System.currentTimeMillis() / 1000
-                    logger.warning("Waiting for $blockDuration seconds, before retrying ...")
+                // We block the SyncWorker here so that it won't be started by the sync framework immediately again.
+                // This should be replaced by proper work scheduling as soon as we don't depend on the sync framework anymore.
+                if (blockDuration > 0)
+                    delay(blockDuration.seconds)
 
-                    // We block the SyncWorker here so that it won't be started by the sync framework immediately again.
-                    // This should be replaced by proper work scheduling as soon as we don't depend on the sync framework anymore.
-                    if (blockDuration > 0)
-                        delay(blockDuration.seconds)
-
-                    logger.warning("Retrying on soft error (attempt $runAttemptCount of $MAX_RUN_ATTEMPTS)")
-                    return Result.retry()
-                }
-
-                logger.warning("Max retries on soft errors reached ($runAttemptCount of $MAX_RUN_ATTEMPTS). Treating as failed")
-                val accountName = accountRepository.getAccountName(accountId)
-                notificationRegistry.notifyIfPossible(NotificationRegistry.NOTIFY_SYNC_ERROR, tag = softErrorNotificationTag) {
-                    NotificationCompat.Builder(applicationContext, notificationRegistry.CHANNEL_SYNC_IO_ERRORS)
-                        .setSmallIcon(R.drawable.ic_sync_problem_notify)
-                        .setContentTitle(accountName)
-                        .setContentText(applicationContext.getString(R.string.sync_error_retry_limit_reached))
-                        .setSubText(accountName)
-                        .setOnlyAlertOnce(true)
-                        .setPriority(NotificationCompat.PRIORITY_MIN)
-                        .setCategory(NotificationCompat.CATEGORY_ERROR)
-                        .build()
-                }
-
-                output.putBoolean(OUTPUT_TOO_MANY_RETRIES, true)
-                return Result.failure(output.build())
+                logger.warning("Retrying on soft error (attempt $runAttemptCount of $MAX_RUN_ATTEMPTS)")
+                return Result.retry()
             }
 
-            // If no soft error found, dismiss sync error notification
-            val notificationManager = NotificationManagerCompat.from(applicationContext)
-            notificationManager.cancel(
-                softErrorNotificationTag,
-                NotificationRegistry.NOTIFY_SYNC_ERROR
-            )
+            logger.warning("Max retries on soft errors reached ($runAttemptCount of $MAX_RUN_ATTEMPTS). Treating as failed")
+            syncNotificationManager.notifySoftError(dataType)
 
-            // On a hard error - fail with an error message
-            // Note: SyncManager should have notified the user
-            if (syncResult.hardError) {
-                logger.warning("Hard error while syncing: $syncResult")
-                return Result.failure(output.build())
-            }
+            output.putBoolean(OUTPUT_TOO_MANY_RETRIES, true)
+            return Result.failure(output.build())
+        }
+
+        // no retry pending, so a previous soft error notification is obsolete
+        syncNotificationManager.dismissSoftError(dataType)
+
+        // On a hard error - fail with an error message
+        // Note: SyncManager should have notified the user
+        if (syncResult.hardError) {
+            logger.warning("Hard error while syncing: $syncResult")
+            return Result.failure(output.build())
         }
 
         logger.info("Sync worker succeeded: $syncResult")

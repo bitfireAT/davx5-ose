@@ -10,7 +10,7 @@ import at.bitfire.davdroid.resource.local.AddressBookAccountManager
 import at.bitfire.davdroid.resource.local.LocalAddressBook
 import at.bitfire.synctools.storage.LocalStorageClient
 import at.bitfire.synctools.storage.LocalStorageException
-import at.bitfire.synctools.test.assertThrows
+import io.kotest.assertions.throwables.shouldThrow
 import io.ktor.http.Url
 import io.mockk.coEvery
 import io.mockk.every
@@ -95,7 +95,7 @@ class AddressBookSyncerTest {
 
         /* Cancellation must not be swallowed here: only the Syncer/BaseSyncWorker may decide what to do
         about it (see issue #2663). */
-        assertThrows<CancellationException> {
+        shouldThrow<CancellationException> {
             syncer.syncCollection(client, addressBook, collection)
         }
         assertFalse(syncResult.hasError)
@@ -107,7 +107,7 @@ class AddressBookSyncerTest {
                 LocalStorageException("Couldn't access local storage", DeadObjectException())
 
         // Same for the DeadObjectException, which the Syncer treats as soft error
-        assertThrows<LocalStorageException> {
+        shouldThrow<LocalStorageException> {
             syncer.syncCollection(client, addressBook, collection)
         }
     }

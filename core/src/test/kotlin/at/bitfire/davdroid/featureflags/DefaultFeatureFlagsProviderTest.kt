@@ -4,11 +4,10 @@
 
 package at.bitfire.davdroid.featureflags
 
-import assertk.assertThat
-import assertk.assertions.isFalse
-import assertk.assertions.isSameInstanceAs
 import com.davx5.feature.featureflags.api.FeatureFlag
 import com.davx5.feature.featureflags.api.FeatureName
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.types.shouldBeSameInstanceAs
 import org.junit.Test
 
 class DefaultFeatureFlagsProviderTest {
@@ -27,13 +26,13 @@ class DefaultFeatureFlagsProviderTest {
     fun `should return known feature flag`() {
         val result = provider.getFeatureFlag(knownFeatureFlag.name)
 
-        assertThat(result).isSameInstanceAs(knownFeatureFlag)
+        result shouldBeSameInstanceAs knownFeatureFlag
     }
 
     @Test
     fun `should return disabled FeatureFlag instance for unknown feature name`() {
         val result = provider.getFeatureFlag(FeatureName("unknownFeature"))
 
-        assertThat(result.isEnabled).isFalse()
+        result.isEnabled.shouldBeFalse()
     }
 }

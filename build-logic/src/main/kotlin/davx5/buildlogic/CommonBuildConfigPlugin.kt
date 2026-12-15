@@ -81,6 +81,23 @@ class CommonBuildConfigPlugin : Plugin<Project> {
                     configureDbAccountTypeResource()
                 }
             }
+
+            // 3. Keep Hilt working with the Kotlin version from the version catalog
+            configureKotlinMetadataConstraint()
+        }
+    }
+
+    /**
+     * Hilt's Java aggregating task can't read Kotlin metadata newer than its bundled kotlin-metadata-jvm
+     * ("Provided Metadata instance has version X, while maximum supported version is Y"), so pin that
+     * library to the Kotlin version. Remove once https://github.com/google/dagger/issues/5415 is fixed.
+     */
+    private fun Project.configureKotlinMetadataConstraint() {
+        pluginManager.withPlugin("com.google.devtools.ksp") {
+            val kotlinMetadataJvm = extensions.getByType(VersionCatalogsExtension::class.java)
+                .named("libs").findLibrary("kotlin-metadata-jvm")
+                .orElseThrow { IllegalStateException("Missing kotlin-metadata-jvm in version catalog") }
+            dependencies.constraints.addProvider("ksp", kotlinMetadataJvm)
         }
     }
 

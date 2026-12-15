@@ -21,6 +21,7 @@ import at.bitfire.synctools.vcard.property.XAbDate
 import ezvcard.property.Birthday
 import ezvcard.property.Email
 import ezvcard.util.PartialDate
+import io.kotest.assertions.throwables.shouldThrow
 import kotlinx.coroutines.test.runTest
 import org.junit.AfterClass
 import org.junit.Assert.assertArrayEquals
@@ -146,26 +147,31 @@ class AndroidContactTest {
         }
     }
 
-    @Test(expected = LocalStorageException::class)
+    @Test
     fun testLargeTransactionSingleRow() {
         val vcard = Contact()
         vcard.displayName = "Large Transaction (one row which is too large)"
-
         // 1 MB eTag ... have fun
         val data = CharArray(1024*1024) { 'x' }
         val eTag = String(data)
-
         val contact = AndroidContact(addressBook, vcard, null, eTag)
-        contact.add()
+
+        shouldThrow<LocalStorageException> {
+            contact.add()
+        }
     }
 
-    @Test(expected = FileNotFoundException::class)
+    @Test
     fun testGetContactNotFound() {
         val values = ContentValues()
         values.put(ContactsContract.RawContacts._ID, Long.MAX_VALUE)
         values.put(AddressContract.RawContactColumns.FILENAME, "nonexistent.vcf")
         values.put(AddressContract.RawContactColumns.ETAG, "etag")
-        AndroidContact(addressBook, values).getContact()
+        val contact = AndroidContact(addressBook, values)
+
+        shouldThrow<FileNotFoundException> {
+            contact.getContact()
+        }
     }
 
 

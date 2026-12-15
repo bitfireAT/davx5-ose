@@ -11,7 +11,7 @@ import at.bitfire.dav4jvm.ktor.exception.HttpException
 import at.bitfire.davdroid.accounts.LegacyAccount
 import at.bitfire.davdroid.db.Collection
 import at.bitfire.synctools.storage.LocalStorageException
-import at.bitfire.synctools.test.assertThrows
+import io.kotest.assertions.throwables.shouldThrow
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -74,7 +74,7 @@ class SyncExceptionHandlerTest {
     fun `handleException() rethrows`() = runTest {
         val exception = CancellationException()
 
-        assertThrows<CancellationException> {
+        shouldThrow<CancellationException> {
             handler().handleException(exception, collection, null, null)
         }
         coVerify(exactly = 0) {
