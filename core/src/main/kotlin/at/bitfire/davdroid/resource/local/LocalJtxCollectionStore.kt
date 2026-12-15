@@ -147,7 +147,10 @@ class LocalJtxCollectionStore @Inject constructor(
     override fun updateAccount(oldAccount: Account, newAccount: Account, @WillNotClose client: LocalStorageClient?) {
         if (client == null)
             return
-        val values = contentValuesOf(JtxContract.JtxCollection.ACCOUNT_NAME to newAccount.name)
+        val values = contentValuesOf(
+            JtxContract.JtxCollection.ACCOUNT_NAME to newAccount.name,
+            JtxContract.JtxCollection.ACCOUNT_TYPE to newAccount.type,
+        )
         val uri = JtxContract.JtxCollection.CONTENT_URI.asSyncAdapter(oldAccount)
         client.update(uri, values, "${JtxContract.JtxCollection.ACCOUNT_NAME}=?", arrayOf(oldAccount.name))
     }
