@@ -4,12 +4,10 @@
 
 package at.bitfire.davdroid.servicedetection
 
-import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import androidx.core.app.TaskStackBuilder
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.Data
@@ -29,8 +27,9 @@ import at.bitfire.davdroid.repository.AccountRepository
 import at.bitfire.davdroid.repository.DavServiceRepository
 import at.bitfire.davdroid.sync.SyncNotificationManager
 import at.bitfire.davdroid.sync.account.InvalidAccountException
-import at.bitfire.davdroid.ui.debuginfo.DebugInfoActivity
 import at.bitfire.davdroid.ui.NotificationRegistry
+import at.bitfire.davdroid.ui.debuginfo.DebugInfoActivity
+import at.bitfire.davdroid.ui.toPendingIntent
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.flow.map
@@ -227,16 +226,12 @@ class RefreshCollectionsWorker @AssistedInject constructor(
     }
 
     private fun notifyRefreshError(accountName: String, contentText: String, contentIntent: Intent) {
-        notificationRegistry.notifyIfPossible(NotificationRegistry.NOTIFY_REFRESH_COLLECTIONS, tag = serviceId.toString()) {
+        notificationRegistry.notifyIfPossible(NotificationRegistry.NOTIFY_REFRESH_COLLECTIONS, tag = serviceId.toString()) { requestCode ->
             NotificationCompat.Builder(applicationContext, notificationRegistry.CHANNEL_GENERAL)
                 .setSmallIcon(R.drawable.ic_sync_problem_notify)
                 .setContentTitle(applicationContext.getString(R.string.refresh_collections_worker_refresh_failed))
                 .setContentText(contentText)
-                .setContentIntent(
-                    TaskStackBuilder.create(applicationContext)
-                        .addNextIntentWithParentStack(contentIntent)
-                        .getPendingIntent(0, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-                )
+                .setContentIntent(contentIntent.toPendingIntent(applicationContext, requestCode))
                 .setSubText(accountName)
                 .setCategory(NotificationCompat.CATEGORY_ERROR)
                 .build()

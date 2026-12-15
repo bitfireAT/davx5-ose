@@ -5,12 +5,10 @@
 package at.bitfire.davdroid.db
 
 import android.accounts.AccountManager
-import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.database.sqlite.SQLiteQueryBuilder
 import androidx.core.app.NotificationCompat
-import androidx.core.app.TaskStackBuilder
 import androidx.core.database.getStringOrNull
 import androidx.room.AutoMigration
 import androidx.room.Database
@@ -27,6 +25,7 @@ import at.bitfire.davdroid.db.migration.AutoMigration18
 import at.bitfire.davdroid.resource.local.AddressBookAccountManager
 import at.bitfire.davdroid.ui.AccountsActivity
 import at.bitfire.davdroid.ui.NotificationRegistry
+import at.bitfire.davdroid.ui.toPendingIntent
 import at.bitfire.davdroid.util.TextTable
 import dagger.Lazy
 import dagger.Module
@@ -101,18 +100,14 @@ abstract class AppDatabase: RoomDatabase() {
                 }
 
                 override fun onDestructiveMigration(db: SupportSQLiteDatabase) {
-                    notificationRegistry.notifyIfPossible(NotificationRegistry.NOTIFY_DATABASE_CORRUPTED) {
+                    notificationRegistry.notifyIfPossible(NotificationRegistry.NOTIFY_DATABASE_CORRUPTED) { requestCode ->
                         val launcherIntent = Intent(context, AccountsActivity::class.java)
                         NotificationCompat.Builder(context, notificationRegistry.CHANNEL_GENERAL)
                             .setSmallIcon(R.drawable.ic_warning_notify)
                             .setContentTitle(context.getString(R.string.database_destructive_migration_title))
                             .setContentText(context.getString(R.string.database_destructive_migration_text))
                             .setCategory(NotificationCompat.CATEGORY_ERROR)
-                            .setContentIntent(
-                                TaskStackBuilder.create(context)
-                                    .addNextIntent(launcherIntent)
-                                    .getPendingIntent(0, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-                            )
+                            .setContentIntent(launcherIntent.toPendingIntent(context, requestCode, withParentStack = false))
                             .setAutoCancel(true)
                             .build()
                     }
