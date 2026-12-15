@@ -143,10 +143,11 @@ abstract class AppDatabase: RoomDatabase() {
         useReaderConnection { conn ->
             conn.deferredTransaction {
                 // collect the table names first, so that only one statement is open at a time
-                val tables = mutableListOf<String>()
-                usePrepared("SELECT name FROM sqlite_master WHERE type='table'") { stmt ->
-                    while (stmt.step())
-                        tables += stmt.getText(0)
+                val tables = buildList {
+                    usePrepared("SELECT name FROM sqlite_master WHERE type='table'") { stmt ->
+                        while (stmt.step())
+                            add(stmt.getText(0))
+                    }
                 }
 
                 for (tableName in tables) {

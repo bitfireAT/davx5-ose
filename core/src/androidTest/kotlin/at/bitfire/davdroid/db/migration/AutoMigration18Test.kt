@@ -67,14 +67,13 @@ class AutoMigration18Test : DatabaseMigrationTest(toVersion = 18) {
             id, collectionId, authority, lastSync
         )
 
-    private fun SQLiteConnection.querySyncStats(): List<Entry> {
-        val entries = mutableListOf<Entry>()
-        prepare("SELECT id, collectionId, dataType FROM syncstats ORDER BY id").use { stmt ->
-            while (stmt.step())
-                entries += Entry(stmt.getInt(0), stmt.getLong(1), stmt.getText(2))
+    private fun SQLiteConnection.querySyncStats(): List<Entry> =
+        buildList {
+            prepare("SELECT id, collectionId, dataType FROM syncstats ORDER BY id").use { stmt ->
+                while (stmt.step())
+                    add(Entry(stmt.getInt(0), stmt.getLong(1), stmt.getText(2)))
+            }
         }
-        return entries
-    }
 
 
     data class Entry(

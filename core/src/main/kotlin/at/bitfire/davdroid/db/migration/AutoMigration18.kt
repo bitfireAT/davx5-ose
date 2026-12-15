@@ -33,16 +33,17 @@ class AutoMigration18 @Inject constructor() : AutoMigrationSpec {
 
         // read all rows before writing, because the SELECT must not still be stepped while
         // the same table is being written
-        val rows = mutableListOf<SyncStatsRow>()
-        connection.prepare(
-            "SELECT id, collectionId, dataType, lastSync FROM syncstats ORDER BY lastSync DESC"
-        ).use { stmt ->
-            while (stmt.step())
-                rows += SyncStatsRow(
-                    id = stmt.getLong(0),
-                    collectionId = stmt.getLong(1),
-                    authority = stmt.getText(2)
-                )
+        val rows = buildList {
+            connection.prepare(
+                "SELECT id, collectionId, dataType, lastSync FROM syncstats ORDER BY lastSync DESC"
+            ).use { stmt ->
+                while (stmt.step())
+                    add(SyncStatsRow(
+                            id = stmt.getLong(0),
+                            collectionId = stmt.getLong(1),
+                            authority = stmt.getText(2)
+                        ))
+            }
         }
 
         val seen = mutableSetOf<Pair<Long, String>>() // (collectionId, dataType)
