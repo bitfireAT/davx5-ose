@@ -13,11 +13,11 @@ class DefaultAccountProblemDetector @Inject constructor(
     private val androidAccountManager: AndroidAccountManager,
 ) : AccountProblemDetector {
 
-    override fun accountWithProblemExists(): Boolean {
+    override suspend fun accountWithProblemExists(): Boolean {
         return androidAccountManager.getAll().any { androidAccountInfo -> hasProblem(androidAccountInfo) }
     }
 
-    private fun hasProblem(androidAccountInfo: AndroidAccountInfo): Boolean {
-        return accountStatusMapper.mapToAccountStatusBlocking(androidAccountInfo).isProblem
+    private suspend fun hasProblem(androidAccountInfo: AndroidAccountInfo): Boolean {
+        return accountStatusMapper.mapToAccountStatus(androidAccountInfo).isProblem
     }
 }
