@@ -63,9 +63,6 @@ abstract class DatabaseMigrationTest(
     ) {
         val helper = migrationTestHelper(context, autoMigrations.toList())
 
-        // createDatabase() fails when the database file already exists
-        context.deleteDatabase(DB_NAME)
-
         // Prepare the database with the initial version.
         helper.createDatabase(toVersion - 1).use { conn ->
             prepare(conn)
@@ -89,18 +86,24 @@ abstract class DatabaseMigrationTest(
 }
 
 /**
- * [MigrationTestHelper] for the app database, writing to [DatabaseMigrationTest.DB_NAME].
+ * [MigrationTestHelper] for a fresh app database.
  *
- * Callers must delete that database file first (`context.deleteDatabase`), because `createDatabase`
- * fails when it already exists.
+ * Deletes [DatabaseMigrationTest.DB_NAME] first because `createDatabase` fails when it already exists.
+ *
+ * @param context               context used to locate the database file
+ * @param autoMigrationSpecs    specs of auto-migrations that need one
+ * @return helper writing to [DatabaseMigrationTest.DB_NAME]
  */
 internal fun migrationTestHelper(
     context: Context,
     autoMigrationSpecs: List<AutoMigrationSpec>
-) = MigrationTestHelper(
-    instrumentation = InstrumentationRegistry.getInstrumentation(),
-    file = context.getDatabasePath(DatabaseMigrationTest.DB_NAME),
-    driver = AndroidSQLiteDriver(),
-    databaseClass = AppDatabase::class,
-    autoMigrationSpecs = autoMigrationSpecs
-)
+): MigrationTestHelper {
+    context.deleteDatabase(DatabaseMigrationTest.DB_NAME)
+    return MigrationTestHelper(
+        instrumentation = InstrumentationRegistry.getInstrumentation(),
+        file = context.getDatabasePath(DatabaseMigrationTest.DB_NAME),
+        driver = AndroidSQLiteDriver(),
+        databaseClass = AppDatabase::class,
+        autoMigrationSpecs = autoMigrationSpecs
+    )
+}

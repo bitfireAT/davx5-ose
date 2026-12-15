@@ -52,9 +52,7 @@ class AppDatabaseTest {
      */
     @Test
     fun testAllMigrations() = runTest {
-        // createDatabase() fails when the database file already exists
-        context.deleteDatabase(DatabaseMigrationTest.DB_NAME)
-        migrationTestHelper(context, autoMigrations.toList()).createDatabase(8).close()
+        migrationTestHelper(context, emptyList()).createDatabase(8).close()     // no auto-migrations up to v8
         val migratedDb = Room.databaseBuilder(context, AppDatabase::class.java, DatabaseMigrationTest.DB_NAME)
             .addMigrations(*manualMigrations.toTypedArray())
             .apply {
