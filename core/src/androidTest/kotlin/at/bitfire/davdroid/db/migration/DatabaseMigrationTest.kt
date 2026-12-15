@@ -4,13 +4,15 @@
 
 package at.bitfire.davdroid.db.migration
 
+import android.content.Context
 import androidx.room.migration.AutoMigrationSpec
 import androidx.room.migration.Migration
 import androidx.room.testing.MigrationTestHelper
-import androidx.sqlite.db.SupportSQLiteDatabase
-import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
+import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.driver.AndroidSQLiteDriver
 import androidx.test.platform.app.InstrumentationRegistry
 import at.bitfire.davdroid.db.AppDatabase
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.testing.HiltAndroidRule
 import org.junit.Before
 import org.junit.Rule
@@ -28,6 +30,9 @@ abstract class DatabaseMigrationTest(
     @Inject
     lateinit var autoMigrations: Set<@JvmSuppressWildcards AutoMigrationSpec>
 
+    @Inject @ApplicationContext
+    lateinit var context: Context
+
     @Inject
     lateinit var manualMigrations: Set<@JvmSuppressWildcards Migration>
 
@@ -44,43 +49,41 @@ abstract class DatabaseMigrationTest(
     /**
      * Used for testing the migration process from [toVersion]-1 to [toVersion].
      *
-     * Note: SQLite's foreign key constraint enforcement is not enabled in tests. We need
-     * to enable it ourselves using setting "PRAGMA foreign_keys=ON" directly after opening
-     * a new database connection (works per connection). In tests it's usually more practical
-     * not to do so, however. In production database connections room enables it for us.
+     * Note: SQLite's foreign key constraint enforcement is not enabled in tests. Room enables it
+     * for production database connections.
      *
      * @param prepare      Callback to prepare the database. Will be run with database schema in version [toVersion] - 1.
      * @param validate     Callback to validate the migration result. Will be run with database schema in version [toVersion].
      */
     protected fun testMigration(
-        prepare: (SupportSQLiteDatabase) -> Unit,
-        validate: (SupportSQLiteDatabase) -> Unit
+        prepare: (SQLiteConnection) -> Unit,
+        validate: (SQLiteConnection) -> Unit
     ) {
         val helper = MigrationTestHelper(
-            InstrumentationRegistry.getInstrumentation(),
-            AppDatabase::class.java,
-            autoMigrations.toList(),
-            FrameworkSQLiteOpenHelperFactory()
+            instrumentation = InstrumentationRegistry.getInstrumentation(),
+            file = context.getDatabasePath(DB_NAME),
+            driver = AndroidSQLiteDriver(),
+            databaseClass = AppDatabase::class,
+            autoMigrationSpecs = autoMigrations.toList()
         )
 
+        // createDatabase() fails when the database file already exists
+        context.deleteDatabase(DB_NAME)
+
         // Prepare the database with the initial version.
-        val dbName = "test"
-        helper.createDatabase(dbName, version = toVersion - 1).apply {
-            // We could enable foreign key constraint enforcement here
-            // by setting "PRAGMA foreign_keys=ON".
-            prepare(this)
-            close()
+        helper.createDatabase(toVersion - 1).use { connection ->
+            prepare(connection)
         }
 
         // Re-open the database with the new version and provide all the migrations.
-        val db = helper.runMigrationsAndValidate(
-            name = dbName,
-            version = toVersion,
-            validateDroppedTables = true,
-            migrations = manualMigrations.toTypedArray()
-        )
+        helper.runMigrationsAndValidate(toVersion, manualMigrations.toList()).use { connection ->
+            validate(connection)
+        }
+    }
 
-        validate(db)
+
+    companion object {
+        const val DB_NAME = "test"
     }
 
 }

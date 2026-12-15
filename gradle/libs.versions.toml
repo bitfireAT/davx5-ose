@@ -16,6 +16,7 @@ androidx-lifecycle = "2.11.0"
 androidx-paging = "3.5.3"
 androidx-preference = "1.2.1"
 androidx-security = "1.1.0"
+androidx-sqlite = "2.6.2"   # version used by Room
 androidx-test-core = "1.7.0"
 androidx-test-runner = "1.7.0"
 androidx-test-rules = "1.7.0"
@@ -95,6 +96,7 @@ androidx-room-paging = { module = "androidx.room:room-paging", version.ref = "ro
 androidx-room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
 androidx-room-testing = { module = "androidx.room:room-testing", version.ref = "room" }
 androidx-security = { module = "androidx.security:security-crypto", version.ref = "androidx-security" }
+androidx-sqlite-framework = { module = "androidx.sqlite:sqlite-framework", version.ref = "androidx-sqlite" }
 androidx-test-core = { module = "androidx.test:core-ktx", version.ref = "androidx-test-core" }
 androidx-test-runner = { module = "androidx.test:runner", version.ref = "androidx-test-runner" }
 androidx-test-rules = { module = "androidx.test:rules", version.ref = "androidx-test-rules" }
@@ -156,6 +158,7 @@ coil = ["coil-compose", "coil-ktor"]
 [plugins]
 android-application = { id = "com.android.application", version.ref = "android-agp" }
 android-library = { id = "com.android.library", version.ref = "android-agp" }
+androidx-room = { id = "androidx.room", version.ref = "room" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
 kotlin-power-assert = { id = "org.jetbrains.kotlin.plugin.power-assert", version.ref = "kotlin" }
