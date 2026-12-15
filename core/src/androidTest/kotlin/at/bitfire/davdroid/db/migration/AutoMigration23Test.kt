@@ -16,7 +16,9 @@ import at.bitfire.synctools.util.SensitiveString.Companion.toSensitiveString
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -60,6 +62,7 @@ class AutoMigration23Test {
     }
 
 
+    @Suppress("DEPRECATION")
     private fun legacyPrefs(): SharedPreferences {
         val masterKey = MasterKey.Builder(context)
             .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
@@ -85,16 +88,25 @@ class AutoMigration23Test {
         )
     }
 
-    private fun migrate() = migration.onPostMigrate(db.openHelper.writableDatabase)
+    /**
+     * The migration is blocking and uses `runBlocking` internally (Room runs it on its own thread), but the injected IO
+     * dispatcher is a test dispatcher that only runs when the test scheduler advances. So the migration runs on the real
+     * [Dispatchers.IO] (not the injected one), while the suspended test body lets `runTest` advance the scheduler.
+     */
+    private suspend fun migrate() = withContext(Dispatchers.IO) {
+        migration.onPostMigrate(db.openHelper.writableDatabase)
+    }
 
-    private fun credentials(mountId: Long): Credentials? = runBlocking { mountDao.getCredentials(mountId)?.let { credentialsMapper.decrypt(it, mountId) } }
+    private suspend fun credentials(mountId: Long): Credentials? {
+        return mountDao.getCredentials(mountId)?.let { credentialsMapper.decrypt(it, mountId) }
+    }
 
     private fun legacyFileExists() =
         File(context.applicationInfo.dataDir, "shared_prefs/$LEGACY_PREF_FILE_NAME.xml").exists()
 
 
     @Test
-    fun testMigrate_NoLegacyPrefs() {
+    fun testMigrate_NoLegacyPrefs() = runTest {
         insertMount(1)
 
         migrate()
@@ -104,7 +116,7 @@ class AutoMigration23Test {
     }
 
     @Test
-    fun testMigrate_BasicCredentials() {
+    fun testMigrate_BasicCredentials() = runTest {
         insertMount(1)
         writeLegacy(1, "user", "secret", null)
 
@@ -114,7 +126,7 @@ class AutoMigration23Test {
     }
 
     @Test
-    fun testMigrate_CertificateAlias() {
+    fun testMigrate_CertificateAlias() = runTest {
         insertMount(2)
         writeLegacy(2, null, null, "my-alias")
 
@@ -124,7 +136,7 @@ class AutoMigration23Test {
     }
 
     @Test
-    fun testMigrate_MultipleMounts() {
+    fun testMigrate_MultipleMounts() = runTest {
         insertMount(1)
         insertMount(23)
         writeLegacy(1, "user1", "pass1", null)
@@ -137,7 +149,7 @@ class AutoMigration23Test {
     }
 
     @Test
-    fun testMigrate_MountWithoutCredentials_IsSkipped() {
+    fun testMigrate_MountWithoutCredentials_IsSkipped() = runTest {
         insertMount(1)
         insertMount(2)
         writeLegacy(1, "user", "secret", null)
@@ -153,7 +165,7 @@ class AutoMigration23Test {
     }
 
     @Test
-    fun testMigrate_CredentialsOfRemovedMount_AreIgnored() {
+    fun testMigrate_CredentialsOfRemovedMount_AreIgnored() = runTest {
         writeLegacy(5, "user", "secret", null)      // no such mount in DB
 
         migrate()
@@ -163,7 +175,7 @@ class AutoMigration23Test {
     }
 
     @Test
-    fun testMigrate_PasswordIsEncrypted() {
+    fun testMigrate_PasswordIsEncrypted() = runTest {
         insertMount(1)
         writeLegacy(1, "user", "secret", null)
 
@@ -178,7 +190,7 @@ class AutoMigration23Test {
     }
 
     @Test
-    fun testMigrate_DeletesLegacyPrefs() {
+    fun testMigrate_DeletesLegacyPrefs() = runTest {
         insertMount(1)
         writeLegacy(1, "user", "secret", null)
         assertTrue(legacyFileExists())
@@ -189,7 +201,7 @@ class AutoMigration23Test {
     }
 
     @Test
-    fun testMigrate_RunTwice_IsIdempotent() {
+    fun testMigrate_RunTwice_IsIdempotent() = runTest {
         insertMount(1)
         writeLegacy(1, "user", "secret", null)
 

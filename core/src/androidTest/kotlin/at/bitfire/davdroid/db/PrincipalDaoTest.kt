@@ -8,6 +8,7 @@ import android.database.sqlite.SQLiteConstraintException
 import at.bitfire.davdroid.util.DavUtils.toUrl
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
+import io.kotest.assertions.throwables.shouldThrow
 import io.mockk.coVerify
 import io.mockk.junit4.MockKRule
 import io.mockk.spyk
@@ -85,12 +86,15 @@ class PrincipalDaoTest {
         coVerify(exactly = 1) { principalDao.update(any()) }
     }
 
-    @Test(expected = SQLiteConstraintException::class)
+    @Test
     fun insertOrUpdate_throwsForeignKeyConstraintViolationException() = runTest {
-        // throws on non-existing service
         val url = "https://example.com/dav/principal".toUrl()
         val principal1 = Principal(serviceId = 999, url = url, displayName = "p1")
-        principalDao.insertOrUpdate(999, principal1)
+
+        // throws on non-existing service
+        shouldThrow<SQLiteConstraintException> {
+            principalDao.insertOrUpdate(999, principal1)
+        }
     }
 
 }

@@ -8,6 +8,7 @@ import android.accounts.Account
 import at.bitfire.synctools.storage.BatchOperation
 import at.bitfire.synctools.storage.LocalStorageException
 import at.bitfire.synctools.storage.TaskProvider
+import io.kotest.assertions.throwables.shouldThrow
 import org.dmfs.tasks.contract.TaskContract
 import org.junit.Test
 
@@ -17,7 +18,7 @@ class TasksBatchOperationTest(
 
     private val testAccount = Account(javaClass.name, TaskContract.LOCAL_ACCOUNT_TYPE)
 
-    @Test(expected = LocalStorageException::class)
+    @Test
     fun testTasksProvider_OperationsPerYieldPoint_500_WithoutMax() {
         val batch = BatchOperation(client, maxOperationsPerYieldPoint = null)
         val taskList = TestTaskList.create(testAccount, providerName, client)
@@ -28,7 +29,10 @@ class TasksBatchOperationTest(
                     .withValue(TaskContract.Tasks.LIST_ID, taskList.id)
                     .withValue(TaskContract.Tasks.TITLE, "Task $idx")
             }
-            batch.commit()
+
+            shouldThrow<LocalStorageException> {
+                batch.commit()
+            }
         } finally {
             taskList.delete()
         }

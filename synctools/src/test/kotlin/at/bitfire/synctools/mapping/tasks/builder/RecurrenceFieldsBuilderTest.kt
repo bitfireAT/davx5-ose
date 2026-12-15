@@ -8,7 +8,7 @@ import android.content.ContentValues
 import android.content.Entity
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.mapping.tasks.VToDoUtil
-import at.bitfire.synctools.test.assertContentValuesEqual
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.DateList
 import net.fortuna.ical4j.model.property.DtStart
 import net.fortuna.ical4j.model.property.ExDate
@@ -35,11 +35,11 @@ class RecurrenceFieldsBuilderTest {
         val vtodo = VToDoUtil.build()
         val result = Entity(ContentValues())
         builder.build(from = vtodo, main = vtodo, to = result)
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldBe contentValuesOf(
             Tasks.RRULE to null,
             Tasks.RDATE to null,
             Tasks.EXDATE to null
-        ), result.entityValues)
+        )
     }
 
     @Test
@@ -50,11 +50,11 @@ class RecurrenceFieldsBuilderTest {
         )
         val result = Entity(ContentValues())
         builder.build(from = vtodo, main = vtodo, to = result)
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldBe contentValuesOf(
             Tasks.RRULE to "FREQ=DAILY;COUNT=10",
             Tasks.RDATE to null,
             Tasks.EXDATE to null
-        ), result.entityValues)
+        )
     }
 
     @Test
@@ -91,11 +91,11 @@ class RecurrenceFieldsBuilderTest {
         )
         val result = Entity(ContentValues())
         builder.build(from = vtodo, main = vtodo, to = result)
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldBe contentValuesOf(
             Tasks.RRULE to "FREQ=DAILY;COUNT=5",
             Tasks.RDATE to null,
             Tasks.EXDATE to null
-        ), result.entityValues)
+        )
     }
 
     @Test
@@ -110,11 +110,11 @@ class RecurrenceFieldsBuilderTest {
         )
         val result = Entity(ContentValues())
         builder.build(from = exception, main = main, to = result)
-        assertContentValuesEqual(contentValuesOf(
+        result.entityValues shouldBe contentValuesOf(
             Tasks.RRULE to null,
             Tasks.RDATE to null,
             Tasks.EXDATE to null
-        ), result.entityValues)
+        )
     }
 
 }

@@ -4,10 +4,14 @@
 
 package at.bitfire.davdroid.webdav.operation
 
+import at.bitfire.davdroid.webdav.DocumentProviderUtils.childrenUri
+import at.bitfire.davdroid.webdav.DocumentProviderUtils.documentUri
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidTest
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.test.runTest
-import org.junit.Assert.assertEquals
 import org.junit.Test
 import javax.inject.Inject
 
@@ -28,11 +32,12 @@ class MoveDocumentOperationTest : WebDavOperationTest() {
         val file = insertDocument(source, "file.txt", false)
         val destination = insertDocument(root, "destination", true)
 
-        val newId = operation(file.id.toString(), source.id.toString(), destination.id.toString())
+        val newId = operation(file.id.toString(), destination.id.toString())
 
-        val movedDoc = documentDao.get(newId.toLong())!!
-        assertEquals(destination.id, movedDoc.parentId)
-        assertEquals("file.txt", movedDoc.name)
+        assertSoftly(documentDao.get(newId.toLong()).shouldNotBeNull()) {
+            parentId shouldBe destination.id
+            name shouldBe "file.txt"
+        }
     }
 
     @Test
@@ -41,11 +46,13 @@ class MoveDocumentOperationTest : WebDavOperationTest() {
         val folder = insertDocument(source, "folder", true)
         val destination = insertDocument(root, "destination", true)
 
-        operation(folder.id.toString(), source.id.toString(), destination.id.toString())
+        operation(folder.id.toString(), destination.id.toString())
 
         val move = mockEngine.requestHistory.single()
-        assertEquals("https://mock.example.com/webdav/source/folder/", move.url.toString())
-        assertEquals("https://mock.example.com/webdav/destination/folder/", move.headers["Destination"])
+        assertSoftly {
+            move.url.toString() shouldBe "https://mock.example.com/webdav/source/folder/"
+            move.headers["Destination"] shouldBe "https://mock.example.com/webdav/destination/folder/"
+        }
     }
 
     @Test
@@ -54,11 +61,27 @@ class MoveDocumentOperationTest : WebDavOperationTest() {
         val file = insertDocument(source, "file.txt", false)
         val destination = insertDocument(root, "destination", true)
 
-        operation(file.id.toString(), source.id.toString(), destination.id.toString())
+        operation(file.id.toString(), destination.id.toString())
 
         val move = mockEngine.requestHistory.single()
-        assertEquals("https://mock.example.com/webdav/source/file.txt", move.url.toString())
-        assertEquals("https://mock.example.com/webdav/destination/file.txt", move.headers["Destination"])
+        assertSoftly {
+            move.url.toString() shouldBe "https://mock.example.com/webdav/source/file.txt"
+            move.headers["Destination"] shouldBe "https://mock.example.com/webdav/destination/file.txt"
+        }
+    }
+
+    @Test
+    fun testMove_notifiesDocumentAndBothFolders() = runTest {
+        val destination = insertDocument(root, "destination", true)
+        val doc = insertDocument(root, "file.txt", false)
+
+        operation(doc.id.toString(), destination.id.toString())
+
+        contentObservers.shouldHaveNotified(
+            documentUri(context, doc.id),
+            childrenUri(context, root.id),
+            childrenUri(context, destination.id)
+        )
     }
 
 }

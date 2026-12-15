@@ -8,6 +8,12 @@ import android.content.ContentValues
 import android.content.Entity
 import android.provider.CalendarContract.Attendees
 import androidx.core.content.contentValuesOf
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeSingle
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.optional.shouldBePresent
+import io.kotest.matchers.shouldBe
 import net.fortuna.ical4j.model.Parameter
 import net.fortuna.ical4j.model.Property
 import net.fortuna.ical4j.model.component.VEvent
@@ -17,9 +23,6 @@ import net.fortuna.ical4j.model.parameter.PartStat
 import net.fortuna.ical4j.model.parameter.Role
 import net.fortuna.ical4j.model.parameter.Rsvp
 import net.fortuna.ical4j.model.property.Attendee
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -38,11 +41,10 @@ class AttendeesHandlerTest {
             Attendees.ATTENDEE_EMAIL to "attendee@example.com"
         ))
         val result = VEvent()
+
         handler.process(entity, entity, result)
-        assertEquals(
-            URI("mailto:attendee@example.com"),
-            result.firstAttendee.calAddress
-        )
+
+        result.firstAttendee.calAddress shouldBe URI("mailto:attendee@example.com")
     }
 
     @Test
@@ -53,11 +55,10 @@ class AttendeesHandlerTest {
             Attendees.ATTENDEE_IDENTITY to "//example.com/principals/attendee"
         ))
         val result = VEvent()
+
         handler.process(entity, entity, result)
-        assertEquals(
-            URI("https://example.com/principals/attendee"),
-            result.firstAttendee.calAddress
-        )
+
+        result.firstAttendee.calAddress shouldBe URI("https://example.com/principals/attendee")
     }
 
     @Test
@@ -69,12 +70,13 @@ class AttendeesHandlerTest {
             Attendees.ATTENDEE_IDENTITY to "//example.com/principals/attendee"
         ))
         val result = VEvent()
+
         handler.process(entity, entity, result)
-        val attendees = result.getProperties<Attendee>(Property.ATTENDEE)
-        assertEquals(1, attendees.size)
-        val attendee = attendees.first()
-        assertEquals(URI("https://example.com/principals/attendee"), attendee.calAddress)
-        assertEquals("attendee@example.com", attendee.getParameter<Email>(Parameter.EMAIL).get().value)
+
+        assertSoftly(result.getProperties<Attendee>(Property.ATTENDEE).shouldBeSingle()) {
+            calAddress shouldBe URI("https://example.com/principals/attendee")
+            getParameter<Email>(Parameter.EMAIL).shouldBePresent().value shouldBe "attendee@example.com"
+        }
     }
 
 
@@ -89,8 +91,10 @@ class AttendeesHandlerTest {
                     Attendees.ATTENDEE_TYPE to type
                 ))
                 val result = VEvent()
+
                 handler.process(entity, entity, result)
-                assertNull(result.firstAttendee.cuType)
+
+                result.firstAttendee.cuType.shouldBeNull()
             }
     }
 
@@ -104,8 +108,10 @@ class AttendeesHandlerTest {
                 Attendees.ATTENDEE_TYPE to type
             ))
             val result = VEvent()
+
             handler.process(entity, entity, result)
-            assertEquals(CuType.GROUP, result.firstAttendee.cuType)
+
+            result.firstAttendee.cuType shouldBe CuType.GROUP
         }
     }
 
@@ -119,10 +125,13 @@ class AttendeesHandlerTest {
                 Attendees.ATTENDEE_TYPE to type
             ))
             val result = VEvent()
+
             handler.process(entity, entity, result)
-            val attendee = result.firstAttendee
-            assertNull(attendee.cuType)
-            assertEquals(Role.CHAIR, attendee.role)
+
+            assertSoftly(result.firstAttendee) {
+                cuType.shouldBeNull()
+                role shouldBe Role.CHAIR
+            }
         }
     }
 
@@ -135,10 +144,13 @@ class AttendeesHandlerTest {
             Attendees.ATTENDEE_TYPE to Attendees.TYPE_RESOURCE
         ))
         val result = VEvent()
+
         handler.process(entity, entity, result)
-        val attendee = result.firstAttendee
-        assertEquals(CuType.RESOURCE, attendee.cuType)
-        assertEquals(Role.CHAIR, attendee.role)
+
+        assertSoftly(result.firstAttendee) {
+            cuType shouldBe CuType.RESOURCE
+            role shouldBe Role.CHAIR
+        }
     }
 
     @Test
@@ -152,8 +164,10 @@ class AttendeesHandlerTest {
                     Attendees.ATTENDEE_TYPE to type
                 ))
                 val result = VEvent()
+
                 handler.process(entity, entity, result)
-                assertEquals(CuType.UNKNOWN, result.firstAttendee.cuType)
+
+                result.firstAttendee.cuType shouldBe CuType.UNKNOWN
             }
     }
 
@@ -168,8 +182,10 @@ class AttendeesHandlerTest {
                 Attendees.ATTENDEE_TYPE to Attendees.TYPE_NONE
             ))
             val result = VEvent()
+
             handler.process(entity, entity, result)
-            assertNull(result.firstAttendee.role)
+
+            result.firstAttendee.role.shouldBeNull()
         }
     }
 
@@ -183,8 +199,10 @@ class AttendeesHandlerTest {
                 Attendees.ATTENDEE_TYPE to Attendees.TYPE_REQUIRED
             ))
             val result = VEvent()
+
             handler.process(entity, entity, result)
-            assertNull(result.firstAttendee.role)
+
+            result.firstAttendee.role.shouldBeNull()
         }
     }
 
@@ -198,8 +216,10 @@ class AttendeesHandlerTest {
                 Attendees.ATTENDEE_TYPE to Attendees.TYPE_OPTIONAL
             ))
             val result = VEvent()
+
             handler.process(entity, entity, result)
-            assertEquals(Role.OPT_PARTICIPANT, result.firstAttendee.role)
+
+            result.firstAttendee.role shouldBe Role.OPT_PARTICIPANT
         }
     }
 
@@ -213,8 +233,10 @@ class AttendeesHandlerTest {
                 Attendees.ATTENDEE_TYPE to Attendees.TYPE_RESOURCE
             ))
             val result = VEvent()
+
             handler.process(entity, entity, result)
-            assertEquals(CuType.RESOURCE, result.firstAttendee.cuType)
+
+            result.firstAttendee.cuType shouldBe CuType.RESOURCE
         }
     }
 
@@ -227,8 +249,10 @@ class AttendeesHandlerTest {
             Attendees.ATTENDEE_TYPE to Attendees.TYPE_RESOURCE
         ))
         val result = VEvent()
+
         handler.process(entity, entity, result)
-        assertEquals(CuType.ROOM, result.firstAttendee.cuType)
+
+        result.firstAttendee.cuType shouldBe CuType.ROOM
     }
 
 
@@ -239,8 +263,10 @@ class AttendeesHandlerTest {
             Attendees.ATTENDEE_EMAIL to "attendee@example.com"
         ))
         val result = VEvent()
+
         handler.process(entity, entity, result)
-        assertNull(result.firstAttendee.partStat)
+
+        result.firstAttendee.partStat.shouldBeNull()
     }
 
     @Test
@@ -251,8 +277,10 @@ class AttendeesHandlerTest {
             Attendees.ATTENDEE_STATUS to Attendees.ATTENDEE_STATUS_INVITED
         ))
         val result = VEvent()
+
         handler.process(entity, entity, result)
-        assertEquals(PartStat.NEEDS_ACTION, result.firstAttendee.partStat)
+
+        result.firstAttendee.partStat shouldBe PartStat.NEEDS_ACTION
     }
 
     @Test
@@ -263,8 +291,10 @@ class AttendeesHandlerTest {
             Attendees.ATTENDEE_STATUS to Attendees.ATTENDEE_STATUS_ACCEPTED
         ))
         val result = VEvent()
+
         handler.process(entity, entity, result)
-        assertEquals(PartStat.ACCEPTED, result.firstAttendee.partStat)
+
+        result.firstAttendee.partStat shouldBe PartStat.ACCEPTED
     }
 
     @Test
@@ -275,8 +305,10 @@ class AttendeesHandlerTest {
             Attendees.ATTENDEE_STATUS to Attendees.ATTENDEE_STATUS_DECLINED
         ))
         val result = VEvent()
+
         handler.process(entity, entity, result)
-        assertEquals(PartStat.DECLINED, result.firstAttendee.partStat)
+
+        result.firstAttendee.partStat shouldBe PartStat.DECLINED
     }
 
     @Test
@@ -287,8 +319,10 @@ class AttendeesHandlerTest {
             Attendees.ATTENDEE_STATUS to Attendees.ATTENDEE_STATUS_TENTATIVE
         ))
         val result = VEvent()
+
         handler.process(entity, entity, result)
-        assertEquals(PartStat.TENTATIVE, result.firstAttendee.partStat)
+
+        result.firstAttendee.partStat shouldBe PartStat.TENTATIVE
     }
 
     @Test
@@ -299,8 +333,10 @@ class AttendeesHandlerTest {
             Attendees.ATTENDEE_STATUS to Attendees.ATTENDEE_STATUS_NONE
         ))
         val result = VEvent()
+
         handler.process(entity, entity, result)
-        assertNull(result.firstAttendee.partStat)
+
+        result.firstAttendee.partStat.shouldBeNull()
     }
 
 
@@ -311,14 +347,16 @@ class AttendeesHandlerTest {
             Attendees.ATTENDEE_EMAIL to "attendee@example.com"
         ))
         val result = VEvent()
+
         handler.process(entity, entity, result)
-        assertTrue(result.firstAttendee.getParameter<Rsvp>(Parameter.RSVP).get().rsvp)
+
+        result.firstAttendee.getParameter<Rsvp>(Parameter.RSVP).shouldBePresent().rsvp.shouldBeTrue()
     }
 
 }
 
 private val VEvent.firstAttendee: Attendee
-    get() = getProperty<Attendee>(Property.ATTENDEE).get()
+    get() = getProperty<Attendee>(Property.ATTENDEE).shouldBePresent()
 
 private val Attendee.cuType: CuType?
     get() = getParameter<CuType>(Parameter.CUTYPE).getOrNull()

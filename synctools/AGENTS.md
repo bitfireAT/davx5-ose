@@ -42,3 +42,5 @@ vcard/        VCardParser, VCardGenerator
 ## Testing
 
 Instrumented tests run against real Android content providers — do not mock the provider layer. Test fixtures are published so `:core` can reuse them.
+
+Compare `ContentValues`, `Entity` and `MainItemAndExceptions` with plain `actual shouldBe expected`; for partial matches (extra columns in `actual` ignored) use `actual should containColumnsOf(expected)`. The Kotest `Eq`s (testFixtures `ProviderEqs.kt`) are registered globally by `CustomRobolectricApplication` (set in `robolectric.properties`) and by the instrumentation runners. A test that sets its own `@Config(application = …)` must call `registerProviderEqs()` itself — otherwise it fails with messages like `expected:<a=1> but was:<a=1>`.

@@ -10,8 +10,7 @@ import android.provider.CalendarContract.Events
 import android.provider.CalendarContract.Reminders
 import androidx.core.content.contentValuesOf
 import at.bitfire.synctools.storage.calendar.EventAndExceptions
-import at.bitfire.synctools.test.assertEntitiesEqual
-import at.bitfire.synctools.test.assertEventAndExceptionsEqual
+import io.kotest.matchers.shouldBe
 import org.junit.Assert.assertFalse
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -31,24 +30,21 @@ class DefaultReminderBuilderTest {
             )
         )
         builder.add(to = event)
-        assertEventAndExceptionsEqual(
-            EventAndExceptions(
-                main = Entity(ContentValues()).apply {
+        event shouldBe EventAndExceptions(
+            main = Entity(ContentValues()).apply {
+                addSubValue(Reminders.CONTENT_URI, contentValuesOf(
+                    Reminders.MINUTES to 15,
+                    Reminders.METHOD to Reminders.METHOD_ALERT
+                ))
+            },
+            exceptions = listOf(
+                Entity(ContentValues()).apply {
                     addSubValue(Reminders.CONTENT_URI, contentValuesOf(
                         Reminders.MINUTES to 15,
                         Reminders.METHOD to Reminders.METHOD_ALERT
                     ))
-                },
-                exceptions = listOf(
-                    Entity(ContentValues()).apply {
-                        addSubValue(Reminders.CONTENT_URI, contentValuesOf(
-                            Reminders.MINUTES to 15,
-                            Reminders.METHOD to Reminders.METHOD_ALERT
-                        ))
-                    }
-                )
-            ),
-            event
+                }
+            )
         )
     }
 
@@ -56,12 +52,12 @@ class DefaultReminderBuilderTest {
     fun `addToEvent() adds to non-all-day event without other reminder`() {
         val entity = Entity(ContentValues())
         builder.addToEvent(entity)
-        assertEntitiesEqual(Entity(ContentValues()).apply {
+        entity shouldBe Entity(ContentValues()).apply {
             addSubValue(Reminders.CONTENT_URI, contentValuesOf(
                 Reminders.MINUTES to 15,
                 Reminders.METHOD to Reminders.METHOD_ALERT
             ))
-        }, entity)
+        }
     }
 
     @Test
@@ -82,12 +78,12 @@ class DefaultReminderBuilderTest {
             ))
         }
         builder.addToEvent(entity)
-        assertEntitiesEqual(Entity(ContentValues()).apply {
+        entity shouldBe Entity(ContentValues()).apply {
             addSubValue(Reminders.CONTENT_URI, contentValuesOf(
                 Reminders.MINUTES to 30,
                 Reminders.METHOD to Reminders.METHOD_ALERT
             ))
-        }, entity)
+        }
     }
 
 }
