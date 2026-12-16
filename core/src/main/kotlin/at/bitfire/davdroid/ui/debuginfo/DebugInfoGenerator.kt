@@ -79,7 +79,7 @@ class DebugInfoGenerator @Inject constructor(
     private val syncFramework: SyncFrameworkIntegration
 ) {
 
-    operator fun invoke(
+    suspend operator fun invoke(
         syncAccountId: AccountId?,
         syncDataType: String?,
         cause: Throwable?,
@@ -425,10 +425,10 @@ class DebugInfoGenerator @Inject constructor(
     /**
      * Appends relevant android account information the given writer.
      */
-    private fun dumpAccount(accountId: AccountId, writer: Writer) {
+    private suspend fun dumpAccount(accountId: AccountId, writer: Writer) {
         val accountName = accountRepository.getAccountNameBlocking(accountId)
         writer.append("\n\n - Account: ${accountName}\n")
-        val accountSettings = accountSettingsFactory.createBlocking(accountId)
+        val accountSettings = accountSettingsFactory.create(accountId)
         val account = androidAccountManager.getAndroidAccount(accountId)
 
         if (account != null)
