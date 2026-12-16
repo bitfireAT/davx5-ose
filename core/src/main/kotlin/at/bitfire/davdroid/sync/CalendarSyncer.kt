@@ -17,9 +17,11 @@ import at.bitfire.synctools.storage.calendar.AndroidCalendarProvider
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
+import io.ktor.client.HttpClient
 import net.fortuna.ical4j.model.Component
 import java.time.ZonedDateTime
 import java.util.logging.Level
+import javax.annotation.WillNotClose
 
 /**
  * Sync logic for calendars
@@ -66,6 +68,7 @@ class CalendarSyncer @AssistedInject constructor(
 
     override suspend fun syncCollection(
         client: LocalStorageClient,
+        @WillNotClose httpClient: HttpClient,
         localCollection: LocalCalendar,
         remoteCollectionInfo: Collection
     ) {

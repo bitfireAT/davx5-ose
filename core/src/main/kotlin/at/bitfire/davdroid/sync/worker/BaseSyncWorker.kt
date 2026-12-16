@@ -229,7 +229,7 @@ abstract class BaseSyncWorker(
         val syncResult = SyncResult()
 
         // What are we going to sync? Select syncer based on authority
-        when (dataType) {
+        val syncer = when (dataType) {
             SyncDataType.CONTACTS ->
                 addressBookSyncer.create(accountId, systemAccount, resyncType, syncFrameworkUpload, syncResult, settings)
             SyncDataType.EVENTS ->
@@ -247,10 +247,10 @@ abstract class BaseSyncWorker(
                     }
                 }
             }
-        }.use { syncer ->
-            // Start syncing
-            syncer()
         }
+
+        // Start syncing
+        syncer()
 
         // convert SyncResult from Syncers to worker Data
         val output = Data.Builder()

@@ -18,7 +18,9 @@ import at.bitfire.synctools.storage.TaskProvider
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
+import io.ktor.client.HttpClient
 import java.util.logging.Level
+import javax.annotation.WillNotClose
 
 /**
  * Sync logic for tasks in CalDAV collections ({@code VTODO}).
@@ -75,6 +77,7 @@ class TaskSyncer @AssistedInject constructor(
 
     override suspend fun syncCollection(
         client: LocalStorageClient,
+        @WillNotClose httpClient: HttpClient,
         localCollection: LocalTaskList,
         remoteCollectionInfo: Collection
     ) {

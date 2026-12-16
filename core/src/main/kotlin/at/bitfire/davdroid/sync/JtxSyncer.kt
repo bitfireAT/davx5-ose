@@ -18,6 +18,8 @@ import at.bitfire.synctools.storage.TaskProvider
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
+import io.ktor.client.HttpClient
+import javax.annotation.WillNotClose
 
 /**
  * Sync logic for jtx board
@@ -72,6 +74,7 @@ class JtxSyncer @AssistedInject constructor(
 
     override suspend fun syncCollection(
         client: LocalStorageClient,
+        @WillNotClose httpClient: HttpClient,
         localCollection: LocalJtxCollection,
         remoteCollectionInfo: Collection
     ) {

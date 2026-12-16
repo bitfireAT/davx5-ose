@@ -9,10 +9,12 @@ import android.os.DeadObjectException
 import at.bitfire.davdroid.accounts.AccountId
 import at.bitfire.davdroid.accounts.LegacyAccount
 import at.bitfire.davdroid.db.Collection
+import at.bitfire.davdroid.network.HttpClientBuilder
 import at.bitfire.davdroid.resource.local.LocalDataStore
 import at.bitfire.synctools.storage.LocalStorageClient
 import at.bitfire.synctools.storage.LocalStorageException
 import io.kotest.assertions.throwables.shouldThrow
+import io.ktor.client.HttpClient
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -46,6 +48,12 @@ class SyncerTest {
     val dataStore: LocalTestStore = mockk(relaxed = true)
     val client: LocalStorageClient = mockk(relaxed = true)
     val syncResult = SyncResult()
+
+    private val httpClient: HttpClient = mockk(relaxed = true)
+    private val httpClientBuilder: HttpClientBuilder = mockk {
+        coEvery { fromAccount(any()) } returns this@mockk
+        every { build() } returns httpClient
+    }
 
     private val systemAccount = Account("test", "test")
     private val accountId = LegacyAccount(systemAccount)
@@ -163,12 +171,13 @@ class SyncerTest {
         val localCollections = listOf(localCollection1, localCollection2)
         every { localCollection1.dbCollectionId } returns 0L
         every { localCollection2.dbCollectionId } returns 1L
-        coEvery { syncer.syncCollection(client, any(), any()) } just runs
+        coEvery { syncer.syncCollection(client, httpClient, any(), any()) } just runs
 
         // Should call the collection content sync on both collections
         syncer.syncCollectionContents(client, localCollections, dbCollections)
-        coVerify(exactly = 1) { syncer.syncCollection(client, localCollection1, dbCollection1) }
-        coVerify(exactly = 1) { syncer.syncCollection(client, localCollection2, dbCollection2) }
+        coVerify(exactly = 1) { syncer.syncCollection(client, httpClient, localCollection1, dbCollection1) }
+        coVerify(exactly = 1) { syncer.syncCollection(client, httpClient, localCollection2, dbCollection2) }
+        verify(exactly = 1) { httpClient.close() }
     }
 
     @Test
@@ -181,14 +190,14 @@ class SyncerTest {
         )
         val localCollection1 = mockk<LocalTestCollection> { every { dbCollectionId } returns 0L }
         val localCollection2 = mockk<LocalTestCollection> { every { dbCollectionId } returns 1L }
-        coEvery { syncer.syncCollection(client, localCollection1, any()) } answers {
+        coEvery { syncer.syncCollection(client, httpClient, localCollection1, any()) } answers {
             syncResult.authenticationFailed = true
         }
 
         syncer.syncCollectionContents(client, listOf(localCollection1, localCollection2), dbCollections)
 
-        coVerify(exactly = 1) { syncer.syncCollection(client, localCollection1, dbCollection1) }
-        coVerify(exactly = 0) { syncer.syncCollection(client, localCollection2, any()) }
+        coVerify(exactly = 1) { syncer.syncCollection(client, httpClient, localCollection1, dbCollection1) }
+        coVerify(exactly = 0) { syncer.syncCollection(client, httpClient, localCollection2, any()) }
     }
 
 
@@ -251,6 +260,7 @@ class SyncerTest {
 
         override suspend fun syncCollection(
             client: LocalStorageClient,
+            httpClient: HttpClient,
             localCollection: LocalTestCollection,
             remoteCollectionInfo: Collection
         ) {

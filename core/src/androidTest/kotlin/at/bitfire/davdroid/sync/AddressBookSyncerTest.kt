@@ -66,7 +66,6 @@ class AddressBookSyncerTest {
             contactsSyncManagerFactory = contactsSyncManagerFactory,
             ioDispatcher = Dispatchers.Unconfined
         ).apply {
-            httpClientBuilder = mockk(relaxed = true)
             logger = this@AddressBookSyncerTest.logger
         }
 
@@ -97,7 +96,7 @@ class AddressBookSyncerTest {
         /* Cancellation must not be swallowed here: only the Syncer/BaseSyncWorker may decide what to do
         about it (see issue #2663). */
         shouldThrow<CancellationException> {
-            syncer.syncCollection(client, addressBook, collection)
+            syncer.syncCollection(client, mockk(), addressBook, collection)
         }
         assertFalse(syncResult.hasError)
     }
@@ -109,7 +108,7 @@ class AddressBookSyncerTest {
 
         // Same for the DeadObjectException, which the Syncer treats as soft error
         shouldThrow<LocalStorageException> {
-            syncer.syncCollection(client, addressBook, collection)
+            syncer.syncCollection(client, mockk(), addressBook, collection)
         }
     }
 

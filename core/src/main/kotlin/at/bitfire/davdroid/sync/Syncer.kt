@@ -19,12 +19,12 @@ import at.bitfire.davdroid.sync.account.InvalidAccountException
 import at.bitfire.synctools.storage.LocalStorageClient
 import at.bitfire.synctools.storage.LocalStorageException
 import dagger.hilt.android.qualifiers.ApplicationContext
+import io.ktor.client.HttpClient
 import kotlinx.coroutines.CancellationException
-import java.io.Closeable
 import java.util.Optional
 import java.util.logging.Level
 import java.util.logging.Logger
-import javax.annotation.WillCloseWhenClosed
+import javax.annotation.WillNotClose
 import javax.inject.Inject
 import kotlin.jvm.optionals.getOrNull
 
@@ -45,7 +45,7 @@ abstract class Syncer<StoreType: LocalDataStore<CollectionType>, CollectionType:
     protected val resync: ResyncType?,
     protected val syncResult: SyncResult,
     protected val settings: SyncSettings
-): Closeable {
+) {
 
     abstract val dataStore: StoreType
 
@@ -76,14 +76,6 @@ abstract class Syncer<StoreType: LocalDataStore<CollectionType>, CollectionType:
     val syncNotificationManager by lazy {
         syncNotificationManagerFactory.create(accountId)
     }
-
-    private val lazyHttpClient = lazy {
-        httpClientBuilder.fromAccount(accountId).build()
-    }
-
-    /** authenticated HTTP client to be used by subclasses */
-    @WillCloseWhenClosed
-    val httpClient by lazyHttpClient
 
     /**
      * Creates, updates and/or deletes local collections (calendars, address books, etc) according to
@@ -215,21 +207,18 @@ abstract class Syncer<StoreType: LocalDataStore<CollectionType>, CollectionType:
         localCollections: List<CollectionType>,
         dbCollections: Map<Long, Collection>
     ) {
-        for (localCollection in localCollections) {
-            // don't continue with rejected credentials (may trigger rate limiting)
-            if (syncResult.authenticationFailed) {
-                logger.warning("Authentication failed, skipping remaining collections")
-                break
+        httpClientBuilder.fromAccount(accountId).build().use { httpClient ->
+            for (localCollection in localCollections) {
+                // don't continue with rejected credentials (may trigger rate limiting)
+                if (syncResult.authenticationFailed) {
+                    logger.warning("Authentication failed, skipping remaining collections")
+                    break
+                }
+
+                val dbCollection = dbCollections[localCollection.dbCollectionId] ?: continue
+                syncCollection(client, httpClient, localCollection, dbCollection)
             }
-
-            val dbCollection = dbCollections[localCollection.dbCollectionId] ?: continue
-            syncCollection(client, localCollection, dbCollection)
         }
-    }
-
-    override fun close() {
-        if (lazyHttpClient.isInitialized())
-            httpClient.close()
     }
 
     /**
@@ -254,12 +243,14 @@ abstract class Syncer<StoreType: LocalDataStore<CollectionType>, CollectionType:
      * Synchronizes local with remote collection contents.
      *
      * @param client The [LocalStorageClient] to access the local collection to be updated
+     * @param httpClient authenticated HTTP client
      * @param localCollection The local collection to be synchronized
      * @param remoteCollectionInfo The database collection representing the remote collection. Contains
      * remote address of the collection to be synchronized.
      */
     abstract suspend fun syncCollection(
         client: LocalStorageClient,
+        @WillNotClose httpClient: HttpClient,
         localCollection: CollectionType,
         remoteCollectionInfo: Collection
     )

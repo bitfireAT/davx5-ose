@@ -23,6 +23,7 @@ import io.ktor.client.HttpClient
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import java.util.logging.Level
+import javax.annotation.WillNotClose
 import javax.inject.Provider
 
 /**
@@ -64,6 +65,7 @@ class AddressBookSyncer @AssistedInject constructor(
 
     override suspend fun syncCollection(
         client: LocalStorageClient,
+        @WillNotClose httpClient: HttpClient,
         localCollection: LocalAddressBook,
         remoteCollectionInfo: Collection
     ) {
