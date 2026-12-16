@@ -104,6 +104,8 @@ class LocalAddressBookStore @Inject constructor(
         val service = serviceRepository.get(fromCollection.serviceId)
             ?: throw IllegalArgumentException("Couldn't fetch DB service from collection")
         val accountId = accountRepository.getAccountIdFromService(service)
+
+        // before creating the address book account, so that failure/cancellation doesn't leave it half-configured
         val accountSettings = accountSettingsFactory.create(accountId)
 
         val name = accountName(fromCollection)
