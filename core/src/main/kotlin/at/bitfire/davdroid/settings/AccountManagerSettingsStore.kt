@@ -6,7 +6,6 @@ package at.bitfire.davdroid.settings
 
 import android.accounts.Account
 import android.accounts.AccountManager
-import androidx.annotation.WorkerThread
 import at.bitfire.synctools.util.SensitiveString
 import at.bitfire.synctools.util.SensitiveString.Companion.toSensitiveString
 import at.bitfire.synctools.util.setAndVerifyUserData
@@ -19,15 +18,11 @@ import dagger.assisted.AssistedInject
  */
 class AccountManagerSettingsStore @AssistedInject constructor(
     @Assisted val account: Account,
-    private val accountManager: AccountManager,
+    private val accountManager: AccountManager
 ) : AccountSettingsStore {
 
     @AssistedFactory
     interface Factory {
-        /**
-         * **Must not be called on main thread. Throws exceptions!** See [AccountSettings] for details.
-         */
-        @WorkerThread
         fun create(account: Account): AccountManagerSettingsStore
     }
 

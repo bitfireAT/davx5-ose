@@ -35,14 +35,21 @@ class AccountSettingsFactory @Inject constructor(
             createBlocking(accountId, abortOnMissingMigration)
         }
 
-    /** Blocking variant of [create]. */
+    /**
+     * Blocking variant of [create]. **Must only be called on a worker thread.**
+     *
+     * Only for legacy callers that can't suspend yet. Will be dropped during the migration to Room 3.x
+     * (https://github.com/bitfireAT/davx5-ose/issues/3151).
+     */
     @WorkerThread
     fun createBlocking(accountId: AccountId, abortOnMissingMigration: Boolean = false): AccountSettings {
-        val store = when(accountId) {
+        val store = when (accountId) {
             is LegacyAccount -> accountManagerSettingsStoreFactory.create(accountId.androidAccount)
             is DbAccountId -> dbAccountSettingsStoreFactory.create(accountId)
         }
-        return accountSettingsFactory.create(accountId, abortOnMissingMigration, store)
+        return accountSettingsFactory.create(accountId, abortOnMissingMigration, store).also {
+            it.initialize()
+        }
     }
 
 }

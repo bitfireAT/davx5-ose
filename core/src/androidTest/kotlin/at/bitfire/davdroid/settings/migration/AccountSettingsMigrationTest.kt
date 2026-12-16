@@ -14,9 +14,9 @@ import at.bitfire.davdroid.sync.AutomaticSyncManager
 import at.bitfire.davdroid.sync.account.TestAccount
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
+import io.kotest.assertions.throwables.shouldThrowWithMessage
+import io.kotest.matchers.shouldBe
 import org.junit.After
-import org.junit.Assert.assertEquals
-import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -58,40 +58,36 @@ class AccountSettingsMigrationTest {
         TestAccount.remove(accountId.androidAccount)
     }
 
+
     @Test
     fun runAllMigrations() {
         store.putValue(KEY_SETTINGS_VERSION, "6")
+        val accountSettings = createAccountSettings()
 
-        AccountSettings(
-            accountId = accountId,
-            abortOnMissingMigration = true,
-            store = store,
-            automaticSyncManager = automaticSyncManager,
-            logger = logger,
-            migrations = migrations,
-            settingsManager = settingsManager
-        )
+        accountSettings.initialize()
 
-        assertEquals(CURRENT_VERSION.toString(), store.getValue(KEY_SETTINGS_VERSION))
+        store.getValue(KEY_SETTINGS_VERSION) shouldBe CURRENT_VERSION.toString()
     }
 
     @Test
     fun testAbortOnMissingMigration() {
         store.putValue(KEY_SETTINGS_VERSION, "1")
+        val accountSettings = createAccountSettings()
 
-        try {
-            AccountSettings(
-                accountId = accountId,
-                abortOnMissingMigration = true,
-                store = store,
-                automaticSyncManager = automaticSyncManager,
-                logger = logger,
-                migrations = migrations,
-                settingsManager = settingsManager
-            )
-            fail("Expected exception")
-        } catch (e: IllegalArgumentException) {
-            assertEquals("Missing AccountSettings migration 1 → 2", e.message)
+        shouldThrowWithMessage<IllegalArgumentException>("Missing AccountSettings migration 1 → 2") {
+            accountSettings.initialize()
         }
     }
+
+
+    private fun createAccountSettings() = AccountSettings(
+        accountId = accountId,
+        abortOnMissingMigration = true,
+        store = store,
+        automaticSyncManager = automaticSyncManager,
+        logger = logger,
+        migrations = migrations,
+        settingsManager = settingsManager
+    )
+
 }
