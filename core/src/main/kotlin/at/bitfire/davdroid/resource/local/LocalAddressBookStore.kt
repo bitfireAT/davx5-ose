@@ -129,7 +129,7 @@ class LocalAddressBookStore @Inject constructor(
     }
 
     override fun getAll(accountId: AccountId, client: LocalStorageClient): List<LocalAddressBook> {
-        val accountSettings = accountSettingsFactory.create(accountId)
+        val accountSettings = accountSettingsFactory.createBlocking(accountId)
         val groupMethod = accountSettings.getGroupMethod()
         return getAddressBookAccounts(accountId).map { addressBookAccount ->
             localAddressBookFactory.create(accountId, addressBookAccount, client, groupMethod)

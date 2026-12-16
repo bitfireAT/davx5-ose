@@ -33,7 +33,7 @@ class SetAccountSettingsUseCase @AssistedInject constructor(
         fun create(accountId: AccountId): SetAccountSettingsUseCase
     }
 
-    private val accountSettings by lazy { accountSettingsFactory.create(accountId) }
+    private val accountSettings by lazy { accountSettingsFactory.createBlocking(accountId) }
 
 
     suspend fun setCredentials(credentials: Credentials) = runInAppScope {

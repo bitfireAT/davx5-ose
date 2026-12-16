@@ -13,13 +13,12 @@ import at.bitfire.davdroid.sync.account.TestAccount
 import at.bitfire.synctools.util.SensitiveString.Companion.toSensitiveString
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.http.HttpHeaders
 import kotlinx.coroutines.test.runTest
 import org.junit.After
-import org.junit.Assert.assertArrayEquals
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -48,7 +47,7 @@ class ResourceRetrieverTest {
         accountId = LegacyAccount(TestAccount.create())
 
         // add credentials to test account so that we can check whether they have been sent
-        val settings = accountSettingsFactory.create(accountId)
+        val settings = accountSettingsFactory.createBlocking(accountId)
         settings.credentials(Credentials("test", "test".toSensitiveString()))
     }
 
@@ -61,15 +60,19 @@ class ResourceRetrieverTest {
     @Test
     fun testRetrieve_DataUri() = runTest {
         val retriever = resourceRetrieverFactory.create(accountId, "example.com")
+
         val result = retriever.retrieve("data:image/png;base64,dGVzdA==")
-        assertArrayEquals("test".toByteArray(), result)
+
+        result shouldBe "test".toByteArray()
     }
 
     @Test
     fun testRetrieve_DataUri_Invalid() = runTest {
         val retriever = resourceRetrieverFactory.create(accountId, "example.com")
+
         val result = retriever.retrieve("data:;INVALID,INVALID")
-        assertNull(result)
+
+        result.shouldBeNull()
     }
 
     @Test
@@ -82,13 +85,13 @@ class ResourceRetrieverTest {
                 .build(engine)
                 .use { httpClient ->
                     val retriever = resourceRetrieverFactory.create(accountId, "example.com", httpClient)
+
                     // Request to a different domain than the account's — auth must not be sent
                     val result = retriever.retrieve("https://other-domain.example.net/photo.jpg")
 
                     val sentAuth = engine.requestHistory.first().headers[HttpHeaders.Authorization]
-                    assertNull(sentAuth)
-
-                    assertArrayEquals("TEST".toByteArray(), result)
+                    sentAuth.shouldBeNull()
+                    result shouldBe "TEST".toByteArray()
                 }
         }
     }
@@ -101,12 +104,12 @@ class ResourceRetrieverTest {
                 .build(engine)
                 .use { httpClient ->
                     val retriever = resourceRetrieverFactory.create(accountId, "example.com", httpClient)
+
                     val result = retriever.retrieve("https://example.com/photo.jpg")
 
                     val sentAuth = engine.requestHistory.first().headers[HttpHeaders.Authorization]
-                    assertEquals("Basic dGVzdDp0ZXN0", sentAuth)
-
-                    assertArrayEquals("TEST".toByteArray(), result)
+                    sentAuth shouldBe "Basic dGVzdDp0ZXN0"
+                    result shouldBe "TEST".toByteArray()
                 }
         }
     }
@@ -114,15 +117,19 @@ class ResourceRetrieverTest {
     @Test
     fun testRetrieve_FtpUrl() = runTest {
         val retriever = resourceRetrieverFactory.create(accountId, "example.com")
+
         val result = retriever.retrieve("ftp://example.com/photo.jpg")
-        assertNull(result)
+
+        result.shouldBeNull()
     }
 
     @Test
     fun testRetrieve_RelativeHttpsUrl() = runTest {
         val retriever = resourceRetrieverFactory.create(accountId, "example.com")
+
         val result = retriever.retrieve("https:photo.jpg")
-        assertNull(result)
+
+        result.shouldBeNull()
     }
 
 }
