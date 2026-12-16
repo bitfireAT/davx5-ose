@@ -71,15 +71,14 @@ class AccountScreenViewModel @AssistedInject constructor(
     }
 
     /**
-     * Only acquire account settings on a worker thread!
+     * @return settings of the account, or `null` if the account doesn't exist (anymore)
      */
-    private val accountSettings: AccountSettings? by lazy {
+    private suspend fun accountSettingsOrNull(): AccountSettings? =
         try {
-            accountSettingsFactory.createBlocking(accountId)
+            accountSettingsFactory.create(accountId)
         } catch (_: InvalidAccountException) {
             null
         }
-    }
 
     /** whether the account is invalid and the screen shall be closed */
     val invalidAccount = accountRepository.getAllFlow().map { accountIds ->
@@ -92,13 +91,13 @@ class AccountScreenViewModel @AssistedInject constructor(
     private val _showOnlyPersonal = MutableStateFlow(false)
     val showOnlyPersonal = _showOnlyPersonal.asStateFlow()
     private suspend fun reloadShowOnlyPersonal() = withContext(ioDispatcher) {
-        accountSettings?.let {
+        accountSettingsOrNull()?.let {
             _showOnlyPersonal.value = it.getShowOnlyPersonal()
         }
     }
     fun setShowOnlyPersonal(showOnlyPersonal: Boolean) {
         viewModelScope.launch(ioDispatcher) {
-            accountSettings?.setShowOnlyPersonal(showOnlyPersonal)
+            accountSettingsOrNull()?.setShowOnlyPersonal(showOnlyPersonal)
             reloadShowOnlyPersonal()
         }
     }
@@ -109,7 +108,7 @@ class AccountScreenViewModel @AssistedInject constructor(
     private var _showOnlyPersonalLocked = MutableStateFlow(false)
     val showOnlyPersonalLocked = _showOnlyPersonalLocked.asStateFlow()
     private suspend fun reloadShowOnlyPersonalLocked() = withContext(ioDispatcher) {
-        accountSettings?.let {
+        accountSettingsOrNull()?.let {
             _showOnlyPersonalLocked.value = it.getShowOnlyPersonalLocked()
         }
     }

@@ -7,10 +7,12 @@ package at.bitfire.davdroid.ui.account
 import at.bitfire.davdroid.accounts.AccountId
 import at.bitfire.davdroid.di.qualifier.ApplicationScope
 import at.bitfire.davdroid.di.qualifier.IoDispatcher
+import at.bitfire.davdroid.settings.AccountSettings
 import at.bitfire.davdroid.settings.AccountSettingsFactory
 import at.bitfire.davdroid.settings.Credentials
 import at.bitfire.davdroid.sync.ResyncType
 import at.bitfire.davdroid.sync.SyncDataType
+import at.bitfire.davdroid.sync.account.InvalidAccountException
 import at.bitfire.davdroid.sync.worker.SyncWorkerManager
 import at.bitfire.synctools.vcard.GroupMethod
 import dagger.assisted.Assisted
@@ -20,12 +22,15 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import net.openid.appauth.AuthState
+import java.util.logging.Level
+import java.util.logging.Logger
 
 class SetAccountSettingsUseCase @AssistedInject constructor(
     @Assisted private val accountId: AccountId,
     private val accountSettingsFactory: AccountSettingsFactory,
     @ApplicationScope private val appScope: CoroutineScope,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+    private val logger: Logger,
     private val syncWorkerManager: SyncWorkerManager
 ) {
     @AssistedFactory
@@ -33,42 +38,39 @@ class SetAccountSettingsUseCase @AssistedInject constructor(
         fun create(accountId: AccountId): SetAccountSettingsUseCase
     }
 
-    private val accountSettings by lazy { accountSettingsFactory.createBlocking(accountId) }
-
-
-    suspend fun setCredentials(credentials: Credentials) = runInAppScope {
+    suspend fun setCredentials(credentials: Credentials) = updateSettings { accountSettings ->
         accountSettings.credentials(credentials)
     }
 
-    suspend fun setAuthState(authState: AuthState) = runInAppScope {
+    suspend fun setAuthState(authState: AuthState) = updateSettings { accountSettings ->
         accountSettings.updateAuthState(authState)
     }
 
-    suspend fun setContactsSyncInterval(syncInterval: Long) = runInAppScope {
+    suspend fun setContactsSyncInterval(syncInterval: Long) = updateSettings { accountSettings ->
         accountSettings.setSyncInterval(SyncDataType.CONTACTS, syncInterval.takeUnless { it == -1L })
     }
 
-    suspend fun setCalendarSyncInterval(syncInterval: Long) = runInAppScope {
+    suspend fun setCalendarSyncInterval(syncInterval: Long) = updateSettings { accountSettings ->
         accountSettings.setSyncInterval(SyncDataType.EVENTS, syncInterval.takeUnless { it == -1L })
     }
 
-    suspend fun setTasksSyncInterval(syncInterval: Long) = runInAppScope {
+    suspend fun setTasksSyncInterval(syncInterval: Long) = updateSettings { accountSettings ->
         accountSettings.setSyncInterval(SyncDataType.TASKS, syncInterval.takeUnless { it == -1L })
     }
 
-    suspend fun setSyncWiFiOnly(wifiOnly: Boolean) = runInAppScope {
+    suspend fun setSyncWiFiOnly(wifiOnly: Boolean) = updateSettings { accountSettings ->
         accountSettings.setSyncWiFiOnly(wifiOnly)
     }
 
-    suspend fun setSyncWifiOnlySSIDs(ssids: List<String>?) = runInAppScope {
+    suspend fun setSyncWifiOnlySSIDs(ssids: List<String>?) = updateSettings { accountSettings ->
         accountSettings.setSyncWifiOnlySSIDs(ssids)
     }
 
-    suspend fun setIgnoreVpns(ignoreVpns: Boolean) = runInAppScope {
+    suspend fun setIgnoreVpns(ignoreVpns: Boolean) = updateSettings { accountSettings ->
         accountSettings.setIgnoreVpns(ignoreVpns)
     }
 
-    suspend fun setTimeRangePastDays(days: Int?) = runInAppScope {
+    suspend fun setTimeRangePastDays(days: Int?) = updateSettings { accountSettings ->
         accountSettings.setTimeRangePastDays(days)
 
         // If the new setting is a certain number of days, no full resync is required, because every sync will cause a
@@ -77,41 +79,49 @@ class SetAccountSettingsUseCase @AssistedInject constructor(
         resync(SyncDataType.EVENTS, resync = if (days == null) ResyncType.RESYNC_ENTRIES else ResyncType.RESYNC_LIST)
     }
 
-    suspend fun setDefaultAlarm(minBefore: Int?) = runInAppScope {
+    suspend fun setDefaultAlarm(minBefore: Int?) = updateSettings { accountSettings ->
         accountSettings.setDefaultAlarm(minBefore)
 
         resync(SyncDataType.EVENTS, ResyncType.RESYNC_ENTRIES)
     }
 
-    suspend fun setManageCalendarColors(manage: Boolean) = runInAppScope {
+    suspend fun setManageCalendarColors(manage: Boolean) = updateSettings { accountSettings ->
         accountSettings.setManageCalendarColors(manage)
 
         resync(SyncDataType.EVENTS, ResyncType.RESYNC_LIST)
         resync(SyncDataType.TASKS, ResyncType.RESYNC_LIST)
     }
 
-    suspend fun setEventColors(manageColors: Boolean) = runInAppScope {
+    suspend fun setEventColors(manageColors: Boolean) = updateSettings { accountSettings ->
         accountSettings.setEventColors(manageColors)
 
         resync(SyncDataType.EVENTS, ResyncType.RESYNC_ENTRIES)
     }
 
-    suspend fun setContactGroupMethod(groupMethod: GroupMethod) = runInAppScope {
+    suspend fun setContactGroupMethod(groupMethod: GroupMethod) = updateSettings { accountSettings ->
         accountSettings.setGroupMethod(groupMethod)
 
         resync(SyncDataType.CONTACTS, ResyncType.RESYNC_ENTRIES)
     }
 
     /**
-     * Run [block] in [appScope] and wait for the operation to complete.
+     * Run [block] with the current account settings in [appScope] and wait for the operation to complete.
      *
      * If the calling coroutine is canceled, the operation in `appScope` will remain unaffected, i.e. run to completion.
+     * Does nothing if the account doesn't exist (anymore).
      */
-    private suspend fun runInAppScope(block: suspend CoroutineScope.() -> Unit) {
+    private suspend fun updateSettings(block: suspend (AccountSettings) -> Unit) {
         // Note: We're currently using `ioDispatcher` because `AccountSettings` is blocking. Once there's a suspending
         // API to write account settings, we can drop the `context` parameter here.
-        appScope.launch(context = ioDispatcher, block = block)
-            .join()
+        appScope.launch(context = ioDispatcher) {
+            val accountSettings = try {
+                accountSettingsFactory.create(accountId)
+            } catch (e: InvalidAccountException) {
+                logger.log(Level.WARNING, "Account doesn't exist anymore, ignoring changed setting", e)
+                return@launch
+            }
+            block(accountSettings)
+        }.join()
     }
 
     /**

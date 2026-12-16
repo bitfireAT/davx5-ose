@@ -152,9 +152,9 @@ class SyncAdapterImpl @Inject constructor(
      *
      * @return whether the sync conditions are met (`false` also when the account doesn't exist anymore)
      */
-    private fun checkSyncConditions(accountId: AccountId): Boolean {
+    private suspend fun checkSyncConditions(accountId: AccountId): Boolean {
         val accountSettings = try {
-            accountSettingsFactory.createBlocking(accountId)
+            accountSettingsFactory.create(accountId)
         } catch (e: InvalidAccountException) {
             logger.log(Level.WARNING, "Account doesn't exist anymore", e)
             return false
