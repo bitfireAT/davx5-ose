@@ -101,7 +101,7 @@ class DebugInfoViewModel @AssistedInject constructor(
     }
 
     init {
-        viewModelScope.launch(ioDispatcher) {
+        viewModelScope.launch {
             generateDebugInfo(
                 syncAccountId = details.accountId,
                 syncDataType = details.syncDataType,
@@ -127,17 +127,15 @@ class DebugInfoViewModel @AssistedInject constructor(
         timestamp: Long?
     ) {
         val debugInfoFile = File(debugDirectory.getOrCreate(), FILE_DEBUG_INFO)
-        debugInfoFile.printWriter().use { writer ->
-            debugInfoGenerator(
-                syncAccountId = syncAccountId,
-                syncDataType = syncDataType,
-                cause = cause,
-                localResource = localResource,
-                remoteResource = remoteResource,
-                timestamp = timestamp,
-                writer = writer
-            )
-        }
+        debugInfoGenerator(
+            syncAccountId = syncAccountId,
+            syncDataType = syncDataType,
+            cause = cause,
+            localResource = localResource,
+            remoteResource = remoteResource,
+            timestamp = timestamp,
+            file = debugInfoFile
+        )
         uiState = uiState.copy(debugInfo = debugInfoFile)
     }
 
