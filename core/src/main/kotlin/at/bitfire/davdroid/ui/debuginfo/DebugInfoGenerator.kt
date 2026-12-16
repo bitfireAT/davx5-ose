@@ -105,7 +105,15 @@ class DebugInfoGenerator @Inject constructor(
         file: File
     ) = withContext(ioDispatcher) {
         file.printWriter().use { writer ->
-            dumpAll(syncAccountId, syncDataType, cause, localResource, remoteResource, timestamp, writer)
+            dumpAll(
+                syncAccountId = syncAccountId,
+                syncDataType = syncDataType,
+                cause = cause,
+                localResource = localResource,
+                remoteResource = remoteResource,
+                timestamp = timestamp,
+                writer = writer
+            )
         }
     }
 

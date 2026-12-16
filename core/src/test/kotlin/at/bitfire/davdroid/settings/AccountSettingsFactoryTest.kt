@@ -42,4 +42,12 @@ class AccountSettingsFactoryTest {
         verify(exactly = 1) { accountSettings.initialize() }
     }
 
+    @Test
+    fun `createBlocking() returns initialized account settings`() {
+        val result = factory.createBlocking(accountId)
+
+        result shouldBeSameInstanceAs accountSettings
+        verify(exactly = 1) { accountSettings.initialize() }
+    }
+
 }
