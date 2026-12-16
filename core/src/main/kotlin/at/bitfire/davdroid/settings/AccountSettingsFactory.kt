@@ -9,15 +9,19 @@ import at.bitfire.davdroid.accounts.AccountId
 import at.bitfire.davdroid.accounts.DbAccountId
 import at.bitfire.davdroid.accounts.LegacyAccount
 import at.bitfire.davdroid.di.qualifier.IoDispatcher
+import at.bitfire.davdroid.sync.account.InvalidAccountException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
+import java.util.logging.Level
+import java.util.logging.Logger
 import javax.inject.Inject
 
 class AccountSettingsFactory @Inject constructor(
     private val accountSettingsFactory: AccountSettings.Factory,
     private val accountManagerSettingsStoreFactory: AccountManagerSettingsStore.Factory,
     private val dbAccountSettingsStoreFactory: DbAccountSettingsStore.Factory,
-    @IoDispatcher private val ioDispatcher: CoroutineDispatcher
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+    private val logger: Logger
 ) {
 
     /**
@@ -33,6 +37,21 @@ class AccountSettingsFactory @Inject constructor(
     suspend fun create(accountId: AccountId, abortOnMissingMigration: Boolean = false): AccountSettings =
         withContext(ioDispatcher) {
             createBlocking(accountId, abortOnMissingMigration)
+        }
+
+    /**
+     * Like [create], but for callers that have nothing to do when the account doesn't exist (anymore).
+     *
+     * @param accountId     account to create the settings for
+     *
+     * @return settings of the account, or `null` if the account doesn't exist (anymore)
+     */
+    suspend fun createOrNull(accountId: AccountId): AccountSettings? =
+        try {
+            create(accountId)
+        } catch (e: InvalidAccountException) {
+            logger.log(Level.WARNING, "Account doesn't exist anymore", e)
+            null
         }
 
     /**

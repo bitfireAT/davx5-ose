@@ -236,9 +236,9 @@ class HttpClientBuilder private constructor(
      * @throws at.bitfire.davdroid.sync.account.InvalidAccountException     when the account doesn't exist
      */
     @CheckReturnValue
-    suspend fun fromAccount(accountId: AccountId, authDomain: String? = null): HttpClientBuilder =
-        withContext(ioDispatcher) {     // reading credentials is still blocking
-            val accountSettings = accountSettingsFactory.create(accountId)
+    suspend fun fromAccount(accountId: AccountId, authDomain: String? = null): HttpClientBuilder {
+        val accountSettings = accountSettingsFactory.create(accountId)
+        return withContext(ioDispatcher) {     // reading/updating credentials is still blocking
             authenticate(
                 domain = UrlUtils.hostToDomain(authDomain),
                 getCredentials = {
@@ -249,6 +249,7 @@ class HttpClientBuilder private constructor(
                 }
             )
         }
+    }
 
 
     // actual client building

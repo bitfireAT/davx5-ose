@@ -10,7 +10,6 @@ import at.bitfire.davdroid.settings.AccountSettingsFactory
 import at.bitfire.davdroid.settings.Credentials
 import at.bitfire.davdroid.sync.ResyncType
 import at.bitfire.davdroid.sync.SyncDataType
-import at.bitfire.davdroid.sync.account.InvalidAccountException
 import at.bitfire.davdroid.sync.worker.SyncWorkerManager
 import io.mockk.Called
 import io.mockk.coEvery
@@ -28,7 +27,7 @@ class SetAccountSettingsUseCaseTest {
 
     private val accountSettings = mockk<AccountSettings>(relaxed = true)
     private val accountSettingsFactory = mockk<AccountSettingsFactory> {
-        coEvery { create(accountId) } returns accountSettings
+        coEvery { createOrNull(accountId) } returns accountSettings
     }
     private val syncWorkerManager = mockk<SyncWorkerManager>(relaxed = true)
 
@@ -37,7 +36,6 @@ class SetAccountSettingsUseCaseTest {
         accountSettingsFactory = accountSettingsFactory,
         appScope = CoroutineScope(Dispatchers.Unconfined),
         ioDispatcher = Dispatchers.Unconfined,
-        logger = mockk(relaxed = true),
         syncWorkerManager = syncWorkerManager
     )
 
@@ -66,7 +64,7 @@ class SetAccountSettingsUseCaseTest {
 
     @Test
     fun `setDefaultAlarm() is ignored when account doesn't exist anymore`() = runTest {
-        coEvery { accountSettingsFactory.create(accountId) } throws InvalidAccountException(accountId)
+        coEvery { accountSettingsFactory.createOrNull(accountId) } returns null
 
         useCase.setDefaultAlarm(15)
 

@@ -20,11 +20,9 @@ import at.bitfire.davdroid.repository.DavCollectionRepository
 import at.bitfire.davdroid.repository.DavServiceRepository
 import at.bitfire.davdroid.resource.local.LocalChangesCounter
 import at.bitfire.davdroid.servicedetection.RefreshCollectionsWorker
-import at.bitfire.davdroid.settings.AccountSettings
 import at.bitfire.davdroid.settings.AccountSettingsFactory
 import at.bitfire.davdroid.sync.SyncDataType
 import at.bitfire.davdroid.sync.TasksAppManager
-import at.bitfire.davdroid.sync.account.InvalidAccountException
 import at.bitfire.davdroid.sync.worker.SyncWorkerManager
 import dagger.Lazy
 import dagger.assisted.Assisted
@@ -70,16 +68,6 @@ class AccountScreenViewModel @AssistedInject constructor(
         fun create(accountId: AccountId): AccountScreenViewModel
     }
 
-    /**
-     * @return settings of the account, or `null` if the account doesn't exist (anymore)
-     */
-    private suspend fun accountSettingsOrNull(): AccountSettings? =
-        try {
-            accountSettingsFactory.create(accountId)
-        } catch (_: InvalidAccountException) {
-            null
-        }
-
     /** whether the account is invalid and the screen shall be closed */
     val invalidAccount = accountRepository.getAllFlow().map { accountIds ->
         accountId !in accountIds
@@ -91,13 +79,14 @@ class AccountScreenViewModel @AssistedInject constructor(
     private val _showOnlyPersonal = MutableStateFlow(false)
     val showOnlyPersonal = _showOnlyPersonal.asStateFlow()
     private suspend fun reloadShowOnlyPersonal() = withContext(ioDispatcher) {
-        accountSettingsOrNull()?.let {
+        accountSettingsFactory.createOrNull(accountId)?.let {
             _showOnlyPersonal.value = it.getShowOnlyPersonal()
+            _showOnlyPersonalLocked.value = it.getShowOnlyPersonalLocked()
         }
     }
     fun setShowOnlyPersonal(showOnlyPersonal: Boolean) {
         viewModelScope.launch(ioDispatcher) {
-            accountSettingsOrNull()?.setShowOnlyPersonal(showOnlyPersonal)
+            accountSettingsFactory.createOrNull(accountId)?.setShowOnlyPersonal(showOnlyPersonal)
             reloadShowOnlyPersonal()
         }
     }
@@ -107,11 +96,6 @@ class AccountScreenViewModel @AssistedInject constructor(
      */
     private var _showOnlyPersonalLocked = MutableStateFlow(false)
     val showOnlyPersonalLocked = _showOnlyPersonalLocked.asStateFlow()
-    private suspend fun reloadShowOnlyPersonalLocked() = withContext(ioDispatcher) {
-        accountSettingsOrNull()?.let {
-            _showOnlyPersonalLocked.value = it.getShowOnlyPersonalLocked()
-        }
-    }
 
     val accountName = accountRepository.getAccountNameFlow(accountId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
@@ -119,7 +103,6 @@ class AccountScreenViewModel @AssistedInject constructor(
     init {
         viewModelScope.launch {
             reloadShowOnlyPersonal()
-            reloadShowOnlyPersonalLocked()
         }
     }
 

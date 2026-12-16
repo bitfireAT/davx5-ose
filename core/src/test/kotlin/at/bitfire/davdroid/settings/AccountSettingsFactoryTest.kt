@@ -5,6 +5,8 @@
 package at.bitfire.davdroid.settings
 
 import at.bitfire.davdroid.accounts.DbAccountId
+import at.bitfire.davdroid.sync.account.InvalidAccountException
+import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import io.mockk.every
 import io.mockk.just
@@ -31,7 +33,8 @@ class AccountSettingsFactoryTest {
         dbAccountSettingsStoreFactory = mockk {
             every { create(accountId) } returns dbStore
         },
-        ioDispatcher = Dispatchers.Unconfined
+        ioDispatcher = Dispatchers.Unconfined,
+        logger = mockk(relaxed = true)
     )
 
     @Test
@@ -40,6 +43,15 @@ class AccountSettingsFactoryTest {
 
         result shouldBeSameInstanceAs accountSettings
         verify(exactly = 1) { accountSettings.initialize() }
+    }
+
+    @Test
+    fun `createOrNull() returns null when account doesn't exist`() = runTest {
+        every { accountSettings.initialize() } throws InvalidAccountException(accountId)
+
+        val result = factory.createOrNull(accountId)
+
+        result.shouldBeNull()
     }
 
     @Test

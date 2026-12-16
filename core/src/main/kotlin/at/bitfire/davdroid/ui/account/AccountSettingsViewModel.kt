@@ -15,13 +15,11 @@ import at.bitfire.davdroid.di.qualifier.ApplicationScope
 import at.bitfire.davdroid.di.qualifier.IoDispatcher
 import at.bitfire.davdroid.network.OAuthIntegration
 import at.bitfire.davdroid.repository.AccountRepository
-import at.bitfire.davdroid.settings.AccountSettings
 import at.bitfire.davdroid.settings.AccountSettingsFactory
 import at.bitfire.davdroid.settings.Credentials
 import at.bitfire.davdroid.settings.SettingsManager
 import at.bitfire.davdroid.sync.SyncDataType
 import at.bitfire.davdroid.sync.TasksAppManager
-import at.bitfire.davdroid.sync.account.InvalidAccountException
 import at.bitfire.synctools.vcard.GroupMethod
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -126,19 +124,8 @@ class AccountSettingsViewModel @AssistedInject constructor(
         }
     }
 
-    /**
-     * @return settings of the account, or `null` if the account doesn't exist (anymore)
-     */
-    private suspend fun accountSettingsOrNull(): AccountSettings? =
-        try {
-            accountSettingsFactory.create(accountId)
-        } catch (e: InvalidAccountException) {
-            logger.log(Level.WARNING, "Account doesn't exist anymore", e)
-            null
-        }
-
     private suspend fun reload() = withContext(ioDispatcher) {
-        val accountSettings = accountSettingsOrNull() ?: return@withContext
+        val accountSettings = accountSettingsFactory.createOrNull(accountId) ?: return@withContext
 
         val hasContactsSync = serviceDao.getByAccountIdAndType(accountId, Service.TYPE_CARDDAV) != null
         val hasCalendarSync = serviceDao.getByAccountIdAndType(accountId, Service.TYPE_CALDAV) != null
@@ -213,7 +200,7 @@ class AccountSettingsViewModel @AssistedInject constructor(
     fun authorizationContract() = OAuthIntegration.AuthorizationContract(authService)
 
     private suspend fun newAuthorizationRequest(): AuthorizationRequest? = withContext(ioDispatcher) {
-        accountSettingsOrNull()?.credentials()?.authState?.lastAuthorizationResponse?.request
+        accountSettingsFactory.createOrNull(accountId)?.credentials()?.authState?.lastAuthorizationResponse?.request
     }
 
     /**

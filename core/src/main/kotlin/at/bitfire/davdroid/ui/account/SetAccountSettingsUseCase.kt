@@ -12,7 +12,6 @@ import at.bitfire.davdroid.settings.AccountSettingsFactory
 import at.bitfire.davdroid.settings.Credentials
 import at.bitfire.davdroid.sync.ResyncType
 import at.bitfire.davdroid.sync.SyncDataType
-import at.bitfire.davdroid.sync.account.InvalidAccountException
 import at.bitfire.davdroid.sync.worker.SyncWorkerManager
 import at.bitfire.synctools.vcard.GroupMethod
 import dagger.assisted.Assisted
@@ -22,15 +21,12 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import net.openid.appauth.AuthState
-import java.util.logging.Level
-import java.util.logging.Logger
 
 class SetAccountSettingsUseCase @AssistedInject constructor(
     @Assisted private val accountId: AccountId,
     private val accountSettingsFactory: AccountSettingsFactory,
     @ApplicationScope private val appScope: CoroutineScope,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
-    private val logger: Logger,
     private val syncWorkerManager: SyncWorkerManager
 ) {
     @AssistedFactory
@@ -114,12 +110,7 @@ class SetAccountSettingsUseCase @AssistedInject constructor(
         // Note: We're currently using `ioDispatcher` because `AccountSettings` is blocking. Once there's a suspending
         // API to write account settings, we can drop the `context` parameter here.
         appScope.launch(context = ioDispatcher) {
-            val accountSettings = try {
-                accountSettingsFactory.create(accountId)
-            } catch (e: InvalidAccountException) {
-                logger.log(Level.WARNING, "Account doesn't exist anymore, ignoring changed setting", e)
-                return@launch
-            }
+            val accountSettings = accountSettingsFactory.createOrNull(accountId) ?: return@launch
             block(accountSettings)
         }.join()
     }

@@ -22,7 +22,6 @@ import at.bitfire.davdroid.resource.local.AddressBookAccountManager
 import at.bitfire.davdroid.settings.AccountSettingsFactory
 import at.bitfire.davdroid.sync.SyncConditions
 import at.bitfire.davdroid.sync.SyncDataType
-import at.bitfire.davdroid.sync.account.InvalidAccountException
 import at.bitfire.davdroid.sync.worker.SyncWorkerManager
 import dagger.Lazy
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -32,7 +31,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import java.util.logging.Level
 import java.util.logging.Logger
 import javax.inject.Inject
 import kotlin.time.Duration
@@ -153,12 +151,7 @@ class SyncAdapterImpl @Inject constructor(
      * @return whether the sync conditions are met (`false` also when the account doesn't exist anymore)
      */
     private suspend fun checkSyncConditions(accountId: AccountId): Boolean {
-        val accountSettings = try {
-            accountSettingsFactory.create(accountId)
-        } catch (e: InvalidAccountException) {
-            logger.log(Level.WARNING, "Account doesn't exist anymore", e)
-            return false
-        }
+        val accountSettings = accountSettingsFactory.createOrNull(accountId) ?: return false
         val syncConditions = syncConditionsFactory.create(accountSettings)
         if (!syncConditions.wifiConditionsMet()) {
             logger.info("Sync conditions not met. Ignoring sync framework-initiated sync")
