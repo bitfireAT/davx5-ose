@@ -42,12 +42,12 @@ class ResourceRetrieverTest {
     lateinit var accountId: LegacyAccount
 
     @Before
-    fun setUp() {
+    fun setUp() = runTest {
         hiltRule.inject()
         accountId = LegacyAccount(TestAccount.create())
 
         // add credentials to test account so that we can check whether they have been sent
-        val settings = accountSettingsFactory.createBlocking(accountId)
+        val settings = accountSettingsFactory.create(accountId)
         settings.credentials(Credentials("test", "test".toSensitiveString()))
     }
 
