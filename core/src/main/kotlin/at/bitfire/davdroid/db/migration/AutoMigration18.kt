@@ -35,7 +35,7 @@ class AutoMigration18 @Inject constructor() : AutoMigrationSpec {
         // the same table is being written
         val rows = buildList {
             connection.prepare(
-                "SELECT id, collectionId, dataType, lastSync FROM syncstats ORDER BY lastSync DESC"
+                "SELECT id, collectionId, dataType FROM syncstats ORDER BY lastSync DESC"
             ).use { stmt ->
                 while (stmt.step())
                     add(SyncStatsRow(

@@ -99,10 +99,9 @@ class AppDatabaseTest {
     }
 
 
-    private suspend fun AppDatabase.dumpToString(vararg ignoreTables: String): String {
-        val writer = StringWriter()
-        dump(writer, arrayOf(*ignoreTables))
-        return writer.toString()
-    }
+    private suspend fun AppDatabase.dumpToString(vararg ignoreTables: String): String =
+        StringWriter().use {
+            dump(it, arrayOf(*ignoreTables))
+        }.toString()
 
 }
