@@ -16,12 +16,13 @@ import io.ktor.http.Url
 import kotlinx.serialization.json.Json
 import java.util.logging.Level
 import java.util.logging.Logger
+import javax.inject.Inject
 
 /**
  * Room type converters.
  */
 @ProvidedTypeConverter
-class Converters(private val logger: Logger) {
+class Converters @Inject constructor(private val logger: Logger) {
 
     @TypeConverter
     fun credentialsToString(credentials: EncryptedCredentials?): String? =
