@@ -48,7 +48,7 @@ class GetAccountStatusesUseCase @Inject internal constructor(
 
     private fun mapToUiAccountStatuses(accountStatuses: Map<Account, UiAccountStatus>): List<AccountStatus> {
         val isMigrationAllowed = featureFlagsProvider.getFeatureFlag(FeatureFlags.MigrateLegacyAccounts).isEnabled
-        return accountStatuses.map { (account, status) ->
+        return accountStatuses.map { [account, status] ->
             mapToUiAccountStatus(account, status, isMigrationAllowed)
         }
     }
