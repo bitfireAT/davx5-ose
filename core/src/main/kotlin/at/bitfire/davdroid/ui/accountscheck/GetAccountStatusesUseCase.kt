@@ -36,7 +36,7 @@ class GetAccountStatusesUseCase @Inject internal constructor(
             }
             .map { statuses ->
                 statuses.sortedWith(
-                    compareByDescending< AccountStatus> { it.isProblem }
+                    compareByDescending<AccountStatus> { it.isProblem }
                         .thenBy(String.CASE_INSENSITIVE_ORDER) { it.name }
                 )
             }
