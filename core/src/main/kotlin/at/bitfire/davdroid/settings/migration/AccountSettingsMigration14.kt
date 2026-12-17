@@ -54,7 +54,7 @@ class AccountSettingsMigration14 @Inject constructor(
     }
 
     private fun enableWorkManager(accountId: AccountId, dataType: SyncDataType) {
-        val accountSettings = accountSettingsFactory.create(accountId)
+        val accountSettings = accountSettingsFactory.createBlocking(accountId)
         val enabled: Boolean = accountSettings.getSyncInterval(dataType)?.let { syncInterval ->
             accountSettings.setSyncInterval(dataType, syncInterval)
             true

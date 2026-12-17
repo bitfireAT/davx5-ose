@@ -108,6 +108,7 @@ dependencies {
     // gradle project dependencies
     implementation(project(":synctools"))
     implementation(project(":features:feature-flags:api"))
+    implementation(project(":features:feature-flags:migrate-legacy-accounts:api"))
     implementation(project(":features:feature-flags:new-account-system:api"))
     implementation(project(":features:experimental-settings:api"))
     implementation(project(":features:preconfigured-settings:api"))
