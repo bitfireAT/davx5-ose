@@ -10,24 +10,23 @@ import at.bitfire.davdroid.accounts.check.AccountStatus.Linked
 import at.bitfire.davdroid.accounts.check.AccountStatus.Orphaned
 import at.bitfire.davdroid.accounts.check.AccountStatusProvider
 import at.bitfire.davdroid.ui.NotificationRegistry
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
+import at.bitfire.davdroid.ui.accountscheck.AccountsCheckContract.AccountStatus
+import at.bitfire.davdroid.ui.accountscheck.AccountsCheckContract.UseCase
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 import at.bitfire.davdroid.accounts.check.AccountStatus as UiAccountStatus
 
 /**
- * Gets the sorted statuses of all DAVx⁵ Android accounts, updated live. `null` while loading.
+ * Gets the sorted statuses of all DAVx⁵ Android accounts, updated live.
  */
-class AccountStatusesUseCase @Inject internal constructor(
+class GetAccountStatusesUseCase @Inject internal constructor(
     private val accountStatusProvider: AccountStatusProvider,
     private val notificationRegistry: NotificationRegistry,
-) {
+) : UseCase.GetAccountStatuses {
 
-    operator fun invoke(viewModelScope: CoroutineScope): StateFlow<List<AccountStatus>?> {
+    override operator fun invoke(): Flow<List<AccountStatus>> {
         return accountStatusProvider.getAccountStatusFlow()
             .map { accountStatuses ->
                 mapToUiAccountStatuses(accountStatuses)
@@ -41,8 +40,6 @@ class AccountStatusesUseCase @Inject internal constructor(
                         .thenBy(String.CASE_INSENSITIVE_ORDER) { it.name }
                 )
             }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
-
     }
 
     private fun mapToUiAccountStatuses(accountStatuses: Map<Account, UiAccountStatus>): List<AccountStatus> =
