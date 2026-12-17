@@ -29,6 +29,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import io.ktor.http.URLProtocol
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.logging.Level
 import java.util.logging.Logger
@@ -126,7 +127,9 @@ class DebugInfoViewModel @AssistedInject constructor(
         remoteResource: String?,
         timestamp: Long?
     ) {
-        val debugInfoFile = File(debugDirectory.getOrCreate(), FILE_DEBUG_INFO)
+        val debugInfoFile = withContext(ioDispatcher) {
+            File(debugDirectory.getOrCreate(), FILE_DEBUG_INFO)
+        }
         debugInfoGenerator(
             syncAccountId = syncAccountId,
             syncDataType = syncDataType,
