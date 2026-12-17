@@ -24,7 +24,6 @@ import android.provider.CalendarContract
 import android.provider.ContactsContract
 import android.text.format.DateUtils
 import android.text.format.Formatter
-import androidx.annotation.WorkerThread
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
@@ -36,9 +35,10 @@ import at.bitfire.dav4jvm.ktor.exception.DavException
 import at.bitfire.davdroid.accounts.AccountId
 import at.bitfire.davdroid.accounts.AndroidAccountManager
 import at.bitfire.davdroid.db.AppDatabase
+import at.bitfire.davdroid.di.qualifier.IoDispatcher
 import at.bitfire.davdroid.repository.AccountRepository
-import at.bitfire.davdroid.settings.AccountSettingsFactory
 import at.bitfire.davdroid.resource.local.AddressBookAccountManager
+import at.bitfire.davdroid.settings.AccountSettingsFactory
 import at.bitfire.davdroid.settings.SettingsManager
 import at.bitfire.davdroid.sync.SyncDataType
 import at.bitfire.davdroid.sync.account.InvalidAccountException
@@ -49,7 +49,11 @@ import at.bitfire.synctools.storage.TaskProvider
 import at.bitfire.synctools.storage.contacts.AndroidAddressBook
 import at.techbee.jtx.JtxContract
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.guava.await
+import kotlinx.coroutines.withContext
 import org.dmfs.tasks.contract.TaskContract
+import java.io.File
 import java.io.PrintWriter
 import java.io.Writer
 import java.time.Instant
@@ -61,12 +65,12 @@ import java.util.TimeZone
 import java.util.logging.Level
 import java.util.logging.Logger
 import javax.inject.Inject
+import kotlin.io.printWriter
 import kotlin.use
 import at.bitfire.synctools.storage.calendar.EventsContract.asSyncAdapter as asCalendarSyncAdapter
 import at.bitfire.synctools.storage.contacts.AddressContract.asSyncAdapter as asContactsSyncAdapter
 import at.techbee.jtx.JtxContract.asSyncAdapter as asJtxSyncAdapter
 
-@WorkerThread
 class DebugInfoGenerator @Inject constructor(
     private val accountRepository: AccountRepository,
     private val accountSettingsFactory: AccountSettingsFactory,
@@ -74,12 +78,46 @@ class DebugInfoGenerator @Inject constructor(
     private val androidAccountManager: AndroidAccountManager,
     @ApplicationContext private val context: Context,
     private val db: AppDatabase,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     private val logger: Logger,
     private val settings: SettingsManager,
     private val syncFramework: SyncFrameworkIntegration
 ) {
 
-    operator fun invoke(
+    /**
+     * Generates debug info and writes it to a file. Can be called on any thread.
+     *
+     * @param syncAccountId     account that was synchronized when the problem occurred
+     * @param syncDataType      data type that was synchronized when the problem occurred
+     * @param cause             exception that caused the problem
+     * @param localResource     local resource related to the problem
+     * @param remoteResource    remote resource related to the problem
+     * @param timestamp         time when the problem occurred (UNIX timestamp in seconds)
+     * @param file              file to write to (will be overwritten)
+     */
+    suspend operator fun invoke(
+        syncAccountId: AccountId?,
+        syncDataType: String?,
+        cause: Throwable?,
+        localResource: String?,
+        remoteResource: String?,
+        timestamp: Long?,
+        file: File
+    ) = withContext(ioDispatcher) {
+        file.printWriter().use { writer ->
+            dumpAll(
+                syncAccountId = syncAccountId,
+                syncDataType = syncDataType,
+                cause = cause,
+                localResource = localResource,
+                remoteResource = remoteResource,
+                timestamp = timestamp,
+                writer = writer
+            )
+        }
+    }
+
+    private suspend fun dumpAll(
         syncAccountId: AccountId?,
         syncDataType: String?,
         cause: Throwable?,
@@ -105,7 +143,7 @@ class DebugInfoGenerator @Inject constructor(
         if (syncAccountId != null || syncDataType != null) {
             writer.append("SYNCHRONIZATION INFO\n")
             if (syncAccountId != null) {
-                val accountName = accountRepository.getAccountNameBlocking(syncAccountId)
+                val accountName = accountRepository.getAccountName(syncAccountId)
                 writer.append("Account: $accountName (ID: $syncAccountId)\n")
             }
             if (syncDataType != null)
@@ -316,7 +354,7 @@ class DebugInfoGenerator @Inject constructor(
 
         // accounts
         writer.append("\nACCOUNTS")
-        val accountIds = accountRepository.getAllBlocking()
+        val accountIds = accountRepository.getAll()
         for (accountId in accountIds)
             dumpAccount(accountId, writer)
 
@@ -425,8 +463,8 @@ class DebugInfoGenerator @Inject constructor(
     /**
      * Appends relevant android account information the given writer.
      */
-    private fun dumpAccount(accountId: AccountId, writer: Writer) {
-        val accountName = accountRepository.getAccountNameBlocking(accountId)
+    private suspend fun dumpAccount(accountId: AccountId, writer: Writer) {
+        val accountName = accountRepository.getAccountName(accountId)
         writer.append("\n\n - Account: ${accountName}\n")
         val accountSettings = accountSettingsFactory.create(accountId)
         val account = androidAccountManager.getAndroidAccount(accountId)
@@ -532,7 +570,7 @@ class DebugInfoGenerator @Inject constructor(
      * @param filter Allows filtering the results given by the [query]. Will exclude all [WorkInfo]
      * whose filter result is `false`. Defaults to all `true` (do not filter).
      */
-    private fun workersInfoTable(
+    private suspend fun workersInfoTable(
         query: WorkQuery,
         extraColumns: Map<Int, Pair<String, (WorkInfo) -> String>> = emptyMap(),
         filter: (WorkInfo) -> Boolean = { true }
@@ -545,7 +583,7 @@ class DebugInfoGenerator @Inject constructor(
 
         val table = TextTable(columnNames)
         val wm = WorkManager.getInstance(context)
-        val workInfos = wm.getWorkInfos(query).get().filter(filter)
+        val workInfos = wm.getWorkInfos(query).await().filter(filter)
         for (workInfo in workInfos) {
             val line = mutableListOf(
                 workInfo.tags.map { it.replace("\\bat\\.bitfire\\.davdroid\\.".toRegex(), ".") },
@@ -580,7 +618,7 @@ class DebugInfoGenerator @Inject constructor(
      * Note: WorkManager does not return worker names when queried, so we create them and ask
      * whether they exist one by one.
      */
-    private fun dumpSyncWorkers(accountId: AccountId, writer: Writer) {
+    private suspend fun dumpSyncWorkers(accountId: AccountId, writer: Writer) {
         writer.append(workersInfoTable(
             WorkQuery.Builder.fromTags(
                 SyncDataType.entries.map { BaseSyncWorker.commonTag(accountId, it) }
@@ -611,7 +649,7 @@ class DebugInfoGenerator @Inject constructor(
      * @param accountIds The list of [AccountId]s in the system. This is used for filtering account-dependent
      * workers.
      */
-    private fun dumpOtherWorkers(accountIds: List<AccountId>, writer: Writer) {
+    private suspend fun dumpOtherWorkers(accountIds: List<AccountId>, writer: Writer) {
         val syncWorkersTags = accountIds.flatMap { accountId ->
             SyncDataType.entries.map { BaseSyncWorker.commonTag(accountId, it) }
         }

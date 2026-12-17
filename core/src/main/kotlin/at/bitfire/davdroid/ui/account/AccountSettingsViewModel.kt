@@ -101,7 +101,7 @@ class AccountSettingsViewModel @AssistedInject constructor(
     /**
      * Only acquire account settings on a worker thread!
      */
-    private val accountSettings by lazy { accountSettingsFactory.create(accountId) }
+    private val accountSettings by lazy { accountSettingsFactory.createBlocking(accountId) }
 
     private val setAccountSettingsUseCase = setAccountSettingsUseCaseFactory.create(accountId)
 

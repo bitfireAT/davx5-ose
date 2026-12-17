@@ -153,7 +153,7 @@ class LocalTaskListStore @AssistedInject constructor(
     }
 
     private fun useManagedCalendarColors(accountId: AccountId): Boolean {
-        val accountSettings = accountSettingsFactory.create(accountId)
+        val accountSettings = accountSettingsFactory.createBlocking(accountId)
         return accountSettings.getManageCalendarColors()
     }
 
