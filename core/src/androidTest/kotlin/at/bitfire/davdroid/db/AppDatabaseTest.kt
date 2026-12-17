@@ -102,6 +102,7 @@ class AppDatabaseTest {
     private suspend fun AppDatabase.dumpToString(vararg ignoreTables: String): String =
         StringWriter().use {
             dump(it, arrayOf(*ignoreTables))
-        }.toString()
+            return it.toString()
+        }
 
 }
