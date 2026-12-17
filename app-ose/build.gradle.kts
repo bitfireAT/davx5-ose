@@ -102,6 +102,7 @@ android {
 dependencies {
     // include core subproject (manages its own dependencies itself, however from same version catalog)
     implementation(project(":core"))
+    debugImplementation(project(":features:feature-flags:migrate-legacy-accounts:always-on"))
     implementation(project(":features:feature-flags:new-account-system:experimental"))
     implementation(project(":features:preconfigured-settings:external-scanner"))
 

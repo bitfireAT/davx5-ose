@@ -17,6 +17,10 @@ interface AccountsCheckContract {
         fun interface DeleteAndroidAccount {
             suspend operator fun invoke(account: Account)
         }
+
+        fun interface MigrateLegacyAccount {
+            suspend operator fun invoke(account: Account)
+        }
     }
 
     sealed interface UiState {
@@ -32,6 +36,7 @@ interface AccountsCheckContract {
         data class DeleteAccountClicked(val account: Account) : Event
         data class DeleteAccountConfirmed(val account: Account) : Event
         object DeleteAccountDialogDismissed : Event
+        data class MigrateLegacyAccountClicked(val account: Account) : Event
     }
 
     /**
@@ -50,8 +55,12 @@ interface AccountsCheckContract {
 
         /** Android account of a legacy account (services reference it by name) */
         data class Legacy(
+            val account: Account,
+            val isMigrationAllowed: Boolean,
+        ): AccountStatus {
             override val name: String
-        ): AccountStatus
+                get() = account.name
+        }
 
         /** Android account that links to an existing DB account */
         data class Linked(

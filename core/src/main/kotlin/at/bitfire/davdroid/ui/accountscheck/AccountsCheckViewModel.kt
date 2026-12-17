@@ -24,6 +24,7 @@ import javax.inject.Inject
 class AccountsCheckViewModel @Inject internal constructor(
     private val deleteAndroidAccount: UseCase.DeleteAndroidAccount,
     getAccountStatuses: UseCase.GetAccountStatuses,
+    private val migrateLegacyAccount: UseCase.MigrateLegacyAccount,
 ): ViewModel() {
 
     private var deleteAccountDialogFlow = MutableStateFlow<DeleteAccountDialog?>(null)
@@ -36,9 +37,16 @@ class AccountsCheckViewModel @Inject internal constructor(
 
     fun event(event: Event) {
         when (event) {
+            is Event.MigrateLegacyAccountClicked -> migrateAccount(event.account)
             is Event.DeleteAccountClicked -> showDeleteAccountDialog(event.account)
             is Event.DeleteAccountConfirmed -> deleteAccount(event.account)
             is Event.DeleteAccountDialogDismissed -> dismissDeleteAccountDialog()
+        }
+    }
+
+    private fun migrateAccount(account: Account) {
+        viewModelScope.launch {
+            migrateLegacyAccount(account)
         }
     }
 

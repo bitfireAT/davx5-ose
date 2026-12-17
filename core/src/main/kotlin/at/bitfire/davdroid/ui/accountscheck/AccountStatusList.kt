@@ -28,6 +28,7 @@ import at.bitfire.davdroid.R
 import at.bitfire.davdroid.ui.accountscheck.AccountsCheckContract.AccountStatus
 import at.bitfire.davdroid.ui.accountscheck.AccountsCheckContract.Event
 import at.bitfire.davdroid.ui.accountscheck.AccountsCheckContract.Event.DeleteAccountClicked
+import at.bitfire.davdroid.ui.accountscheck.AccountsCheckContract.Event.MigrateLegacyAccountClicked
 import at.bitfire.davdroid.ui.accountscheck.AccountsCheckContract.UiState
 import at.bitfire.davdroid.ui.composable.ProgressBar
 
@@ -110,7 +111,7 @@ private fun AccountStatusItem(
             }
         }
 
-        if (status is AccountStatus.MissingDbAccount)
+        if (status is AccountStatus.MissingDbAccount) {
             Button(
                 onClick = { dispatch(DeleteAccountClicked(status.account)) },
                 colors = ButtonDefaults.buttonColors(
@@ -121,6 +122,14 @@ private fun AccountStatusItem(
             ) {
                 Text(stringResource(R.string.dialog_delete))
             }
+        } else if (status is AccountStatus.Legacy && status.isMigrationAllowed) {
+            Button(
+                onClick = { dispatch(MigrateLegacyAccountClicked(status.account)) },
+                modifier = Modifier.padding(start = ICON_SIZE + ICON_TEXT_GAP, top = 8.dp)
+            ) {
+                Text(stringResource(R.string.accounts_check_migrate_button))
+            }
+        }
     }
 }
 

@@ -9,6 +9,10 @@ import app.cash.turbine.test
 import at.bitfire.davdroid.accounts.check.AccountStatus
 import at.bitfire.davdroid.accounts.check.AccountStatusProvider
 import at.bitfire.davdroid.ui.NotificationRegistry
+import com.davx5.feature.featureflags.api.FeatureFlag
+import com.davx5.feature.featureflags.api.FeatureFlags
+import com.davx5.feature.featureflags.api.FeatureFlagsProvider
+import com.davx5.feature.featureflags.migratelegacyaccounts.api.MigrateLegacyAccounts
 import io.kotest.matchers.collections.shouldContainExactly
 import io.mockk.every
 import io.mockk.mockk
@@ -24,18 +28,33 @@ import at.bitfire.davdroid.ui.accountscheck.AccountsCheckContract.AccountStatus 
 class GetAccountStatusesUseCaseTest {
     private val accountStatusFlow = MutableStateFlow<Map<Account, AccountStatus>>(emptyMap())
     private val accountStatusProvider = AccountStatusProvider { accountStatusFlow }
+
+    private val featureFlagsProvider = FeatureFlagsProvider { name ->
+        require(name == FeatureFlags.MigrateLegacyAccounts)
+        object : FeatureFlag {
+            override val name = FeatureFlags.MigrateLegacyAccounts
+            override val isEnabled = false
+        }
+    }
+
     private val notificationRegistry = mockk<NotificationRegistry> {
         every { cancelAccountsCheck() } returns Unit
     }
 
-    private val getAccountStatuses = GetAccountStatusesUseCase(accountStatusProvider, notificationRegistry)
+    private val getAccountStatuses = GetAccountStatusesUseCase(
+        accountStatusProvider,
+        featureFlagsProvider,
+        notificationRegistry,
+    )
 
     @Test
     fun `AccountStatus_Legacy maps to UiAccountStatus_Legacy`() = runTest {
         setAccountStatuses(legacyAccount("Legacy"))
 
         getAccountStatuses().test {
-            awaitItem().shouldContainExactly(UiAccountStatus.Legacy("Legacy"))
+            awaitItem().shouldContainExactly(
+                UiAccountStatus.Legacy(account = Account("Legacy", "irrelevant"), isMigrationAllowed = false)
+            )
         }
     }
 
