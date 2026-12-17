@@ -187,7 +187,7 @@ open class LocalAddressBook @AssistedInject constructor(
      * interval account setting.
      */
     fun updateSyncFrameworkSettings() {
-        val accountSettings = accountSettingsFactory.create(accountId)
+        val accountSettings = accountSettingsFactory.createBlocking(accountId)
         val syncInterval = accountSettings.getSyncInterval(SyncDataType.CONTACTS)
 
         // Enable/Disable content triggered syncs for the address book account.

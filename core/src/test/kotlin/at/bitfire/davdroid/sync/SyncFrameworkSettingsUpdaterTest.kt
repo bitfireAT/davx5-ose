@@ -35,7 +35,7 @@ class SyncFrameworkSettingsUpdaterTest {
         every { getSyncInterval(any()) } returns 3600L
     }
     private val accountSettingsFactory = mockk<AccountSettingsFactory> {
-        every { create(accountId) } returns accountSettings
+        every { createBlocking(accountId) } returns accountSettings
     }
     private val androidAccountManager = mockk<AndroidAccountManager> {
         every { getAndroidAccount(accountId) } returns account

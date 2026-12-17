@@ -4,8 +4,13 @@
 
 package at.bitfire.davdroid.settings
 
+import androidx.annotation.WorkerThread
 import at.bitfire.synctools.util.SensitiveString
 
+/**
+ * Stores the settings of an account. Access is blocking.
+ */
+@WorkerThread
 interface AccountSettingsStore {
     /**
      * Gets the value stored at [key].

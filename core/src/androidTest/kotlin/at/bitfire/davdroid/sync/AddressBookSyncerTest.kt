@@ -56,6 +56,7 @@ class AddressBookSyncerTest {
     fun setUp() {
         syncer = AddressBookSyncer(
             accountId = mockk(relaxed = true),
+            systemAccount = mockk(relaxed = true),
             resync = null,
             syncFrameworkUpload = false,
             syncResult = syncResult,

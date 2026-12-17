@@ -23,10 +23,13 @@ import javax.inject.Provider
 
 /**
  * Manages settings of an account.
+ *
+ * Must only be created over [AccountSettingsFactory], which also calls [initialize].
+ *
  * @param accountId                 account to take settings from
  */
-@WorkerThread   
-class AccountSettings @AssistedInject constructor(
+@WorkerThread
+class AccountSettings @AssistedInject internal constructor(
     @Assisted val accountId: AccountId,
     @Assisted val abortOnMissingMigration: Boolean,
     @Assisted private val store: AccountSettingsStore,
@@ -36,9 +39,9 @@ class AccountSettings @AssistedInject constructor(
     private val settingsManager: SettingsManager
 ) {
 
+    /** Only to be used by [AccountSettingsFactory]. */
     @AssistedFactory
     interface Factory {
-        @WorkerThread
         fun create(
             account: AccountId,
             abortOnMissingMigration: Boolean,
@@ -46,7 +49,16 @@ class AccountSettings @AssistedInject constructor(
         ): AccountSettings
     }
 
-    init {
+    /**
+     * Checks the settings version and runs migrations, if necessary.
+     *
+     * Must only be called by [AccountSettingsFactory] (directly after construction) and
+     * **must only be called on a worker thread!**
+     *
+     * @throws InvalidAccountException when the account doesn't exist (anymore)
+     */
+    @WorkerThread
+    internal fun initialize() {
         // synchronize because account migration must only be run one time
         synchronized(currentlyUpdating) {
             if (currentlyUpdating.contains(accountId))
@@ -72,7 +84,6 @@ class AccountSettings @AssistedInject constructor(
             }
         }
     }
-
 
     /**
      * Stores the initial account settings into the database. This is used when creating a new account.

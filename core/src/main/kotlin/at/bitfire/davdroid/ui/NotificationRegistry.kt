@@ -9,14 +9,12 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationChannelGroup
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import androidx.core.app.TaskStackBuilder
 import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
 import at.bitfire.davdroid.R
@@ -161,12 +159,15 @@ class NotificationRegistry @Inject constructor(
      * @param id         Notification ID
      * @param tag        Notification tag
      * @param builder    Callback that creates the notification; will only be called if we have the notification permission.
+     * Gets a request code that is unique per [id] and [tag] and that can be passed to [toPendingIntent].
       */
-    fun notifyIfPossible(id: Int, tag: String? = null, builder: () -> Notification) {
+    fun notifyIfPossible(id: Int, tag: String? = null, builder: (requestCode: Int) -> Notification) {
         if (ContextCompat.checkSelfPermission(context, POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
             // we have the permission, show notification
             val nm = NotificationManagerCompat.from(context)
-            nm.notify(tag, id, builder())
+            // not Objects.hash: adjacent IDs would collide with correspondingly shifted tags
+            val requestCode = "$id:$tag".hashCode()
+            nm.notify(tag, id, builder(requestCode))
         } else
             logger.warning("Notifications disabled, not showing notification $id")
     }
@@ -177,15 +178,13 @@ class NotificationRegistry @Inject constructor(
      * Shows a notification about account problems that leads to the "Android accounts" view.
      */
     fun notifyAccountsCheck() {
-        notifyIfPossible(NOTIFY_ACCOUNTS_CHECK) {
+        notifyIfPossible(NOTIFY_ACCOUNTS_CHECK) { requestCode ->
             NotificationCompat.Builder(context, CHANNEL_USER_INTERACTION)
                 .setSmallIcon(R.drawable.ic_warning_notify)
                 .setContentTitle(context.getString(R.string.accounts_check_action))
                 .setContentText(context.getString(R.string.accounts_check_problems))
                 .setContentIntent(
-                    TaskStackBuilder.create(context)
-                        .addNextIntentWithParentStack(Intent(context, AccountsCheckActivity::class.java))
-                        .getPendingIntent(0, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+                    Intent(context, AccountsCheckActivity::class.java).toPendingIntent(context, requestCode)
                 )
                 .setOnlyAlertOnce(true)
                 .setAutoCancel(true)
@@ -204,16 +203,14 @@ class NotificationRegistry @Inject constructor(
      * @param intent will be set as content Intent; if null, an Intent to launch PermissionsActivity will be used
      */
     fun notifyPermissions(intent: Intent? = null) {
-        notifyIfPossible(NOTIFY_PERMISSIONS) {
+        notifyIfPossible(NOTIFY_PERMISSIONS) { requestCode ->
             val contentIntent = intent ?: Intent(context, PermissionsActivity::class.java)
             NotificationCompat.Builder(context, CHANNEL_SYNC_ERRORS)
                 .setSmallIcon(R.drawable.ic_sync_problem_notify)
                 .setContentTitle(context.getString(R.string.sync_error_permissions))
                 .setContentText(context.getString(R.string.sync_error_permissions_text))
                 .setContentIntent(
-                    TaskStackBuilder.create(context)
-                        .addNextIntentWithParentStack(contentIntent)
-                        .getPendingIntent(0, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+                    contentIntent.toPendingIntent(context, requestCode)
                 )
                 .setCategory(NotificationCompat.CATEGORY_ERROR)
                 .setAutoCancel(true)

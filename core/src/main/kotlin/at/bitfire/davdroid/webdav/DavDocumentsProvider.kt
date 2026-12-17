@@ -5,7 +5,6 @@
 package at.bitfire.davdroid.webdav
 
 import android.app.AuthenticationRequiredException
-import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.graphics.Point
@@ -13,8 +12,8 @@ import android.os.Build
 import android.os.CancellationSignal
 import android.os.OperationCanceledException
 import android.provider.DocumentsProvider
-import androidx.core.app.TaskStackBuilder
 import at.bitfire.dav4jvm.ktor.exception.UnauthorizedException
+import at.bitfire.davdroid.ui.toPendingIntent
 import at.bitfire.davdroid.ui.webdav.WebdavMountsActivity
 import at.bitfire.davdroid.webdav.operation.CopyDocumentOperation
 import at.bitfire.davdroid.webdav.operation.CreateDocumentOperation
@@ -187,9 +186,7 @@ internal fun Exception.toDocumentsProviderException(context: Context): Exception
         this is UnauthorizedException && Build.VERSION.SDK_INT >= 26 ->
             AuthenticationRequiredException(
                 this,
-                TaskStackBuilder.create(context)
-                    .addNextIntentWithParentStack(Intent(context, WebdavMountsActivity::class.java))
-                    .getPendingIntent(0, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+                Intent(context, WebdavMountsActivity::class.java).toPendingIntent(context, requestCode = 0)
             )
 
         this is FileNotFoundException ||
