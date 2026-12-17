@@ -61,6 +61,7 @@ class AccountSettingsFactory @Inject constructor(
      * (https://github.com/bitfireAT/davx5-ose/issues/3151).
      */
     @WorkerThread
+    @Deprecated("Use suspending create", replaceWith = ReplaceWith("create(accountId, abortOnMissingMigration)"))
     fun createBlocking(accountId: AccountId, abortOnMissingMigration: Boolean = false): AccountSettings {
         val store = when (accountId) {
             is LegacyAccount -> accountManagerSettingsStoreFactory.create(accountId.androidAccount)

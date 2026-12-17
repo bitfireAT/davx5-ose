@@ -6,7 +6,11 @@ This repository contains the open-source code of DAVx⁵. There's another closed
 some extension code for variants like Managed DAVx⁵ and DAVx⁵ Select, but the main code with all functionality
 is shared and the core development always takes place in davx5-ose.
 
-> **Maintenance note for agents:** Keep this file (and `core/AGENTS.md`, `synctools/AGENTS.md`) up to date. When making changes that affect the structure described here — such as adding/removing Gradle modules, renaming packages, changing the DI framework, or replacing major dependencies — update the relevant file(s) as part of the same change. Only reflect genuinely significant structural changes; don't update for routine additions like new classes or minor refactors.
+> **Maintenance note for agents:** Keep this file (and `core/AGENTS.md`, `synctools/AGENTS.md`) up to date. When making
+> changes that affect the structure or the rules described here — such as adding/removing Gradle modules, renaming
+> packages, changing the DI framework, replacing major dependencies, or changing a convention or pattern — update the
+> relevant file (s) as part of the same change. Only reflect genuinely significant changes; don't update for routine
+> additions like new classes or minor refactors.
 
 ## Committing and pull requests
 

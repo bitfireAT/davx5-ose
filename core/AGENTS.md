@@ -21,13 +21,16 @@ Android library. The sync engine, database layer, and Jetpack Compose UI for DAV
 
 **Repository pattern** — DAOs (in `db/`) are always wrapped by a repository in `repository/`. UI code and sync managers talk to repositories, never to DAOs directly.
 
+**Suspending DAOs and repositories** — All DAO (`db/`) and repository (`repository/`) methods are suspending (or return
+`Flow`/`PagingSource`). Blocking methods only remain as legacy `...Blocking` methods; don't add new ones.
+
 **Blocking/suspending boundary** — `resource/` (the `Local*` classes wrapping `:synctools`) and `repository/` must expose non-blocking, suspending APIs. Callers must not need to wrap calls into these packages in `withContext` themselves; if the underlying `:synctools` call is blocking, the `resource/`/`repository/` method wraps it in `withContext(ioDispatcher)` internally (narrowly, around the actual blocking call).
 
 **DAO/repository naming convention** — applies to both DAO methods (`db/`) and their repository wrappers (
 `repository/`):
 
 - Suspending functions have **no suffix** (e.g. `get`, `insert`) — never `...Async`.
-- Non-suspending (blocking) functions have a **`Blocking`** suffix (e.g. `getBlocking`, `insertBlocking`).
+- Legacy non-suspending (blocking) functions have a **`Blocking`** suffix (e.g. `getBlocking`, `insertBlocking`).
 - Functions returning `Flow` have a **`Flow`** suffix (e.g. `getAllFlow`).
 - Functions returning `PagingSource` use a **`page`/`pageXxx`** prefix instead of a suffix (e.g.
   `pageByServiceAndType`), mirroring how `Flow`-returning functions are marked.
