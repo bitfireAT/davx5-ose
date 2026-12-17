@@ -5,20 +5,24 @@
 package at.bitfire.davdroid.db.migration
 
 import androidx.room.migration.Migration
+import androidx.sqlite.SQLiteConnection
+import at.bitfire.davdroid.db.execSQL
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
 
-val Migration2 = Migration(1, 2) { db ->
-    db.execSQL("ALTER TABLE collections ADD COLUMN type TEXT NOT NULL DEFAULT ''")
-    db.execSQL("ALTER TABLE collections ADD COLUMN source TEXT DEFAULT NULL")
-    db.execSQL("UPDATE collections SET type=(" +
-            "SELECT CASE service WHEN ? THEN ? ELSE ? END " +
-            "FROM services WHERE _id=collections.serviceID" +
-            ")",
-        arrayOf("caldav", "CALENDAR", "ADDRESS_BOOK"))
+val Migration2 = object: Migration(1, 2) {
+    override fun migrate(connection: SQLiteConnection) {
+        connection.execSQL("ALTER TABLE collections ADD COLUMN type TEXT NOT NULL DEFAULT ''")
+        connection.execSQL("ALTER TABLE collections ADD COLUMN source TEXT DEFAULT NULL")
+        connection.execSQL("UPDATE collections SET type=(" +
+                "SELECT CASE service WHEN ? THEN ? ELSE ? END " +
+                "FROM services WHERE _id=collections.serviceID" +
+                ")",
+            "caldav", "CALENDAR", "ADDRESS_BOOK")
+    }
 }
 
 @Module

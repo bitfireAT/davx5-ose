@@ -4,6 +4,7 @@
 
 plugins {
     alias(libs.plugins.android.library)
+    alias(libs.plugins.androidx.room)
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.hilt)
     alias(libs.plugins.kotlin.power.assert)
@@ -13,8 +14,8 @@ plugins {
     id("davx5.common-buildconfig")
 }
 
-ksp {
-    arg("room.schemaLocation", "$projectDir/schemas")
+room {
+    schemaDirectory("$projectDir/schemas")
 }
 
 // show sub-expression values in failed Kotest assertions
