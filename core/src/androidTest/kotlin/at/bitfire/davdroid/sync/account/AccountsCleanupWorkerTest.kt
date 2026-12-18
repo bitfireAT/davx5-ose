@@ -31,6 +31,7 @@ import dagger.hilt.android.testing.UninstallModules
 import io.mockk.impl.annotations.MockK
 import io.mockk.junit4.MockKRule
 import io.mockk.verify
+import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -107,7 +108,7 @@ class AccountsCleanupWorkerTest {
 
 
     @Test
-    fun testDoWork_keepsOrphanedDbAndroidAccount() {
+    fun testDoWork_keepsOrphanedDbAndroidAccount() = runTest {
         // Android account linked to a DB account that doesn't exist; may have unsynced data, so only the user may delete it
         assertTrue(accountManager.addAccountExplicitly(dbAndroidAccount, null, null))
         accountManager.setUserData(dbAndroidAccount, AndroidAccountManager.USER_DATA_SYSTEM_ACCOUNT_ID, "999")
@@ -121,7 +122,7 @@ class AccountsCleanupWorkerTest {
     }
 
     @Test
-    fun testDoWork_notifiesAboutAccountProblems() {
+    fun testDoWork_notifiesAboutAccountProblems() = runTest {
         accountProblemDetectorWillReportProblem()
 
         val worker = TestListenableWorkerBuilder<AccountsCleanupWorker>(context)
@@ -133,7 +134,7 @@ class AccountsCleanupWorkerTest {
     }
 
     @Test
-    fun testDoWork_doesntNotifyWithoutAccountProblems() {
+    fun testDoWork_doesntNotifyWithoutAccountProblems() = runTest {
         accountProblemDetectorWillReportProblem(false)
 
         val worker = TestListenableWorkerBuilder<AccountsCleanupWorker>(context)
@@ -145,7 +146,7 @@ class AccountsCleanupWorkerTest {
     }
 
     @Test
-    fun testDoWork_cancelsNotificationWithoutAccountProblems() {
+    fun testDoWork_cancelsNotificationWithoutAccountProblems() = runTest {
         accountProblemDetectorWillReportProblem(false)
         val worker = TestListenableWorkerBuilder<AccountsCleanupWorker>(context)
             .setWorkerFactory(workerFactory)
@@ -158,7 +159,7 @@ class AccountsCleanupWorkerTest {
 
 
     @Test
-    fun testCleanUpServices_noAccount() {
+    fun testCleanUpServices_noAccount() = runTest {
         // Insert service that reference to invalid account
         db.serviceDao()
             .insertOrReplaceBlocking(
@@ -182,7 +183,7 @@ class AccountsCleanupWorkerTest {
     }
 
     @Test
-    fun testCleanUpServices_oneAccount() {
+    fun testCleanUpServices_oneAccount() = runTest {
         TestAccount.provide { existingAccount ->
             // Insert services, one that reference the existing account and one that references an invalid account
             db.serviceDao()
@@ -221,7 +222,7 @@ class AccountsCleanupWorkerTest {
 
 
     @Test
-    fun testCleanUpAddressBooks_deletesAddressBookWithoutAccount() {
+    fun testCleanUpAddressBooks_deletesAddressBookWithoutAccount() = runTest {
         // Create address book account without corresponding account
         assertTrue(accountManager.addAccountExplicitly(addressBookAccount, null, null))
         assertEquals(listOf(addressBookAccount), accountManager.getAccountsByType(addressBookAccountType).toList())
@@ -237,7 +238,7 @@ class AccountsCleanupWorkerTest {
     }
 
     @Test
-    fun testCleanUpAddressBooks_deletesAddressBookLinkingNonExistentDbAccount() {
+    fun testCleanUpAddressBooks_deletesAddressBookLinkingNonExistentDbAccount() = runTest {
         // Create address book account linking a non-existent DB account
         val id = db.dbAccountDao().insertBlocking(DbAccount(name = "irrelevant", systemAccountId = "systemAccountId"))
         addressBookAccountManager.create(DbAccountId(id), addressBookAccount.name, collectionId = 1)
@@ -254,7 +255,7 @@ class AccountsCleanupWorkerTest {
     }
 
     @Test
-    fun testCleanUpAddressBooks_keepsAddressBookWithDbAccount() {
+    fun testCleanUpAddressBooks_keepsAddressBookWithDbAccount() = runTest {
         val dbAccountId = db.dbAccountDao().insertBlocking(DbAccount(name = dbAndroidAccount.name, systemAccountId = "irrelevant"))
         assertTrue(accountManager.addAccountExplicitly(dbAndroidAccount, null, null))
         accountManager.setUserData(dbAndroidAccount, AndroidAccountManager.USER_DATA_SYSTEM_ACCOUNT_ID, dbAccountId.toString())
@@ -271,7 +272,7 @@ class AccountsCleanupWorkerTest {
     }
 
     @Test
-    fun testCleanUpAddressBooks_keepsAddressBookWithAccount() {
+    fun testCleanUpAddressBooks_keepsAddressBookWithAccount() = runTest {
         TestAccount.provide { existingAccount ->
             // Create address book account _with_ corresponding account and verify
             assertTrue(accountManager.addAccountExplicitly(addressBookAccount, null, Bundle()))
@@ -306,5 +307,5 @@ class AccountsCleanupWorkerTest {
 private class FakeAccountProblemDetector(
     var hasProblem: Boolean = false,
 ) : AccountProblemDetector {
-    override fun accountWithProblemExists(): Boolean = hasProblem
+    override suspend fun accountWithProblemExists(): Boolean = hasProblem
 }
