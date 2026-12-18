@@ -45,6 +45,7 @@ import at.bitfire.davdroid.sync.account.InvalidAccountException
 import at.bitfire.davdroid.sync.adapter.SyncFrameworkIntegration
 import at.bitfire.davdroid.sync.worker.BaseSyncWorker
 import at.bitfire.davdroid.util.TextTable
+import at.bitfire.synctools.icalendar.ical4jVersion
 import at.bitfire.synctools.storage.TaskProvider
 import at.bitfire.synctools.storage.contacts.AndroidAddressBook
 import at.techbee.jtx.JtxContract
@@ -234,6 +235,14 @@ class DebugInfoGenerator @Inject constructor(
                     "Locale(s): $locales\n" +
                     "Time zone: ${TimeZone.getDefault().id}\n"
         )
+        val sqliteVersion = try {
+            db.sqliteVersion()
+        } catch (e: Exception) {
+            logger.log(Level.WARNING, "Couldn't get SQLite version", e)
+            "?"
+        }
+        writer.append("SQLite version: $sqliteVersion\n")
+        writer.append("ical4j version: $ical4jVersion\n")
         val filesPath = Environment.getDataDirectory()
         val statFs = StatFs(filesPath.path)
         writer.append("Internal memory ($filesPath): ")
