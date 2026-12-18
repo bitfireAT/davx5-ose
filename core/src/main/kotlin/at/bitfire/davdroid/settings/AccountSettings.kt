@@ -6,6 +6,7 @@ package at.bitfire.davdroid.settings
 import android.accounts.AccountManager
 import androidx.annotation.WorkerThread
 import at.bitfire.davdroid.accounts.AccountId
+import at.bitfire.davdroid.di.qualifier.ApplicationScope
 import at.bitfire.davdroid.di.qualifier.IoDispatcher
 import at.bitfire.davdroid.settings.migration.AccountSettingsMigration
 import at.bitfire.davdroid.sync.AutomaticSyncManager
@@ -35,6 +36,7 @@ class AccountSettings @AssistedInject constructor(
     @Assisted val accountId: AccountId,
     @Assisted val abortOnMissingMigration: Boolean,
     @Assisted private val store: AccountSettingsStore,
+    @ApplicationScope private val applicationScope: CoroutineScope,
     private val automaticSyncManager: AutomaticSyncManager,
     @IoDispatcher val ioDispatcher: CoroutineDispatcher,
     private val logger: Logger,
@@ -346,7 +348,7 @@ class AccountSettings @AssistedInject constructor(
                     syncNotificationManager.dismissMigrationError(fromVersion, toVersion)
                 } catch (e: Exception) {
                     logger.log(Level.SEVERE, "Couldn't run AccountSettings migration $fromVersion → $toVersion", e)
-                    CoroutineScope(ioDispatcher).launch {
+                    applicationScope.launch(ioDispatcher) {
                         syncNotificationManager.notifyMigrationFailed(fromVersion, toVersion, e)
                     }
                 }
