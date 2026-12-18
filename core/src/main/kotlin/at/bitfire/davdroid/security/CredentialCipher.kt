@@ -6,7 +6,6 @@ package at.bitfire.davdroid.security
 
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
-import at.bitfire.davdroid.BuildConfig
 import at.bitfire.davdroid.di.qualifier.IoDispatcher
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.sync.Mutex
@@ -30,11 +29,6 @@ import javax.inject.Singleton
 class CredentialCipher @Inject constructor(
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher
 ) {
-
-    private val keyAlias: String by lazy {
-        val suffix = BuildConfig.LIBRARY_PACKAGE_NAME.substringAfterLast('.')
-        "${suffix}_credentials_aes_gcm"
-    }
 
     /** Two concurrent calls to [getOrCreateSecretKey] could generate two different keys, so they're serialized. */
     private val keyCreationLock = Mutex()
@@ -81,13 +75,13 @@ class CredentialCipher @Inject constructor(
     /** Blocking Keystore access, so only call from [ioDispatcher]. */
     private suspend fun getOrCreateSecretKey(): SecretKey = keyCreationLock.withLock {
         val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
-        val existing = (keyStore.getEntry(keyAlias, null) as? KeyStore.SecretKeyEntry)?.secretKey
+        val existing = (keyStore.getEntry(KEY_ALIAS, null) as? KeyStore.SecretKeyEntry)?.secretKey
         if (existing != null)
             return@withLock existing
 
         val keyGenerator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE)
         val spec = KeyGenParameterSpec.Builder(
-            keyAlias,
+            KEY_ALIAS,
             KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
         )
             .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
@@ -102,6 +96,7 @@ class CredentialCipher @Inject constructor(
     companion object {
         const val ANDROID_KEYSTORE = "AndroidKeyStore"
         const val TRANSFORMATION = "AES/GCM/NoPadding"
+        const val KEY_ALIAS = "davx5_credentials_aes_gcm"
         const val GCM_IV_LENGTH_BYTES = 12
         const val GCM_TAG_LENGTH_BITS = 128
     }
