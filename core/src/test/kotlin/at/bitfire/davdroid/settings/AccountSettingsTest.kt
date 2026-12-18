@@ -8,450 +8,693 @@ import android.accounts.Account
 import at.bitfire.davdroid.accounts.LegacyAccount
 import at.bitfire.davdroid.settings.AccountSettings.Companion.CREDENTIALS_LOCK
 import at.bitfire.davdroid.settings.AccountSettings.Companion.CREDENTIALS_LOCK_AT_LOGIN_AND_SETTINGS
+import at.bitfire.davdroid.settings.AccountSettings.Companion.CREDENTIALS_LOCK_NO_LOCK
 import at.bitfire.davdroid.settings.AccountSettings.Companion.CURRENT_VERSION
+import at.bitfire.davdroid.settings.AccountSettings.Companion.DEFAULT_TIME_RANGE_PAST_DAYS
+import at.bitfire.davdroid.settings.AccountSettings.Companion.KEY_AUTH_STATE
+import at.bitfire.davdroid.settings.AccountSettings.Companion.KEY_CERTIFICATE_ALIAS
 import at.bitfire.davdroid.settings.AccountSettings.Companion.KEY_CONTACT_GROUP_METHOD
 import at.bitfire.davdroid.settings.AccountSettings.Companion.KEY_DEFAULT_ALARM
 import at.bitfire.davdroid.settings.AccountSettings.Companion.KEY_EVENT_COLORS
 import at.bitfire.davdroid.settings.AccountSettings.Companion.KEY_IGNORE_VPNS
 import at.bitfire.davdroid.settings.AccountSettings.Companion.KEY_MANAGE_CALENDAR_COLORS
+import at.bitfire.davdroid.settings.AccountSettings.Companion.KEY_PASSWORD
+import at.bitfire.davdroid.settings.AccountSettings.Companion.KEY_PRECONFIGURATION_URL
 import at.bitfire.davdroid.settings.AccountSettings.Companion.KEY_SETTINGS_VERSION
 import at.bitfire.davdroid.settings.AccountSettings.Companion.KEY_SHOW_ONLY_PERSONAL
 import at.bitfire.davdroid.settings.AccountSettings.Companion.KEY_SYNC_INTERVAL_ADDRESSBOOKS
 import at.bitfire.davdroid.settings.AccountSettings.Companion.KEY_SYNC_INTERVAL_CALENDARS
 import at.bitfire.davdroid.settings.AccountSettings.Companion.KEY_SYNC_INTERVAL_TASKS
 import at.bitfire.davdroid.settings.AccountSettings.Companion.KEY_TIME_RANGE_PAST_DAYS
+import at.bitfire.davdroid.settings.AccountSettings.Companion.KEY_USERNAME
 import at.bitfire.davdroid.settings.AccountSettings.Companion.KEY_WIFI_ONLY
 import at.bitfire.davdroid.settings.AccountSettings.Companion.KEY_WIFI_ONLY_SSIDS
-import at.bitfire.davdroid.sync.AutomaticSyncManager
 import at.bitfire.davdroid.sync.SyncDataType
 import at.bitfire.synctools.util.SensitiveString.Companion.toSensitiveString
 import at.bitfire.synctools.vcard.GroupMethod
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.verify
 import net.openid.appauth.AuthState
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import java.util.logging.Logger
 
 @RunWith(RobolectricTestRunner::class)
 class AccountSettingsTest {
 
     private val store = InMemorySettingsStore(storage = mapOf(KEY_SETTINGS_VERSION to CURRENT_VERSION.toString()))
     private val settingsManager = mockk<SettingsManager>(relaxed = true)
-    private val automaticSyncManager = mockk<AutomaticSyncManager>(relaxed = true)
     private val accountSettings = AccountSettings(
         accountId = LegacyAccount(Account("test", "test")),
         abortOnMissingMigration = false,
         store = store,
-        automaticSyncManager = automaticSyncManager,
-        logger = mockk<Logger>(relaxed = true),
+        logger = mockk(relaxed = true),
         migrations = emptyMap(),
         settingsManager = settingsManager
     )
 
     @Test
-    fun test_credentials_get() {
-        store.putValue(AccountSettings.KEY_USERNAME, "username")
-        store.putValue(AccountSettings.KEY_CERTIFICATE_ALIAS, "certificateAlias")
-        store.putSensitiveValue(AccountSettings.KEY_PASSWORD, "password".toSensitiveString())
+    fun `credentials() returns stored credentials`() {
+        store.putValue(KEY_USERNAME, "username")
+        store.putValue(KEY_CERTIFICATE_ALIAS, "certificateAlias")
+        store.putSensitiveValue(KEY_PASSWORD, "password".toSensitiveString())
 
-        val credentials = accountSettings.credentials()
+        val result = accountSettings.credentials()
 
-        assertEquals(credentials.username, "username")
-        assertEquals(credentials.password, "password".toSensitiveString())
-        assertEquals(credentials.certificateAlias, "certificateAlias")
-        assertNull(credentials.authState)
+        assertSoftly(result) {
+            username shouldBe "username"
+            password shouldBe "password".toSensitiveString()
+            certificateAlias shouldBe "certificateAlias"
+            authState.shouldBeNull()
+        }
     }
 
     @Test
-    fun test_credentials_set() {
-        // Validate it stores the given values
-        accountSettings.credentials(
-            Credentials(
-                username = "username",
-                password = "password".toSensitiveString(),
-                certificateAlias = "certificateAlias"
-            )
+    fun `credentials(credentials) stores credentials`() {
+        val credentials = Credentials(
+            username = "username",
+            password = "password".toSensitiveString(),
+            certificateAlias = "certificateAlias"
         )
-        assertEquals("username", store.getValue(AccountSettings.KEY_USERNAME))
-        assertEquals("password".toSensitiveString(), store.getSensitiveValue(AccountSettings.KEY_PASSWORD))
-        assertEquals("certificateAlias", store.getValue(AccountSettings.KEY_CERTIFICATE_ALIAS))
-        assertNull(store.getValue(AccountSettings.KEY_AUTH_STATE))
+
+        accountSettings.credentials(credentials)
+
+        assertSoftly(store) {
+            getValue(KEY_USERNAME) shouldBe "username"
+            getSensitiveValue(KEY_PASSWORD) shouldBe "password".toSensitiveString()
+            getValue(KEY_CERTIFICATE_ALIAS) shouldBe "certificateAlias"
+            getValue(KEY_AUTH_STATE).shouldBeNull()
+        }
     }
 
     @Test
-    fun test_updateAuthState() {
-        // Validate it stores the serialized auth state
+    fun `updateAuthState() stores serialized auth state`() {
         val authState = mockk<AuthState> {
             every { jsonSerializeString() } returns "serialized-auth-state"
         }
+
         accountSettings.updateAuthState(authState)
-        assertEquals("serialized-auth-state", store.getValue(AccountSettings.KEY_AUTH_STATE))
+
+        store.getValue(KEY_AUTH_STATE) shouldBe "serialized-auth-state"
     }
 
     @Test
-    fun test_changingCredentialsAllowed() {
-        // Mock the value, verify it works correctly
-        every { settingsManager.getIntOrNull(CREDENTIALS_LOCK) } returns 0
-        assertTrue(accountSettings.changingCredentialsAllowed())
-        verify { settingsManager.getIntOrNull(CREDENTIALS_LOCK) }
+    fun `changingCredentialsAllowed() is true without lock`() {
+        every { settingsManager.getIntOrNull(CREDENTIALS_LOCK) } returns CREDENTIALS_LOCK_NO_LOCK
+
+        val result = accountSettings.changingCredentialsAllowed()
+
+        result shouldBe true
     }
 
     @Test
-    fun test_changingCredentialsAllowed_not() {
-        // Mock the value, verify it works correctly
+    fun `changingCredentialsAllowed() is false when locked at login and settings`() {
         every { settingsManager.getIntOrNull(CREDENTIALS_LOCK) } returns CREDENTIALS_LOCK_AT_LOGIN_AND_SETTINGS
-        assertFalse(accountSettings.changingCredentialsAllowed())
-        verify { settingsManager.getIntOrNull(CREDENTIALS_LOCK) }
+
+        val result = accountSettings.changingCredentialsAllowed()
+
+        result shouldBe false
     }
 
     @Test
-    fun test_getSyncInterval() {
+    fun `getSyncInterval() returns stored interval of each data type`() {
         store.putValue(KEY_SYNC_INTERVAL_ADDRESSBOOKS, "1")
         store.putValue(KEY_SYNC_INTERVAL_CALENDARS, "2")
         store.putValue(KEY_SYNC_INTERVAL_TASKS, "3")
 
-        assertEquals(1L, accountSettings.getSyncInterval(SyncDataType.CONTACTS))
-        assertEquals(2L, accountSettings.getSyncInterval(SyncDataType.EVENTS))
-        assertEquals(3L, accountSettings.getSyncInterval(SyncDataType.TASKS))
+        val result = SyncDataType.entries.associateWith { accountSettings.getSyncInterval(it) }
 
-        // test manual sync interval
-        store.putValue(KEY_SYNC_INTERVAL_ADDRESSBOOKS, "-1")
-        assertNull(accountSettings.getSyncInterval(SyncDataType.CONTACTS))
-
-        // test fallback to default setting
-        every { settingsManager.getLongOrNull(Settings.DEFAULT_SYNC_INTERVAL) } returns 4L
-        store.putValue(KEY_SYNC_INTERVAL_ADDRESSBOOKS, null)
-        assertEquals(4L, accountSettings.getSyncInterval(SyncDataType.CONTACTS))
+        result shouldBe mapOf(
+            SyncDataType.CONTACTS to 1L,
+            SyncDataType.EVENTS to 2L,
+            SyncDataType.TASKS to 3L
+        )
     }
 
     @Test
-    fun test_setSyncInterval() {
-        // Set sync intervals for all data types
+    fun `getSyncInterval() returns null for manual sync`() {
+        store.putValue(KEY_SYNC_INTERVAL_ADDRESSBOOKS, "-1")
+
+        val result = accountSettings.getSyncInterval(SyncDataType.CONTACTS)
+
+        result shouldBe null
+    }
+
+    @Test
+    fun `getSyncInterval() without stored interval returns default`() {
+        every { settingsManager.getLongOrNull(Settings.DEFAULT_SYNC_INTERVAL) } returns 4L
+
+        val result = accountSettings.getSyncInterval(SyncDataType.CONTACTS)
+
+        result shouldBe 4L
+    }
+
+    @Test
+    fun `setSyncInterval() stores interval of each data type`() {
         accountSettings.setSyncInterval(SyncDataType.CONTACTS, 1)
         accountSettings.setSyncInterval(SyncDataType.EVENTS, 2)
         accountSettings.setSyncInterval(SyncDataType.TASKS, 3)
 
-        // Verify they've been stored correctly
-        assertEquals("1", store.getValue(KEY_SYNC_INTERVAL_ADDRESSBOOKS))
-        assertEquals("2", store.getValue(KEY_SYNC_INTERVAL_CALENDARS))
-        assertEquals("3", store.getValue(KEY_SYNC_INTERVAL_TASKS))
-
-        // Set address books to null (manually), and verify it's set correctly
-        accountSettings.setSyncInterval(SyncDataType.CONTACTS, null)
-        assertEquals("-1", store.getValue(KEY_SYNC_INTERVAL_ADDRESSBOOKS))
-
-        verify(exactly = 4) { automaticSyncManager.updateAutomaticSync(any(), any()) }
+        assertSoftly(store) {
+            getValue(KEY_SYNC_INTERVAL_ADDRESSBOOKS) shouldBe "1"
+            getValue(KEY_SYNC_INTERVAL_CALENDARS) shouldBe "2"
+            getValue(KEY_SYNC_INTERVAL_TASKS) shouldBe "3"
+        }
     }
 
     @Test
-    fun test_getSyncWifiOnly() {
+    fun `setSyncInterval() with null stores manual sync`() {
+        accountSettings.setSyncInterval(SyncDataType.CONTACTS, null)
+
+        store.getValue(KEY_SYNC_INTERVAL_ADDRESSBOOKS) shouldBe "-1"
+    }
+
+    @Test
+    fun `getSyncWifiOnly() returns true from settings provider`() {
         every { settingsManager.containsKey(KEY_WIFI_ONLY) } returns true
         every { settingsManager.getBoolean(KEY_WIFI_ONLY) } returns true
-        assertTrue(accountSettings.getSyncWifiOnly())
 
-        every { settingsManager.getBoolean(KEY_WIFI_ONLY) } returns false
-        assertFalse(accountSettings.getSyncWifiOnly())
+        val result = accountSettings.getSyncWifiOnly()
 
-        verify { settingsManager.containsKey(KEY_WIFI_ONLY) }
-        verify { settingsManager.getBoolean(KEY_WIFI_ONLY) }
-
-        every { settingsManager.containsKey(KEY_WIFI_ONLY) } returns false
-        store.putValue(KEY_WIFI_ONLY, "true")
-        assertTrue(accountSettings.getSyncWifiOnly())
-
-        store.putValue(KEY_WIFI_ONLY, null)
-        assertFalse(accountSettings.getSyncWifiOnly())
+        result shouldBe true
     }
 
     @Test
-    fun test_setSyncWiFiOnly() {
+    fun `getSyncWifiOnly() returns false from settings provider`() {
+        every { settingsManager.containsKey(KEY_WIFI_ONLY) } returns true
+        every { settingsManager.getBoolean(KEY_WIFI_ONLY) } returns false
+
+        val result = accountSettings.getSyncWifiOnly()
+
+        result shouldBe false
+    }
+
+    @Test
+    fun `getSyncWifiOnly() is true when stored locally`() {
+        every { settingsManager.containsKey(KEY_WIFI_ONLY) } returns false
+        store.putValue(KEY_WIFI_ONLY, "1")
+
+        val result = accountSettings.getSyncWifiOnly()
+
+        result shouldBe true
+    }
+
+    @Test
+    fun `getSyncWifiOnly() is false by default`() {
+        every { settingsManager.containsKey(KEY_WIFI_ONLY) } returns false
+
+        val result = accountSettings.getSyncWifiOnly()
+
+        result shouldBe false
+    }
+
+    @Test
+    fun `setSyncWiFiOnly() with true stores 1`() {
         accountSettings.setSyncWiFiOnly(true)
-        assertEquals("1", store.getValue(KEY_WIFI_ONLY))
-        verify { automaticSyncManager.updateAutomaticSync(any()) }
+
+        store.getValue(KEY_WIFI_ONLY) shouldBe "1"
+    }
+
+    @Test
+    fun `setSyncWiFiOnly() with false removes value`() {
+        store.putValue(KEY_WIFI_ONLY, "1")
 
         accountSettings.setSyncWiFiOnly(false)
-        assertNull(store.getValue(KEY_WIFI_ONLY))
+
+        store.getValue(KEY_WIFI_ONLY) shouldBe null
     }
 
     @Test
-    fun test_getSyncWifiOnlySSIDs() {
-        // WiFi-only sync disabled -> no SSID restriction
-        every { settingsManager.containsKey(KEY_WIFI_ONLY) } returns false
-        assertNull(accountSettings.getSyncWifiOnlySSIDs())
+    fun `getSyncWifiOnlySSIDs() is null when not restricted to WiFi`() {
+        store.putValue(KEY_WIFI_ONLY_SSIDS, "ssid1")
 
-        // WiFi-only sync enabled (locally), but no SSIDs configured
+        val result = accountSettings.getSyncWifiOnlySSIDs()
+
+        result shouldBe null
+    }
+
+    @Test
+    fun `getSyncWifiOnlySSIDs() is null without SSIDs`() {
         store.putValue(KEY_WIFI_ONLY, "1")
-        assertNull(accountSettings.getSyncWifiOnlySSIDs())
 
-        // SSIDs stored locally
-        every { settingsManager.containsKey(KEY_WIFI_ONLY_SSIDS) } returns false
+        val result = accountSettings.getSyncWifiOnlySSIDs()
+
+        result shouldBe null
+    }
+
+    @Test
+    fun `getSyncWifiOnlySSIDs() returns stored SSIDs`() {
+        store.putValue(KEY_WIFI_ONLY, "1")
         store.putValue(KEY_WIFI_ONLY_SSIDS, "ssid1,ssid2")
-        assertEquals(listOf("ssid1", "ssid2"), accountSettings.getSyncWifiOnlySSIDs())
 
-        // SSIDs provided by settings provider take precedence
+        val result = accountSettings.getSyncWifiOnlySSIDs()
+
+        result shouldBe listOf("ssid1", "ssid2")
+    }
+
+    @Test
+    fun `getSyncWifiOnlySSIDs() prefers SSIDs from settings provider`() {
+        store.putValue(KEY_WIFI_ONLY, "1")
+        store.putValue(KEY_WIFI_ONLY_SSIDS, "ssid1,ssid2")
         every { settingsManager.containsKey(KEY_WIFI_ONLY_SSIDS) } returns true
         every { settingsManager.getString(KEY_WIFI_ONLY_SSIDS) } returns "ssid3"
-        assertEquals(listOf("ssid3"), accountSettings.getSyncWifiOnlySSIDs())
+
+        val result = accountSettings.getSyncWifiOnlySSIDs()
+
+        result shouldBe listOf("ssid3")
     }
 
     @Test
-    fun test_setSyncWifiOnlySSIDs() {
+    fun `setSyncWifiOnlySSIDs() stores SSIDs`() {
         accountSettings.setSyncWifiOnlySSIDs(listOf("ssid1", "ssid2"))
-        assertEquals("ssid1,ssid2", store.getValue(KEY_WIFI_ONLY_SSIDS))
 
-        // null and empty list both clear the setting
+        store.getValue(KEY_WIFI_ONLY_SSIDS) shouldBe "ssid1,ssid2"
+    }
+
+    @Test
+    fun `setSyncWifiOnlySSIDs() with null removes value`() {
+        store.putValue(KEY_WIFI_ONLY_SSIDS, "ssid1")
+
         accountSettings.setSyncWifiOnlySSIDs(null)
-        assertNull(store.getValue(KEY_WIFI_ONLY_SSIDS))
+
+        store.getValue(KEY_WIFI_ONLY_SSIDS) shouldBe null
+    }
+
+    @Test
+    fun `setSyncWifiOnlySSIDs() with empty list removes value`() {
+        store.putValue(KEY_WIFI_ONLY_SSIDS, "ssid1")
 
         accountSettings.setSyncWifiOnlySSIDs(emptyList())
-        assertNull(store.getValue(KEY_WIFI_ONLY_SSIDS))
+
+        store.getValue(KEY_WIFI_ONLY_SSIDS) shouldBe null
     }
 
     @Test
-    fun test_getIgnoreVpns() {
-        // no local setting -> fall back to settings provider
+    fun `getIgnoreVpns() returns true from settings provider`() {
         every { settingsManager.getBoolean(KEY_IGNORE_VPNS) } returns true
-        assertTrue(accountSettings.getIgnoreVpns())
 
+        val result = accountSettings.getIgnoreVpns()
+
+        result shouldBe true
+    }
+
+    @Test
+    fun `getIgnoreVpns() returns false from settings provider`() {
         every { settingsManager.getBoolean(KEY_IGNORE_VPNS) } returns false
-        assertFalse(accountSettings.getIgnoreVpns())
 
-        // local setting "0" always means false
+        val result = accountSettings.getIgnoreVpns()
+
+        result shouldBe false
+    }
+
+    @Test
+    fun `getIgnoreVpns() is false when 0 is stored`() {
         store.putValue(KEY_IGNORE_VPNS, "0")
-        assertFalse(accountSettings.getIgnoreVpns())
+        every { settingsManager.getBoolean(KEY_IGNORE_VPNS) } returns true
 
-        // any other local value means true
+        val result = accountSettings.getIgnoreVpns()
+
+        result shouldBe false
+    }
+
+    @Test
+    fun `getIgnoreVpns() is true when 1 is stored`() {
         store.putValue(KEY_IGNORE_VPNS, "1")
-        assertTrue(accountSettings.getIgnoreVpns())
+        every { settingsManager.getBoolean(KEY_IGNORE_VPNS) } returns false
+
+        val result = accountSettings.getIgnoreVpns()
+
+        result shouldBe true
     }
 
     @Test
-    fun test_setIgnoreVpns() {
+    fun `setIgnoreVpns() with true stores 1`() {
         accountSettings.setIgnoreVpns(true)
-        assertEquals("1", store.getValue(KEY_IGNORE_VPNS))
 
+        store.getValue(KEY_IGNORE_VPNS) shouldBe "1"
+    }
+
+    @Test
+    fun `setIgnoreVpns() with false stores 0`() {
         accountSettings.setIgnoreVpns(false)
-        assertEquals("0", store.getValue(KEY_IGNORE_VPNS))
+
+        store.getValue(KEY_IGNORE_VPNS) shouldBe "0"
     }
 
     @Test
-    fun test_getTimeRangePastDays() {
-        // no value stored -> default
-        assertEquals(AccountSettings.DEFAULT_TIME_RANGE_PAST_DAYS, accountSettings.getTimeRangePastDays())
+    fun `getTimeRangePastDays() returns default without stored value`() {
+        val result = accountSettings.getTimeRangePastDays()
 
-        // negative value -> no limit
+        result shouldBe DEFAULT_TIME_RANGE_PAST_DAYS
+    }
+
+    @Test
+    fun `getTimeRangePastDays() returns null for negative value`() {
         store.putValue(KEY_TIME_RANGE_PAST_DAYS, "-1")
-        assertNull(accountSettings.getTimeRangePastDays())
 
-        // positive value -> limit
+        val result = accountSettings.getTimeRangePastDays()
+
+        result shouldBe null
+    }
+
+    @Test
+    fun `getTimeRangePastDays() returns stored number of days`() {
         store.putValue(KEY_TIME_RANGE_PAST_DAYS, "30")
-        assertEquals(30, accountSettings.getTimeRangePastDays())
+
+        val result = accountSettings.getTimeRangePastDays()
+
+        result shouldBe 30
     }
 
     @Test
-    fun test_setTimeRangePastDays() {
+    fun `setTimeRangePastDays() stores number of days`() {
         accountSettings.setTimeRangePastDays(30)
-        assertEquals("30", store.getValue(KEY_TIME_RANGE_PAST_DAYS))
 
+        store.getValue(KEY_TIME_RANGE_PAST_DAYS) shouldBe "30"
+    }
+
+    @Test
+    fun `setTimeRangePastDays() with null stores -1`() {
         accountSettings.setTimeRangePastDays(null)
-        assertEquals("-1", store.getValue(KEY_TIME_RANGE_PAST_DAYS))
+
+        store.getValue(KEY_TIME_RANGE_PAST_DAYS) shouldBe "-1"
     }
 
     @Test
-    fun test_getDefaultAlarm() {
-        // no local setting -> fall back to settings provider
+    fun `getDefaultAlarm() returns value from settings provider`() {
         every { settingsManager.getIntOrNull(KEY_DEFAULT_ALARM) } returns 15
-        assertEquals(15, accountSettings.getDefaultAlarm())
 
-        // settings provider value of -1 means "no default alarm"
+        val result = accountSettings.getDefaultAlarm()
+
+        result shouldBe 15
+    }
+
+    @Test
+    fun `getDefaultAlarm() returns null for -1 from settings provider`() {
         every { settingsManager.getIntOrNull(KEY_DEFAULT_ALARM) } returns -1
-        assertNull(accountSettings.getDefaultAlarm())
 
-        // local setting takes precedence over settings provider
-        store.putValue(KEY_DEFAULT_ALARM, "30")
-        assertEquals(30, accountSettings.getDefaultAlarm())
+        val result = accountSettings.getDefaultAlarm()
+
+        result shouldBe null
     }
 
     @Test
-    fun test_setDefaultAlarm() {
+    fun `getDefaultAlarm() prefers stored value`() {
+        every { settingsManager.getIntOrNull(KEY_DEFAULT_ALARM) } returns 15
+        store.putValue(KEY_DEFAULT_ALARM, "30")
+
+        val result = accountSettings.getDefaultAlarm()
+
+        result shouldBe 30
+    }
+
+    @Test
+    fun `setDefaultAlarm() stores value that differs from settings provider`() {
         every { settingsManager.getIntOrNull(KEY_DEFAULT_ALARM) } returns 15
 
-        // new value differs from settings provider value -> store locally
         accountSettings.setDefaultAlarm(30)
-        assertEquals("30", store.getValue(KEY_DEFAULT_ALARM))
 
-        // new value equals settings provider value -> remove local setting
-        accountSettings.setDefaultAlarm(15)
-        assertNull(store.getValue(KEY_DEFAULT_ALARM))
+        store.getValue(KEY_DEFAULT_ALARM) shouldBe "30"
     }
 
     @Test
-    fun test_getManageCalendarColors() {
+    fun `setDefaultAlarm() removes value that equals settings provider`() {
+        every { settingsManager.getIntOrNull(KEY_DEFAULT_ALARM) } returns 15
+        store.putValue(KEY_DEFAULT_ALARM, "30")
+
+        accountSettings.setDefaultAlarm(15)
+
+        store.getValue(KEY_DEFAULT_ALARM) shouldBe null
+    }
+
+    @Test
+    fun `getManageCalendarColors() returns true from settings provider`() {
         every { settingsManager.containsKey(KEY_MANAGE_CALENDAR_COLORS) } returns true
         every { settingsManager.getBoolean(KEY_MANAGE_CALENDAR_COLORS) } returns true
-        assertTrue(accountSettings.getManageCalendarColors())
 
+        val result = accountSettings.getManageCalendarColors()
+
+        result shouldBe true
+    }
+
+    @Test
+    fun `getManageCalendarColors() returns false from settings provider`() {
+        every { settingsManager.containsKey(KEY_MANAGE_CALENDAR_COLORS) } returns true
         every { settingsManager.getBoolean(KEY_MANAGE_CALENDAR_COLORS) } returns false
-        assertFalse(accountSettings.getManageCalendarColors())
 
-        // no settings provider value -> fall back to local setting (default: true)
+        val result = accountSettings.getManageCalendarColors()
+
+        result shouldBe false
+    }
+
+    @Test
+    fun `getManageCalendarColors() is true by default`() {
         every { settingsManager.containsKey(KEY_MANAGE_CALENDAR_COLORS) } returns false
-        assertTrue(accountSettings.getManageCalendarColors())
 
+        val result = accountSettings.getManageCalendarColors()
+
+        result shouldBe true
+    }
+
+    @Test
+    fun `getManageCalendarColors() is false when 0 is stored`() {
+        every { settingsManager.containsKey(KEY_MANAGE_CALENDAR_COLORS) } returns false
         store.putValue(KEY_MANAGE_CALENDAR_COLORS, "0")
-        assertFalse(accountSettings.getManageCalendarColors())
+
+        val result = accountSettings.getManageCalendarColors()
+
+        result shouldBe false
     }
 
     @Test
-    fun test_setManageCalendarColors() {
+    fun `setManageCalendarColors() with true removes value`() {
+        store.putValue(KEY_MANAGE_CALENDAR_COLORS, "0")
+
         accountSettings.setManageCalendarColors(true)
-        assertNull(store.getValue(KEY_MANAGE_CALENDAR_COLORS))
 
-        accountSettings.setManageCalendarColors(false)
-        assertEquals("0", store.getValue(KEY_MANAGE_CALENDAR_COLORS))
+        store.getValue(KEY_MANAGE_CALENDAR_COLORS) shouldBe null
     }
 
     @Test
-    fun test_getEventColors() {
+    fun `setManageCalendarColors() with false stores 0`() {
+        accountSettings.setManageCalendarColors(false)
+
+        store.getValue(KEY_MANAGE_CALENDAR_COLORS) shouldBe "0"
+    }
+
+    @Test
+    fun `getEventColors() returns true from settings provider`() {
         every { settingsManager.containsKey(KEY_EVENT_COLORS) } returns true
         every { settingsManager.getBoolean(KEY_EVENT_COLORS) } returns true
-        assertTrue(accountSettings.getEventColors())
 
-        every { settingsManager.getBoolean(KEY_EVENT_COLORS) } returns false
-        assertFalse(accountSettings.getEventColors())
+        val result = accountSettings.getEventColors()
 
-        // no settings provider value -> fall back to local setting (default: false)
-        every { settingsManager.containsKey(KEY_EVENT_COLORS) } returns false
-        assertFalse(accountSettings.getEventColors())
-
-        store.putValue(KEY_EVENT_COLORS, "1")
-        assertTrue(accountSettings.getEventColors())
+        result shouldBe true
     }
 
     @Test
-    fun test_setEventColors() {
+    fun `getEventColors() returns false from settings provider`() {
+        every { settingsManager.containsKey(KEY_EVENT_COLORS) } returns true
+        every { settingsManager.getBoolean(KEY_EVENT_COLORS) } returns false
+
+        val result = accountSettings.getEventColors()
+
+        result shouldBe false
+    }
+
+    @Test
+    fun `getEventColors() is false by default`() {
+        every { settingsManager.containsKey(KEY_EVENT_COLORS) } returns false
+
+        val result = accountSettings.getEventColors()
+
+        result shouldBe false
+    }
+
+    @Test
+    fun `getEventColors() is true when 1 is stored`() {
+        every { settingsManager.containsKey(KEY_EVENT_COLORS) } returns false
+        store.putValue(KEY_EVENT_COLORS, "1")
+
+        val result = accountSettings.getEventColors()
+
+        result shouldBe true
+    }
+
+    @Test
+    fun `setEventColors() with true stores 1`() {
         accountSettings.setEventColors(true)
-        assertEquals("1", store.getValue(KEY_EVENT_COLORS))
+
+        store.getValue(KEY_EVENT_COLORS) shouldBe "1"
+    }
+
+    @Test
+    fun `setEventColors() with false removes value`() {
+        store.putValue(KEY_EVENT_COLORS, "1")
 
         accountSettings.setEventColors(false)
-        assertNull(store.getValue(KEY_EVENT_COLORS))
+
+        store.getValue(KEY_EVENT_COLORS) shouldBe null
     }
 
     @Test
-    fun test_getGroupMethod() {
-        // no value at all -> default
+    fun `getGroupMethod() returns GROUP_VCARDS by default`() {
         every { settingsManager.getString(KEY_CONTACT_GROUP_METHOD) } returns null
-        assertEquals(GroupMethod.GROUP_VCARDS, accountSettings.getGroupMethod())
 
-        // local setting
+        val result = accountSettings.getGroupMethod()
+
+        result shouldBe GroupMethod.GROUP_VCARDS
+    }
+
+    @Test
+    fun `getGroupMethod() returns stored value`() {
+        every { settingsManager.getString(KEY_CONTACT_GROUP_METHOD) } returns null
         store.putValue(KEY_CONTACT_GROUP_METHOD, "CATEGORIES")
-        assertEquals(GroupMethod.CATEGORIES, accountSettings.getGroupMethod())
 
-        // settings provider takes precedence over local setting
+        val result = accountSettings.getGroupMethod()
+
+        result shouldBe GroupMethod.CATEGORIES
+    }
+
+    @Test
+    fun `getGroupMethod() prefers value from settings provider`() {
         every { settingsManager.getString(KEY_CONTACT_GROUP_METHOD) } returns "GROUP_VCARDS"
-        assertEquals(GroupMethod.GROUP_VCARDS, accountSettings.getGroupMethod())
+        store.putValue(KEY_CONTACT_GROUP_METHOD, "CATEGORIES")
 
-        // invalid value -> default
+        val result = accountSettings.getGroupMethod()
+
+        result shouldBe GroupMethod.GROUP_VCARDS
+    }
+
+    @Test
+    fun `getGroupMethod() returns GROUP_VCARDS for invalid value`() {
         every { settingsManager.getString(KEY_CONTACT_GROUP_METHOD) } returns "INVALID"
-        assertEquals(GroupMethod.GROUP_VCARDS, accountSettings.getGroupMethod())
+
+        val result = accountSettings.getGroupMethod()
+
+        result shouldBe GroupMethod.GROUP_VCARDS
     }
 
     @Test
-    fun test_setGroupMethod() {
+    fun `setGroupMethod() stores value`() {
         accountSettings.setGroupMethod(GroupMethod.CATEGORIES)
-        assertEquals("CATEGORIES", store.getValue(KEY_CONTACT_GROUP_METHOD))
+
+        store.getValue(KEY_CONTACT_GROUP_METHOD) shouldBe "CATEGORIES"
     }
 
     @Test
-    fun test_getShowOnlyPersonal() {
-        // settings provider value 0 -> false, regardless of local setting
+    fun `getShowOnlyPersonal() is false for 0 from settings provider`() {
         every { settingsManager.getIntOrNull(KEY_SHOW_ONLY_PERSONAL) } returns 0
         store.putValue(KEY_SHOW_ONLY_PERSONAL, "1")
-        assertFalse(accountSettings.getShowOnlyPersonal())
 
-        // settings provider value 1 -> true
-        every { settingsManager.getIntOrNull(KEY_SHOW_ONLY_PERSONAL) } returns 1
-        assertTrue(accountSettings.getShowOnlyPersonal())
+        val result = accountSettings.getShowOnlyPersonal()
 
-        // no settings provider value -> fall back to local setting
-        every { settingsManager.getIntOrNull(KEY_SHOW_ONLY_PERSONAL) } returns null
-        assertTrue(accountSettings.getShowOnlyPersonal())
-
-        store.putValue(KEY_SHOW_ONLY_PERSONAL, null)
-        assertFalse(accountSettings.getShowOnlyPersonal())
+        result shouldBe false
     }
 
     @Test
-    fun test_getShowOnlyPersonalLocked() {
+    fun `getShowOnlyPersonal() is true for 1 from settings provider`() {
+        every { settingsManager.getIntOrNull(KEY_SHOW_ONLY_PERSONAL) } returns 1
+
+        val result = accountSettings.getShowOnlyPersonal()
+
+        result shouldBe true
+    }
+
+    @Test
+    fun `getShowOnlyPersonal() is true when stored locally`() {
+        every { settingsManager.getIntOrNull(KEY_SHOW_ONLY_PERSONAL) } returns null
+        store.putValue(KEY_SHOW_ONLY_PERSONAL, "1")
+
+        val result = accountSettings.getShowOnlyPersonal()
+
+        result shouldBe true
+    }
+
+    @Test
+    fun `getShowOnlyPersonal() is false by default`() {
+        every { settingsManager.getIntOrNull(KEY_SHOW_ONLY_PERSONAL) } returns null
+
+        val result = accountSettings.getShowOnlyPersonal()
+
+        result shouldBe false
+    }
+
+    @Test
+    fun `getShowOnlyPersonalLocked() is true for 0 from settings provider`() {
         every { settingsManager.getIntOrNull(KEY_SHOW_ONLY_PERSONAL) } returns 0
-        assertTrue(accountSettings.getShowOnlyPersonalLocked())
 
-        every { settingsManager.getIntOrNull(KEY_SHOW_ONLY_PERSONAL) } returns 1
-        assertTrue(accountSettings.getShowOnlyPersonalLocked())
+        val result = accountSettings.getShowOnlyPersonalLocked()
 
-        every { settingsManager.getIntOrNull(KEY_SHOW_ONLY_PERSONAL) } returns null
-        assertFalse(accountSettings.getShowOnlyPersonalLocked())
+        result shouldBe true
     }
 
     @Test
-    fun test_setShowOnlyPersonal() {
+    fun `getShowOnlyPersonalLocked() is true for 1 from settings provider`() {
+        every { settingsManager.getIntOrNull(KEY_SHOW_ONLY_PERSONAL) } returns 1
+
+        val result = accountSettings.getShowOnlyPersonalLocked()
+
+        result shouldBe true
+    }
+
+    @Test
+    fun `getShowOnlyPersonalLocked() is false without value from settings provider`() {
+        every { settingsManager.getIntOrNull(KEY_SHOW_ONLY_PERSONAL) } returns null
+
+        val result = accountSettings.getShowOnlyPersonalLocked()
+
+        result shouldBe false
+    }
+
+    @Test
+    fun `setShowOnlyPersonal() with true stores 1`() {
         accountSettings.setShowOnlyPersonal(true)
-        assertEquals("1", store.getValue(KEY_SHOW_ONLY_PERSONAL))
+
+        store.getValue(KEY_SHOW_ONLY_PERSONAL) shouldBe "1"
+    }
+
+    @Test
+    fun `setShowOnlyPersonal() with false removes value`() {
+        store.putValue(KEY_SHOW_ONLY_PERSONAL, "1")
 
         accountSettings.setShowOnlyPersonal(false)
-        assertNull(store.getValue(KEY_SHOW_ONLY_PERSONAL))
+
+        store.getValue(KEY_SHOW_ONLY_PERSONAL) shouldBe null
     }
 
     @Test
-    fun test_initialUserData() {
-        AccountSettings.initialUserData(null, null).let { userData ->
-            assertEquals(CURRENT_VERSION.toString(), userData[KEY_SETTINGS_VERSION])
+    fun `initialUserData() without arguments contains only version`() {
+        val result = AccountSettings.initialUserData(null, null)
 
-            // Credentials
-            assertNull(userData[AccountSettings.KEY_USERNAME])
-            assertNull(userData[AccountSettings.KEY_CERTIFICATE_ALIAS])
-            assertNull(userData[AccountSettings.KEY_AUTH_STATE])
-
-            // Preconfiguration URL
-            assertNull(userData[AccountSettings.KEY_PRECONFIGURATION_URL])
-        }
+        result shouldBe mapOf(KEY_SETTINGS_VERSION to CURRENT_VERSION.toString())
     }
 
     @Test
-    fun test_initialUserData_credentials() {
-        val credentials = Credentials("username", null, "alias", AuthState())
-        AccountSettings.initialUserData(credentials, null).let { userData ->
-            assertEquals(CURRENT_VERSION.toString(), userData[KEY_SETTINGS_VERSION])
+    fun `initialUserData() contains credentials except password`() {
+        val credentials = Credentials("username", "password".toSensitiveString(), "alias", AuthState())
 
-            // Credentials
-            assertEquals("username", userData[AccountSettings.KEY_USERNAME])
-            assertEquals("alias", userData[AccountSettings.KEY_CERTIFICATE_ALIAS])
-            assertEquals("{}", userData[AccountSettings.KEY_AUTH_STATE])
+        val result = AccountSettings.initialUserData(credentials, null)
 
-            // Preconfiguration URL
-            assertNull(userData[AccountSettings.KEY_PRECONFIGURATION_URL])
-        }
+        result shouldBe mapOf(
+            KEY_SETTINGS_VERSION to CURRENT_VERSION.toString(),
+            KEY_USERNAME to "username",
+            KEY_CERTIFICATE_ALIAS to "alias",
+            KEY_AUTH_STATE to "{}"
+        )
     }
 
     @Test
-    fun test_initialUserData_preconfigurationUrl() {
-        AccountSettings.initialUserData(null, "https://example.com").let { userData ->
-            assertEquals(CURRENT_VERSION.toString(), userData[KEY_SETTINGS_VERSION])
+    fun `initialUserData() contains preconfiguration URL`() {
+        val result = AccountSettings.initialUserData(null, "https://example.com")
 
-            // Credentials
-            assertNull(userData[AccountSettings.KEY_USERNAME])
-            assertNull(userData[AccountSettings.KEY_CERTIFICATE_ALIAS])
-            assertNull(userData[AccountSettings.KEY_AUTH_STATE])
-
-            // Preconfiguration URL
-            assertEquals("https://example.com", userData[AccountSettings.KEY_PRECONFIGURATION_URL])
-        }
+        result shouldBe mapOf(
+            KEY_SETTINGS_VERSION to CURRENT_VERSION.toString(),
+            KEY_PRECONFIGURATION_URL to "https://example.com"
+        )
     }
+
 }

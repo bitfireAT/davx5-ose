@@ -11,6 +11,7 @@ import at.bitfire.davdroid.accounts.AccountId
 import at.bitfire.davdroid.accounts.AndroidAccountManager
 import at.bitfire.davdroid.settings.AccountSettingsFactory
 import at.bitfire.davdroid.settings.AccountSettingsStore
+import at.bitfire.davdroid.sync.AutomaticSyncManager
 import at.bitfire.davdroid.sync.SyncDataType
 import at.bitfire.synctools.storage.TaskProvider
 import dagger.Binds
@@ -28,6 +29,7 @@ import javax.inject.Inject
 class AccountSettingsMigration14 @Inject constructor(
     private val accountSettingsFactory: AccountSettingsFactory,
     private val androidAccountManager: AndroidAccountManager,
+    private val automaticSyncManager: AutomaticSyncManager,
     private val logger: Logger
 ): AccountSettingsMigration {
 
@@ -57,6 +59,7 @@ class AccountSettingsMigration14 @Inject constructor(
         val accountSettings = accountSettingsFactory.createBlocking(accountId)
         val enabled: Boolean = accountSettings.getSyncInterval(dataType)?.let { syncInterval ->
             accountSettings.setSyncInterval(dataType, syncInterval)
+            automaticSyncManager.updateAutomaticSync(accountId, dataType)
             true
         } == true
         logger.info("PeriodicSyncWorker for $accountId/$dataType enabled=$enabled")

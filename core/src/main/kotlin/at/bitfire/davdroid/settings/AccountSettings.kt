@@ -7,7 +7,6 @@ import android.accounts.AccountManager
 import androidx.annotation.WorkerThread
 import at.bitfire.davdroid.accounts.AccountId
 import at.bitfire.davdroid.settings.migration.AccountSettingsMigration
-import at.bitfire.davdroid.sync.AutomaticSyncManager
 import at.bitfire.davdroid.sync.SyncDataType
 import at.bitfire.davdroid.sync.account.InvalidAccountException
 import at.bitfire.synctools.util.trimToNull
@@ -33,7 +32,6 @@ class AccountSettings @AssistedInject internal constructor(
     @Assisted val accountId: AccountId,
     @Assisted val abortOnMissingMigration: Boolean,
     @Assisted private val store: AccountSettingsStore,
-    private val automaticSyncManager: AutomaticSyncManager,
     private val logger: Logger,
     private val migrations: Map<Int, @JvmSuppressWildcards Provider<AccountSettingsMigration>>,
     private val settingsManager: SettingsManager
@@ -167,7 +165,9 @@ class AccountSettings @AssistedInject internal constructor(
     }
 
     /**
-     * Sets the sync interval for the given data type and updates the automatic sync.
+     * Sets the sync interval for the given data type.
+     *
+     * Note: Only updates the settings store, doesn't update the automatic sync.
      *
      * @param dataType              data type of the sync interval to set
      * @param seconds               sync interval in seconds; _null_ for no periodic sync
@@ -180,8 +180,6 @@ class AccountSettings @AssistedInject internal constructor(
         }
         val newValue = seconds ?: SYNC_INTERVAL_MANUALLY
         store.putValue(key, newValue.toString())
-
-        automaticSyncManager.updateAutomaticSync(accountId, dataType)
     }
 
     fun getSyncWifiOnly() =
@@ -190,9 +188,15 @@ class AccountSettings @AssistedInject internal constructor(
         else
             store.getValue(KEY_WIFI_ONLY) != null
 
+    /**
+     * Sets whether to sync only over WiFi.
+     *
+     * Note: Only updates the settings store, doesn't update the automatic sync.
+     *
+     * @param wiFiOnly   whether to sync only over WiFi
+     */
     fun setSyncWiFiOnly(wiFiOnly: Boolean) {
         store.putValue(KEY_WIFI_ONLY, if (wiFiOnly) "1" else null)
-        automaticSyncManager.updateAutomaticSync(accountId)
     }
 
     fun getSyncWifiOnlySSIDs(): List<String>? =

@@ -10,7 +10,6 @@ import at.bitfire.davdroid.settings.AccountSettings.Companion.CURRENT_VERSION
 import at.bitfire.davdroid.settings.AccountSettings.Companion.KEY_SETTINGS_VERSION
 import at.bitfire.davdroid.settings.InMemorySettingsStore
 import at.bitfire.davdroid.settings.SettingsManager
-import at.bitfire.davdroid.sync.AutomaticSyncManager
 import at.bitfire.davdroid.sync.account.TestAccount
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
@@ -31,9 +30,6 @@ class AccountSettingsMigrationTest {
     val hiltRule = HiltAndroidRule(this)
 
     private val store = InMemorySettingsStore()
-
-    @Inject
-    lateinit var automaticSyncManager: AutomaticSyncManager
 
     @Inject
     lateinit var logger: Logger
@@ -84,7 +80,6 @@ class AccountSettingsMigrationTest {
         accountId = accountId,
         abortOnMissingMigration = true,
         store = store,
-        automaticSyncManager = automaticSyncManager,
         logger = logger,
         migrations = migrations,
         settingsManager = settingsManager

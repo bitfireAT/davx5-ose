@@ -10,6 +10,7 @@ import at.bitfire.davdroid.di.qualifier.IoDispatcher
 import at.bitfire.davdroid.settings.AccountSettings
 import at.bitfire.davdroid.settings.AccountSettingsFactory
 import at.bitfire.davdroid.settings.Credentials
+import at.bitfire.davdroid.sync.AutomaticSyncManager
 import at.bitfire.davdroid.sync.ResyncType
 import at.bitfire.davdroid.sync.SyncDataType
 import at.bitfire.davdroid.sync.worker.SyncWorkerManager
@@ -26,6 +27,7 @@ class SetAccountSettingsUseCase @AssistedInject constructor(
     @Assisted private val accountId: AccountId,
     private val accountSettingsFactory: AccountSettingsFactory,
     @ApplicationScope private val appScope: CoroutineScope,
+    private val automaticSyncManager: AutomaticSyncManager,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     private val syncWorkerManager: SyncWorkerManager
 ) {
@@ -44,18 +46,22 @@ class SetAccountSettingsUseCase @AssistedInject constructor(
 
     suspend fun setContactsSyncInterval(syncInterval: Long) = updateSettings { accountSettings ->
         accountSettings.setSyncInterval(SyncDataType.CONTACTS, syncInterval.takeUnless { it == -1L })
+        automaticSyncManager.updateAutomaticSync(accountId, SyncDataType.CONTACTS)
     }
 
     suspend fun setCalendarSyncInterval(syncInterval: Long) = updateSettings { accountSettings ->
         accountSettings.setSyncInterval(SyncDataType.EVENTS, syncInterval.takeUnless { it == -1L })
+        automaticSyncManager.updateAutomaticSync(accountId, SyncDataType.EVENTS)
     }
 
     suspend fun setTasksSyncInterval(syncInterval: Long) = updateSettings { accountSettings ->
         accountSettings.setSyncInterval(SyncDataType.TASKS, syncInterval.takeUnless { it == -1L })
+        automaticSyncManager.updateAutomaticSync(accountId, SyncDataType.TASKS)
     }
 
     suspend fun setSyncWiFiOnly(wifiOnly: Boolean) = updateSettings { accountSettings ->
         accountSettings.setSyncWiFiOnly(wifiOnly)
+        automaticSyncManager.updateAutomaticSync(accountId)
     }
 
     suspend fun setSyncWifiOnlySSIDs(ssids: List<String>?) = updateSettings { accountSettings ->
