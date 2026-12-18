@@ -24,11 +24,14 @@ import at.bitfire.davdroid.settings.AccountSettings.Companion.KEY_WIFI_ONLY
 import at.bitfire.davdroid.settings.AccountSettings.Companion.KEY_WIFI_ONLY_SSIDS
 import at.bitfire.davdroid.sync.AutomaticSyncManager
 import at.bitfire.davdroid.sync.SyncDataType
+import at.bitfire.davdroid.sync.SyncNotificationManager
 import at.bitfire.synctools.util.SensitiveString.Companion.toSensitiveString
 import at.bitfire.synctools.vcard.GroupMethod
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import net.openid.appauth.AuthState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -39,20 +42,24 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.util.logging.Logger
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class AccountSettingsTest {
 
     private val store = InMemorySettingsStore(storage = mapOf(KEY_SETTINGS_VERSION to CURRENT_VERSION.toString()))
     private val settingsManager = mockk<SettingsManager>(relaxed = true)
     private val automaticSyncManager = mockk<AutomaticSyncManager>(relaxed = true)
+    private val syncNotificationManagerFactory = mockk<SyncNotificationManager.Factory>(relaxed = true)
     private val accountSettings = AccountSettings(
         accountId = LegacyAccount(Account("test", "test")),
         abortOnMissingMigration = false,
         store = store,
         automaticSyncManager = automaticSyncManager,
+        ioDispatcher = UnconfinedTestDispatcher(),
         logger = mockk<Logger>(relaxed = true),
         migrations = emptyMap(),
-        settingsManager = settingsManager
+        settingsManager = settingsManager,
+        syncNotificationManagerFactory = syncNotificationManagerFactory
     )
 
     @Test
