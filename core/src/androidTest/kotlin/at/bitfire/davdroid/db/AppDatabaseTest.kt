@@ -31,6 +31,9 @@ class AppDatabaseTest {
     @Inject
     lateinit var autoMigrations: Set<@JvmSuppressWildcards AutoMigrationSpec>
 
+    @Inject
+    lateinit var converters: Converters
+
     @Inject @ApplicationContext
     lateinit var context: Context
 
@@ -54,6 +57,7 @@ class AppDatabaseTest {
     fun testAllMigrations() = runTest {
         migrationTestHelper(context, emptyList()).createDatabase(8).close()     // no auto-migrations up to v8
         val migratedDb = Room.databaseBuilder(context, AppDatabase::class.java, DatabaseMigrationTest.DB_NAME)
+            .addTypeConverter(converters)
             .addMigrations(*manualMigrations.toTypedArray())
             .apply {
                 for (spec in autoMigrations)
