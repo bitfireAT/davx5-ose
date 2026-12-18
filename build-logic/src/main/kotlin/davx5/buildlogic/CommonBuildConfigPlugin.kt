@@ -7,9 +7,7 @@ package davx5.buildlogic
 import com.android.build.api.dsl.ApplicationExtension
 import com.android.build.api.dsl.CommonExtension
 import com.android.build.api.dsl.LibraryExtension
-import com.android.build.api.variant.AndroidComponentsExtension
 import com.android.build.api.variant.ApplicationAndroidComponentsExtension
-import com.android.build.api.variant.LibraryAndroidComponentsExtension
 import com.android.build.api.variant.ResValue
 import org.gradle.api.Plugin
 import org.gradle.api.Project
@@ -57,7 +55,7 @@ class CommonBuildConfigPlugin : Plugin<Project> {
                 }
 
                 // Derive the DB account type from the (variant-specific) application ID, so that variants
-                // and clones don't share the same account type. Overrides the library default.
+                // and clones don't share the same account type. Overrides the placeholder in core.
                 extensions.configure<ApplicationAndroidComponentsExtension> {
                     configureDbAccountTypeResource()
                 }
@@ -74,16 +72,23 @@ class CommonBuildConfigPlugin : Plugin<Project> {
                     // for every Android module
                     configureCommonAndroid()
                 }
-
-                // Default DB account type, so that libraries (core) can reference it. The application
-                // module overrides them with values derived from the actual application ID.
-                extensions.configure<LibraryAndroidComponentsExtension> {
-                    configureDbAccountTypeResource()
-                }
             }
 
             // 3. Keep Hilt working with the Kotlin version from the version catalog
             configureKotlinMetadataConstraint()
+        }
+    }
+
+    /**
+     * Creates the string resource `account_type_db` as `<applicationId>.account` on all variants.
+     * Overrides the placeholder in `core/src/main/res/values/strings.xml`.
+     */
+    private fun ApplicationAndroidComponentsExtension.configureDbAccountTypeResource() {
+        onVariants { variant ->
+            variant.resValues.put(
+                variant.makeResValueKey("string", "account_type_db"),
+                variant.applicationId.map { ResValue("$it.account", "The account type used by DB accounts") }
+            )
         }
     }
 
@@ -98,18 +103,6 @@ class CommonBuildConfigPlugin : Plugin<Project> {
                 .named("libs").findLibrary("kotlin-metadata-jvm")
                 .orElseThrow { IllegalStateException("Missing kotlin-metadata-jvm in version catalog") }
             dependencies.constraints.addProvider("ksp", kotlinMetadataJvm)
-        }
-    }
-
-    /**
-     * Creates the string resource `account_type_db` as: `<package id>.account` on all variants.
-     */
-    private fun AndroidComponentsExtension<*, *, *>.configureDbAccountTypeResource() {
-        onVariants { variant ->
-            variant.resValues.put(
-                variant.makeResValueKey("string", "account_type_db"),
-                variant.namespace.map { ResValue("$it.account", "The account type used by DB accounts") }
-            )
         }
     }
 

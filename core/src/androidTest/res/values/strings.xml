@@ -2,5 +2,8 @@
 <resources>
 
     <string name="app_name">Davx5Test</string>
+    <string name="account_type" translatable="false">at.bitfire.davdroid.test.account</string>
+    <string name="account_type_address_book" translatable="false">at.bitfire.davdroid.test.address_book</string>
+    <string name="account_type_db" translatable="false">at.bitfire.davdroid.test.account_db</string>
 
 </resources>
