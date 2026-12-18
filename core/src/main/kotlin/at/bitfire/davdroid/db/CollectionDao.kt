@@ -38,7 +38,6 @@ interface CollectionDao {
     @Query("SELECT * FROM collection WHERE pushTopic=:topic AND sync")
     suspend fun getSyncableByPushTopic(topic: String): Collection?
 
-    @Suppress("unused")     // for build variant
     @Query("SELECT * FROM collection WHERE sync")
     suspend fun getSyncCollections(): List<Collection>
 
