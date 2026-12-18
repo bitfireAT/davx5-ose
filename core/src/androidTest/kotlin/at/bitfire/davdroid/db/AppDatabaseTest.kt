@@ -8,16 +8,18 @@ import android.content.Context
 import androidx.room.Room
 import androidx.room.migration.AutoMigrationSpec
 import androidx.room.migration.Migration
-import androidx.room.testing.MigrationTestHelper
-import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
-import androidx.test.platform.app.InstrumentationRegistry
+import androidx.room.useWriterConnection
+import at.bitfire.davdroid.db.migration.DatabaseMigrationTest
+import at.bitfire.davdroid.db.migration.migrationTestHelper
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
+import io.kotest.matchers.string.shouldContain
+import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
-import java.util.logging.Logger
+import java.io.StringWriter
 import javax.inject.Inject
 
 @HiltAndroidTest
@@ -26,14 +28,14 @@ class AppDatabaseTest {
     @get:Rule
     val hiltRule = HiltAndroidRule(this)
 
+    @Inject
+    lateinit var autoMigrations: Set<@JvmSuppressWildcards AutoMigrationSpec>
+
     @Inject @ApplicationContext
     lateinit var context: Context
 
     @Inject
-    lateinit var autoMigrations: Set<@JvmSuppressWildcards AutoMigrationSpec>
-
-    @Inject
-    lateinit var logger: Logger
+    lateinit var db: AppDatabase
 
     @Inject
     lateinit var manualMigrations: Set<@JvmSuppressWildcards Migration>
@@ -45,35 +47,62 @@ class AppDatabaseTest {
 
 
     /**
-     * Creates a database with schema version 8 (the first exported one) and then migrates it to the latest version.
+     * Creates a database with schema version 8 (the first exported one) and then migrates it to the latest version
+     * like the app does (without driver). Room validates the resulting schema when opening.
      */
     @Test
-    fun testAllMigrations() {
-        // Create DB with v8
-        MigrationTestHelper(
-            InstrumentationRegistry.getInstrumentation(),
-            AppDatabase::class.java,
-            listOf(), // no auto migrations until v8
-            FrameworkSQLiteOpenHelperFactory()
-        ).createDatabase(TEST_DB, 8).close()
-
-        // open and migrate (to current version) database
-        Room.databaseBuilder(context, AppDatabase::class.java, TEST_DB)
-            // manual migrations
+    fun testAllMigrations() = runTest {
+        migrationTestHelper(context, emptyList()).createDatabase(8).close()     // no auto-migrations up to v8
+        val migratedDb = Room.databaseBuilder(context, AppDatabase::class.java, DatabaseMigrationTest.DB_NAME)
             .addMigrations(*manualMigrations.toTypedArray())
-            // auto-migrations that need to be specified explicitly
             .apply {
                 for (spec in autoMigrations)
                     addAutoMigrationSpec(spec)
             }
             .build()
-            .openHelper.writableDatabase    // this will run all migrations
-            .close()
+
+        try {
+            migratedDb.useWriterConnection { }      // opening runs all migrations and throws if one fails
+        } finally {
+            migratedDb.close()
+        }
+    }
+
+    @Test
+    fun testDump_ListsRows() = runTest {
+        db.serviceDao().insertOrReplaceBlocking(Service(id = 0, accountName = "test", type = Service.TYPE_CALDAV))
+
+        val dump = db.dumpToString()
+
+        dump shouldContain "service\n"
+        dump shouldContain "test"
+    }
+
+    @Test
+    fun testDump_IgnoredTable() = runTest {
+        db.serviceDao().insertOrReplaceBlocking(Service(id = 0, accountName = "test1", type = Service.TYPE_CALDAV))
+        db.serviceDao().insertOrReplaceBlocking(Service(id = 0, accountName = "test2", type = Service.TYPE_CALDAV))
+
+        val dump = db.dumpToString("service")
+
+        dump shouldContain "service: 2 row(s), data not listed here"
+    }
+
+    @Test
+    fun testDump_NullValue() = runTest {
+        db.serviceDao().insertOrReplaceBlocking(Service(id = 0, accountName = "test", type = Service.TYPE_CALDAV, principal = null))
+
+        val dump = db.dumpToString()
+
+        // NULL columns are rendered by TextTable as "—"
+        dump shouldContain "—"
     }
 
 
-    companion object {
-        const val TEST_DB = "test"
-    }
+    private suspend fun AppDatabase.dumpToString(vararg ignoreTables: String): String =
+        StringWriter().use {
+            dump(it, arrayOf(*ignoreTables))
+            return it.toString()
+        }
 
 }

@@ -285,6 +285,7 @@
     <string name="accounts_check_empty">No Android accounts found.</string>
     <string name="accounts_check_delete_title">Delete Android account?</string>
     <string name="accounts_check_delete_text"><![CDATA[Local data of the Android account %1$s (for instance calendars and task lists) will be removed from this device. Make sure that you have a <a href=\"%2$s\">backup</a> of data you still need.]]></string>
+    <string name="accounts_check_migrate_button">Migrate</string>
 
     <!-- AccountScreen -->
     <string name="account_invalid_account">Account has been removed</string>

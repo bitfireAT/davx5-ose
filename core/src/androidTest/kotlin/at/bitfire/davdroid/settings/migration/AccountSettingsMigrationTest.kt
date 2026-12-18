@@ -5,6 +5,7 @@
 package at.bitfire.davdroid.settings.migration
 
 import at.bitfire.davdroid.accounts.LegacyAccount
+import at.bitfire.davdroid.di.qualifier.ApplicationScope
 import at.bitfire.davdroid.di.qualifier.IoDispatcher
 import at.bitfire.davdroid.settings.AccountSettings
 import at.bitfire.davdroid.settings.AccountSettings.Companion.CURRENT_VERSION
@@ -16,10 +17,11 @@ import at.bitfire.davdroid.sync.SyncNotificationManager
 import at.bitfire.davdroid.sync.account.TestAccount
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
+import io.kotest.assertions.throwables.shouldThrowWithMessage
+import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import org.junit.After
-import org.junit.Assert.assertEquals
-import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -34,6 +36,10 @@ class AccountSettingsMigrationTest {
     val hiltRule = HiltAndroidRule(this)
 
     private val store = InMemorySettingsStore()
+
+    @Inject
+    @ApplicationScope
+    lateinit var applicationScope: CoroutineScope
 
     @Inject
     lateinit var automaticSyncManager: AutomaticSyncManager
@@ -68,44 +74,39 @@ class AccountSettingsMigrationTest {
         TestAccount.remove(accountId.androidAccount)
     }
 
+
     @Test
     fun runAllMigrations() {
         store.putValue(KEY_SETTINGS_VERSION, "6")
+        val accountSettings = createAccountSettings()
 
-        AccountSettings(
-            accountId = accountId,
-            abortOnMissingMigration = true,
-            store = store,
-            automaticSyncManager = automaticSyncManager,
-            ioDispatcher = ioDispatcher,
-            logger = logger,
-            migrations = migrations,
-            settingsManager = settingsManager,
-            syncNotificationManagerFactory = syncNotificationManagerFactory
-        )
+        accountSettings.initialize()
 
-        assertEquals(CURRENT_VERSION.toString(), store.getValue(KEY_SETTINGS_VERSION))
+        store.getValue(KEY_SETTINGS_VERSION) shouldBe CURRENT_VERSION.toString()
     }
 
     @Test
     fun testAbortOnMissingMigration() {
         store.putValue(KEY_SETTINGS_VERSION, "1")
+        val accountSettings = createAccountSettings()
 
-        try {
-            AccountSettings(
-                accountId = accountId,
-                abortOnMissingMigration = true,
-                store = store,
-                automaticSyncManager = automaticSyncManager,
-                ioDispatcher = ioDispatcher,
-                logger = logger,
-                migrations = migrations,
-                settingsManager = settingsManager,
-                syncNotificationManagerFactory = syncNotificationManagerFactory
-            )
-            fail("Expected exception")
-        } catch (e: IllegalArgumentException) {
-            assertEquals("Missing AccountSettings migration 1 → 2", e.message)
+        shouldThrowWithMessage<IllegalArgumentException>("Missing AccountSettings migration 1 → 2") {
+            accountSettings.initialize()
         }
     }
+
+
+    private fun createAccountSettings() = AccountSettings(
+        accountId = accountId,
+        abortOnMissingMigration = true,
+        store = store,
+        applicationScope = applicationScope,
+        automaticSyncManager = automaticSyncManager,
+        ioDispatcher = ioDispatcher,
+        logger = logger,
+        migrations = migrations,
+        settingsManager = settingsManager,
+        syncNotificationManagerFactory = syncNotificationManagerFactory
+    )
+
 }

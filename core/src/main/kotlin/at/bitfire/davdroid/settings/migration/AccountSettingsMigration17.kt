@@ -66,7 +66,7 @@ class AccountSettingsMigration17 @Inject constructor(
                     account.name == accountManager.getUserData(addressBookAccount, "real_account_name")
                 }
 
-            val accountSettings = accountSettingsFactory.create(accountId)
+            val accountSettings = accountSettingsFactory.createBlocking(accountId)
             val groupMethod = accountSettings.getGroupMethod()
 
             for (oldAddressBookAccount in oldAddressBookAccounts) {

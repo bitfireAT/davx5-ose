@@ -4,6 +4,7 @@
 
 package at.bitfire.davdroid.sync.worker
 
+import android.accounts.Account
 import android.content.Context
 import android.os.Build
 import androidx.annotation.IntDef
@@ -158,7 +159,7 @@ abstract class BaseSyncWorker(
             }
 
             // make sure that the (linked) Android account exists, for instance after it has been removed in system settings
-            try {
+            val systemAccount = try {
                 androidAccountProvider.provide(accountId)
             } catch (e: AccountOperationFailedException) {
                 logger.log(Level.WARNING, "Couldn't provide Android account for $accountId", e)
@@ -190,7 +191,7 @@ abstract class BaseSyncWorker(
             }
 
             val settings = syncSettingsProvider.create(accountSettings)
-            return doSyncWork(accountId, dataType, settings, syncNotificationManager)
+            return doSyncWork(accountId, systemAccount, dataType, settings, syncNotificationManager)
 
         } catch (e: CancellationException) {
             // Not an error: log it (so that it can be told apart from a failed sync) and pass it on to WorkManager.
@@ -208,6 +209,7 @@ abstract class BaseSyncWorker(
 
     suspend fun doSyncWork(
         accountId: AccountId,
+        systemAccount: Account,
         dataType: SyncDataType,
         settings: SyncSettings,
         syncNotificationManager: SyncNotificationManager
@@ -229,16 +231,16 @@ abstract class BaseSyncWorker(
         // What are we going to sync? Select syncer based on authority
         when (dataType) {
             SyncDataType.CONTACTS ->
-                addressBookSyncer.create(accountId, resyncType, syncFrameworkUpload, syncResult, settings)
+                addressBookSyncer.create(accountId, systemAccount, resyncType, syncFrameworkUpload, syncResult, settings)
             SyncDataType.EVENTS ->
-                calendarSyncer.create(accountId, resyncType, syncResult, settings)
+                calendarSyncer.create(accountId, systemAccount, resyncType, syncResult, settings)
             SyncDataType.TASKS -> {
                 when (val currentProvider = tasksAppManager.get().currentProvider()) {
                     TaskProvider.ProviderName.JtxBoard ->
-                        jtxSyncer.create(accountId, resyncType, syncResult, settings)
+                        jtxSyncer.create(accountId, systemAccount, resyncType, syncResult, settings)
                     TaskProvider.ProviderName.OpenTasks,
                     TaskProvider.ProviderName.TasksOrg ->
-                        taskSyncer.create(accountId, currentProvider, resyncType, syncResult, settings)
+                        taskSyncer.create(accountId, systemAccount, currentProvider, resyncType, syncResult, settings)
                     else -> {
                         logger.warning("No valid tasks provider found, aborting sync")
                         return Result.failure()

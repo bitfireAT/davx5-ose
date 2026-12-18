@@ -4,6 +4,6 @@
 
 package com.davx5.feature.featureflags.api
 
-interface FeatureFlagsProvider {
+fun interface FeatureFlagsProvider {
     fun getFeatureFlag(name: FeatureName): FeatureFlag
 }

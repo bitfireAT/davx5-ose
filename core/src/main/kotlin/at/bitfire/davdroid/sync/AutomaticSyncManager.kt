@@ -72,7 +72,7 @@ class AutomaticSyncManager @Inject constructor(
      */
     private fun updatePeriodicSyncWorker(accountId: AccountId, dataType: SyncDataType) {
         if (syncFrameworkSettingsUpdater.isAutomaticSyncPossible(accountId, dataType)) {
-            val accountSettings = accountSettingsFactory.create(accountId)
+            val accountSettings = accountSettingsFactory.createBlocking(accountId)
             val syncInterval = accountSettings.getSyncInterval(dataType)
             if (syncInterval != null) {
                 workerManager.enablePeriodic(accountId, dataType, syncInterval, accountSettings.getSyncWifiOnly())

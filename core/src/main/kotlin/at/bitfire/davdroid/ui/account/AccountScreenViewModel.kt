@@ -75,7 +75,7 @@ class AccountScreenViewModel @AssistedInject constructor(
      */
     private val accountSettings: AccountSettings? by lazy {
         try {
-            accountSettingsFactory.create(accountId)
+            accountSettingsFactory.createBlocking(accountId)
         } catch (_: InvalidAccountException) {
             null
         }

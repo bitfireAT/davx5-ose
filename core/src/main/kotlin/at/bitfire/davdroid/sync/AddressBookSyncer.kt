@@ -4,6 +4,7 @@
 
 package at.bitfire.davdroid.sync
 
+import android.accounts.Account
 import android.provider.ContactsContract
 import at.bitfire.davdroid.accounts.AccountId
 import at.bitfire.davdroid.db.Collection
@@ -29,6 +30,7 @@ import javax.inject.Provider
  */
 class AddressBookSyncer @AssistedInject constructor(
     @Assisted accountId: AccountId,
+    @Assisted systemAccount: Account,
     @Assisted resync: ResyncType?,
     @Assisted val syncFrameworkUpload: Boolean,
     @Assisted syncResult: SyncResult,
@@ -37,12 +39,13 @@ class AddressBookSyncer @AssistedInject constructor(
     addressBookStore: LocalAddressBookStore,
     private val contactsSyncManagerFactory: ContactsSyncManager.Factory,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher
-) : Syncer<LocalAddressBookStore, LocalAddressBook>(accountId, resync, syncResult, settings) {
+) : Syncer<LocalAddressBookStore, LocalAddressBook>(accountId, systemAccount, resync, syncResult, settings) {
 
     @AssistedFactory
     interface Factory {
         fun create(
             accountId: AccountId,
+            systemAccount: Account,
             resyncType: ResyncType?,
             syncFrameworkUpload: Boolean,
             syncResult: SyncResult,

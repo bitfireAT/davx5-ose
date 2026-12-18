@@ -114,7 +114,7 @@ class SyncFrameworkSettingsUpdater @Inject constructor(
     }
 
     private fun enableAuthority(accountId: AccountId, account: Account, dataType: SyncDataType, authority: String?) {
-        val syncInterval = accountSettingsFactory.create(accountId).getSyncInterval(dataType)
+        val syncInterval = accountSettingsFactory.createBlocking(accountId).getSyncInterval(dataType)
         val possibleAuthorities = dataType.possibleAuthorities()
         if (authority != null && syncInterval != null) {
             // enable given authority, but completely disable all other possible authorities
