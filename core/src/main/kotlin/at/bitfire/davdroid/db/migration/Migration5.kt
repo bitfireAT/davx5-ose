@@ -5,20 +5,24 @@
 package at.bitfire.davdroid.db.migration
 
 import androidx.room.migration.Migration
+import androidx.sqlite.SQLiteConnection
+import at.bitfire.davdroid.db.execSQL
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
 
-val Migration5 = Migration(4, 5) { db ->
-    db.execSQL("ALTER TABLE collections ADD COLUMN privWriteContent INTEGER DEFAULT 0 NOT NULL")
-    db.execSQL("UPDATE collections SET privWriteContent=NOT readOnly")
+val Migration5 = object: Migration(4, 5) {
+    override fun migrate(connection: SQLiteConnection) {
+        connection.execSQL("ALTER TABLE collections ADD COLUMN privWriteContent INTEGER DEFAULT 0 NOT NULL")
+        connection.execSQL("UPDATE collections SET privWriteContent=NOT readOnly")
 
-    db.execSQL("ALTER TABLE collections ADD COLUMN privUnbind INTEGER DEFAULT 0 NOT NULL")
-    db.execSQL("UPDATE collections SET privUnbind=NOT readOnly")
+        connection.execSQL("ALTER TABLE collections ADD COLUMN privUnbind INTEGER DEFAULT 0 NOT NULL")
+        connection.execSQL("UPDATE collections SET privUnbind=NOT readOnly")
 
-    // there's no DROP COLUMN in SQLite, so just keep the "readOnly" column
+        // there's no DROP COLUMN in SQLite, so just keep the "readOnly" column
+    }
 }
 
 @Module

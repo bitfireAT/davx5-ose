@@ -156,6 +156,7 @@ coil = ["coil-compose", "coil-ktor"]
 [plugins]
 android-application = { id = "com.android.application", version.ref = "android-agp" }
 android-library = { id = "com.android.library", version.ref = "android-agp" }
+androidx-room = { id = "androidx.room", version.ref = "room" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
 kotlin-power-assert = { id = "org.jetbrains.kotlin.plugin.power-assert", version.ref = "kotlin" }

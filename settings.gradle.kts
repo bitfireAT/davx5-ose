@@ -54,6 +54,9 @@ include(":features:feature-flags:template:api")
 include(":features:feature-flags:template:complex")
 include(":features:feature-flags:template:experimental")
 
+include(":features:feature-flags:migrate-legacy-accounts:api")
+include(":features:feature-flags:migrate-legacy-accounts:always-on")
+
 include(":features:feature-flags:new-account-system:api")
 include(":features:feature-flags:new-account-system:experimental")
 
