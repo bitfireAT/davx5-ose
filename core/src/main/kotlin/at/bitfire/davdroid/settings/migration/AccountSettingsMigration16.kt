@@ -46,7 +46,7 @@ class AccountSettingsMigration16 @Inject constructor(
             val pruneOp = WorkManager.getInstance(context).pruneWork()
             pruneOp.result.get()    // block until worker with old name is removed from DB
 
-            val accountSettings = accountSettingsFactory.create(accountId)
+            val accountSettings = accountSettingsFactory.createBlocking(accountId)
             val interval = accountSettings.getSyncInterval(dataType)
             if (interval != null) {
                 // There's a sync interval for this account/authority; a periodic sync worker should be there, too.

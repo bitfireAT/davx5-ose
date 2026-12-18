@@ -18,7 +18,6 @@ import at.bitfire.davdroid.resource.remote.CollectionSyncItem
 import at.bitfire.davdroid.resource.remote.InternalMemberState
 import at.bitfire.davdroid.resource.remote.TestWebDavCollection
 import at.bitfire.davdroid.resource.remote.WebDavCollection
-import at.bitfire.davdroid.settings.AccountSettings
 import at.bitfire.davdroid.sync.account.TestAccount
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.testing.BindValue
@@ -64,9 +63,6 @@ class SyncManagerTest {
 
     @get:Rule
     val mockKRule = MockKRule(this)
-
-    @Inject
-    lateinit var accountSettingsFactory: AccountSettings.Factory
 
     @Inject @ApplicationContext
     lateinit var context: Context

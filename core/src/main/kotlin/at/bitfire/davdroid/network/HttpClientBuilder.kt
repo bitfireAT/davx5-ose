@@ -239,7 +239,7 @@ class HttpClientBuilder private constructor(
      */
     @WorkerThread
     fun fromAccount(accountId: AccountId, authDomain: String? = null): HttpClientBuilder {
-        val accountSettings = accountSettingsFactory.create(accountId)
+        val accountSettings = accountSettingsFactory.createBlocking(accountId)
         return authenticate(
             domain = UrlUtils.hostToDomain(authDomain),
             getCredentials = {

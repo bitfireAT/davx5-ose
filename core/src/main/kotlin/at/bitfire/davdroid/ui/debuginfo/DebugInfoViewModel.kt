@@ -29,6 +29,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import io.ktor.http.URLProtocol
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.logging.Level
 import java.util.logging.Logger
@@ -101,7 +102,7 @@ class DebugInfoViewModel @AssistedInject constructor(
     }
 
     init {
-        viewModelScope.launch(ioDispatcher) {
+        viewModelScope.launch {
             generateDebugInfo(
                 syncAccountId = details.accountId,
                 syncDataType = details.syncDataType,
@@ -118,7 +119,7 @@ class DebugInfoViewModel @AssistedInject constructor(
      *
      * Note: Part of this method and all of its helpers (listed below) should probably be extracted in the future
      */
-    private fun generateDebugInfo(
+    private suspend fun generateDebugInfo(
         syncAccountId: AccountId?,
         syncDataType: String?,
         cause: Throwable?,
@@ -126,18 +127,18 @@ class DebugInfoViewModel @AssistedInject constructor(
         remoteResource: String?,
         timestamp: Long?
     ) {
-        val debugInfoFile = File(debugDirectory.getOrCreate(), FILE_DEBUG_INFO)
-        debugInfoFile.printWriter().use { writer ->
-            debugInfoGenerator(
-                syncAccountId = syncAccountId,
-                syncDataType = syncDataType,
-                cause = cause,
-                localResource = localResource,
-                remoteResource = remoteResource,
-                timestamp = timestamp,
-                writer = writer
-            )
+        val debugInfoFile = withContext(ioDispatcher) {
+            File(debugDirectory.getOrCreate(), FILE_DEBUG_INFO)
         }
+        debugInfoGenerator(
+            syncAccountId = syncAccountId,
+            syncDataType = syncDataType,
+            cause = cause,
+            localResource = localResource,
+            remoteResource = remoteResource,
+            timestamp = timestamp,
+            file = debugInfoFile
+        )
         uiState = uiState.copy(debugInfo = debugInfoFile)
     }
 

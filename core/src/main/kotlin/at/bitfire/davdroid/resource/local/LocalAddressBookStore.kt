@@ -105,6 +105,9 @@ class LocalAddressBookStore @Inject constructor(
             ?: throw IllegalArgumentException("Couldn't fetch DB service from collection")
         val accountId = accountRepository.getAccountIdFromService(service)
 
+        // before creating the address book account, so that failure/cancellation doesn't leave it half-configured
+        val accountSettings = accountSettingsFactory.create(accountId)
+
         val name = accountName(fromCollection)
         val addressBookAccount = addressBookAccountManager.create(
             accountId = accountId,
@@ -112,7 +115,6 @@ class LocalAddressBookStore @Inject constructor(
             collectionId = fromCollection.id
         ) ?: return null
 
-        val accountSettings = accountSettingsFactory.create(accountId)
         val addressBook = localAddressBookFactory.create(
             accountId = accountId,
             addressBookAccount = addressBookAccount,
@@ -129,7 +131,7 @@ class LocalAddressBookStore @Inject constructor(
     }
 
     override fun getAll(accountId: AccountId, client: LocalStorageClient): List<LocalAddressBook> {
-        val accountSettings = accountSettingsFactory.create(accountId)
+        val accountSettings = accountSettingsFactory.createBlocking(accountId)
         val groupMethod = accountSettings.getGroupMethod()
         return getAddressBookAccounts(accountId).map { addressBookAccount ->
             localAddressBookFactory.create(accountId, addressBookAccount, client, groupMethod)
