@@ -42,6 +42,9 @@ import at.bitfire.davdroid.ui.composable.Assistant
 import at.bitfire.davdroid.ui.setup.LoginInfo
 import at.bitfire.davdroid.ui.setup.LoginType
 import com.davx5.feature.preconfiguredsettings.shared.LocalizedException
+import com.davx5.feature.preconfiguredsettings.shared.ui.PreconfigurationOverrideFieldsHelp
+import com.davx5.feature.preconfiguredsettings.shared.ui.PreconfigurationPasswordOverrideField
+import com.davx5.feature.preconfiguredsettings.shared.ui.PreconfigurationUsernameOverrideField
 import io.ktor.http.parseUrl
 import at.bitfire.davdroid.R as oseR
 import com.davx5.feature.preconfiguredsettings.shared.R as sharedR
@@ -78,7 +81,8 @@ object PreconfiguredSettingsLogin : LoginType {
             }
         }
 
-        val error by viewModel.error.collectAsState()
+        val uiState by viewModel.uiState.collectAsState()
+        val errorState = uiState.error
         var url by remember { mutableStateOf("") }
 
         // Handle URL from intent
@@ -103,13 +107,12 @@ object PreconfiguredSettingsLogin : LoginType {
         }
 
         val context = LocalContext.current
-        LaunchedEffect(error) {
-            val error = error
-            if (error != null) {
-                val message = if (error is LocalizedException) {
-                    error.localizedMessage(context)
+        LaunchedEffect(errorState) {
+            if (errorState != null) {
+                val message = if (errorState is LocalizedException) {
+                    errorState.localizedMessage(context)
                 } else {
-                    error.localizedMessage ?: error.message ?: error.toString()
+                    errorState.localizedMessage ?: errorState.message ?: errorState.toString()
                 }
 
                 snackbarHostState.showSnackbar(message, duration = SnackbarDuration.Long)
@@ -174,6 +177,10 @@ object PreconfiguredSettingsLogin : LoginType {
 
                     Text(stringResource(sharedR.string.preconfigured_settings_scan_qr))
                 }
+
+                PreconfigurationOverrideFieldsHelp(uiState)
+                PreconfigurationUsernameOverrideField(uiState, viewModel::setUsername)
+                PreconfigurationPasswordOverrideField(uiState, viewModel::setPassword)
             }
         }
     }
