@@ -27,7 +27,11 @@ val Migration22 = Migration(21, 22) { db ->
     db.execSQL("DELETE FROM `principal` WHERE `serviceId` IN (SELECT `id` FROM `service` WHERE `accountId` IS NOT NULL)")
     db.execSQL("DELETE FROM `service` WHERE `accountId` IS NOT NULL")
 
-    db.execSQL("ALTER TABLE `account` ADD COLUMN `systemAccountId` TEXT NOT NULL")
+    // Can't use ALTER TABLE ... ADD COLUMN ... NOT NULL (without default): SQLite < 3.3x (e.g. Android 10) rejects it
+    // even when the table is empty. The table is empty now, so we can simply recreate it (this also drops its indices).
+    db.execSQL("DROP TABLE `account`")
+    db.execSQL("CREATE TABLE IF NOT EXISTS `account` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `systemAccountId` TEXT NOT NULL)")
+    db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_account_name` ON `account` (`name`)")
     db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_account_systemAccountId` ON `account` (`systemAccountId`)")
 
     foreignKeyCheck(db, "account")
