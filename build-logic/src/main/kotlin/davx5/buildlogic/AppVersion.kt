@@ -27,7 +27,7 @@ package davx5.buildlogic
  */
 object AppVersion {
 
-    const val CODE: Int = 405230001
-    const val NAME: String = "4.5.23"
+    const val CODE: Int = 405240000
+    const val NAME: String = "4.5.24"
 
 }
