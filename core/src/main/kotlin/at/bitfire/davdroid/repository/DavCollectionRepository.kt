@@ -4,6 +4,7 @@
 
 package at.bitfire.davdroid.repository
 
+import android.annotation.SuppressLint
 import android.content.Context
 import at.bitfire.dav4jvm.XmlUtils
 import at.bitfire.dav4jvm.XmlUtils.insertTag
@@ -67,6 +68,12 @@ class DavCollectionRepository @Inject constructor(
      * Returns the total number of collections in all accounts that are user enabled for synchronization.
      */
     suspend fun countSyncEnabled() = dao.countSyncEnabled()
+
+    /**
+     * Returns all collections that are user enabled for synchronization.
+     */
+    @SuppressLint("unused")     // davx5-managed
+    suspend fun getSyncCollections() = dao.getSyncCollections()
 
     /**
      * Determines the amount of sync-enabled push capable collections in all accounts combined.
