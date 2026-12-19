@@ -43,6 +43,8 @@ include(":app-ose")
 include(":core")
 include(":synctools")
 
+include(":features:backup-transfer:api")
+
 include(":features:experimental-settings:api")
 include(":features:experimental-settings:shared")
 include(":features:experimental-settings:ui")
