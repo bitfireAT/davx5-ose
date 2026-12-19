@@ -474,7 +474,8 @@ class DebugInfoGenerator @Inject constructor(
      */
     private suspend fun dumpAccount(accountId: AccountId, writer: Writer) {
         val accountName = accountRepository.getAccountName(accountId)
-        writer.append("\n\n - Account: ${accountName}\n")
+        writer.append("\n\n - Account: $accountName (ID: $accountId)\n")
+
         val accountSettings = accountSettingsFactory.create(accountId)
         val account = androidAccountManager.getAndroidAccount(accountId)
 
