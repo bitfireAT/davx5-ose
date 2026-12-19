@@ -2,6 +2,8 @@
  * Copyright © All Contributors. See LICENSE and AUTHORS in the root directory for details.
  */
 
+import davx5.buildlogic.CommonBuildConfigPlugin
+
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.androidx.room)
@@ -84,10 +86,12 @@ android {
             localDevices {
                 create("virtual") {
                     device = "Pixel 3"
-                    // TBD: API level 35 and higher causes network tests to fail sometimes, see https://github.com/bitfireAT/davx5-ose/issues/1525
-                    // Suspected reason: https://developer.android.com/about/versions/15/behavior-changes-all#background-network-access
-                    apiLevel = 34
-                    systemImageSource = "aosp-atd"
+                    // read API level from environment variable; use target SDK if it's not set or not a number
+                    apiLevel = System.getenv("API_LEVEL")?.toIntOrNull() ?: CommonBuildConfigPlugin.TARGET_SDK
+                    // ATD images are available since API level 30
+                    systemImageSource = if (apiLevel > 30) "aosp-atd" else "aosp"
+                    require64Bit = true
+                    testedAbi = "x86_64"
                 }
             }
         }

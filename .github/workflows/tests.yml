@@ -87,8 +87,16 @@ jobs:
 
   core_instrumented_tests:
     needs: compile
-    name: Instrumented tests
+    name: Instrumented tests (API ${{ matrix.api-level }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false    # always show the results for all API levels
+      matrix:
+        api-level:
+          - 28            # Android 9, lowest version supported by MockK (object/static mocks, final classes)
+          - targetSdk     # resolved in core/build.gradle.kts
+    env:
+      API_LEVEL: ${{ matrix.api-level }}
     steps:
       - uses: actions/checkout@v7
         with:
