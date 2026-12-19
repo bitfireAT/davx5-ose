@@ -12,6 +12,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.nio.charset.StandardCharsets
+import java.security.GeneralSecurityException
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -55,15 +56,28 @@ class CredentialCipher @Inject constructor(
      * @param payload IV followed by ciphertext (as returned by [encryptBytes])
      */
     suspend fun decryptBytes(payload: ByteArray, associatedData: ByteArray? = null): ByteArray = withContext(ioDispatcher) {
-        require(payload.size > GCM_IV_LENGTH_BYTES) { "Invalid encrypted payload size" }
-        val iv = payload.copyOfRange(0, GCM_IV_LENGTH_BYTES)
-        val ciphertext = payload.copyOfRange(GCM_IV_LENGTH_BYTES, payload.size)
+        if (payload.size <= GCM_IV_LENGTH_BYTES)
+            throw CredentialDecryptionException("Invalid encrypted payload size")
 
-        val cipher = Cipher.getInstance(TRANSFORMATION).apply {
-            init(Cipher.DECRYPT_MODE, getOrCreateSecretKey(), GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv))
-            if (associatedData != null) updateAAD(associatedData)
+        // never create a key when decrypting: a new key could never decrypt existing data
+        val key = try {
+            getSecretKey() ?: throw CannotDecryptWithoutSecretKeyException("Encryption key not found (lost after restore?)")
+        } catch (e: GeneralSecurityException) {
+            throw CannotDecryptWithoutSecretKeyException("Couldn't fetch encryption key from Keystore", e)
         }
-        cipher.doFinal(ciphertext)
+        try {
+            val iv = payload.copyOfRange(0, GCM_IV_LENGTH_BYTES)
+            val ciphertext = payload.copyOfRange(GCM_IV_LENGTH_BYTES, payload.size)
+
+            val cipher = Cipher.getInstance(TRANSFORMATION).apply {
+                init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv))
+                if (associatedData != null) updateAAD(associatedData)
+            }
+            cipher.doFinal(ciphertext)
+        } catch (e: GeneralSecurityException) {
+            // wrong key, wrong associated data, tampered/corrupt data, invalidated key, ...
+            throw CredentialDecryptionException("Couldn't decrypt data", e)
+        }
     }
 
     suspend fun encryptSecret(plainSecret: String, associatedData: ByteArray? = null): ByteArray =
@@ -72,10 +86,14 @@ class CredentialCipher @Inject constructor(
     suspend fun decryptSecret(payload: ByteArray, associatedData: ByteArray? = null): String =
         String(decryptBytes(payload, associatedData), StandardCharsets.UTF_8)
 
+    private suspend fun getSecretKey(): SecretKey? = withContext(ioDispatcher) {
+        val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+        (keyStore.getEntry(KEY_ALIAS, null) as? KeyStore.SecretKeyEntry)?.secretKey
+    }
+
     /** Blocking Keystore access, so only call from [ioDispatcher]. */
     private suspend fun getOrCreateSecretKey(): SecretKey = keyCreationLock.withLock {
-        val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
-        val existing = (keyStore.getEntry(KEY_ALIAS, null) as? KeyStore.SecretKeyEntry)?.secretKey
+        val existing = getSecretKey()
         if (existing != null)
             return@withLock existing
 
@@ -101,3 +119,13 @@ class CredentialCipher @Inject constructor(
         const val GCM_TAG_LENGTH_BITS = 128
     }
 }
+
+/**
+ * Stored data can't be decrypted, for instance because the Keystore key is lost (device restore) or the data is corrupt.
+ */
+open class CredentialDecryptionException(message: String, cause: Throwable? = null) : Exception(message, cause)
+
+class CannotDecryptWithoutSecretKeyException(
+    message: String,
+    cause: Throwable? = null
+) : CredentialDecryptionException(message, cause)

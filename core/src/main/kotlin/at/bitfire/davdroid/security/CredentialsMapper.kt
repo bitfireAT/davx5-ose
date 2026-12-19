@@ -7,6 +7,7 @@ package at.bitfire.davdroid.security
 import at.bitfire.davdroid.settings.Credentials
 import at.bitfire.synctools.util.SensitiveString.Companion.toSensitiveString
 import net.openid.appauth.AuthState
+import org.json.JSONException
 import java.nio.charset.StandardCharsets
 import javax.inject.Inject
 
@@ -20,13 +21,22 @@ class CredentialsMapper @Inject constructor(
     private val cipher: CredentialCipher
 ) {
 
+    /**
+     * @throws CredentialDecryptionException if the credentials can't be decrypted or parsed
+     */
     suspend fun decrypt(encrypted: EncryptedCredentials, mountId: Long): Credentials {
         val password = encrypted.password
             ?.let { cipher.decryptSecret(it, passwordAad(mountId)) }
             ?.toSensitiveString()
         val authState = encrypted.authState
             ?.let { cipher.decryptSecret(it, authStateAad(mountId)) }
-            ?.let { AuthState.jsonDeserialize(it) }
+            ?.let {
+                try {
+                    AuthState.jsonDeserialize(it)
+                } catch (e: JSONException) {
+                    throw CredentialDecryptionException("Couldn't parse decrypted auth state", e)
+                }
+            }
 
         return Credentials(encrypted.username, password, encrypted.certificateAlias, authState)
     }

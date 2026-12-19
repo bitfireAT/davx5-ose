@@ -34,9 +34,8 @@ class Converters @Inject constructor(private val logger: Logger) {
             try {
                 Json.decodeFromString(EncryptedCredentials.serializer(), it)
             } catch (e: Exception) {
-                // Don't let one unreadable value (decryption failed, for instance when the key is lost after a device restore,
-                // or corrupt data) make the whole table unreadable. Requests then are sent without credentials, so that the
-                // user is asked to authenticate again.
+                // Don't let one corrupt value make the whole table unreadable. (Decryption failures are
+                // handled in WebDavMountRepository.getCredentials.)
                 logger.log(Level.WARNING, "Couldn't read stored credentials", e)
                 null
             }
