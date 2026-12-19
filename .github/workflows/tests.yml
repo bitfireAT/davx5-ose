@@ -65,8 +65,13 @@ jobs:
           cache-encryption-key: ${{ secrets.gradle_encryption_key }}
           gradle-home-cache-excludes: caches/build-cache-1  # don't cache local build cache because we use a remote cache
 
+      # also compile tests, so that the test jobs can take everything from the build cache
       - name: Compile
-        run: ./gradlew app-ose:assembleDebug
+        run: |
+          ./gradlew \
+            app-ose:assembleDebug \
+            core:assembleDebugUnitTest core:assembleDebugAndroidTest \
+            synctools:assembleDebugUnitTest synctools:assembleDebugAndroidTest
 
   core_unit_tests:
     needs: compile
