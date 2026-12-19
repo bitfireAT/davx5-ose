@@ -23,7 +23,7 @@ env:
 
 jobs:
   test_params:
-    name: Test parameters
+    name: Extract parameters
     runs-on: ubuntu-latest
     outputs:
       synctools: ${{ steps.filter_synctools.outputs.synctools }}
@@ -133,13 +133,6 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-
-      # The AOSP image for API 28 needs the SDK preview license, which is not accepted on the runner by default.
-      # The hash is the SHA-1 of the license text (whitespace normalized). After accepting the license in Android Studio,
-      # it can be found in <Android SDK>/licenses/android-sdk-preview-license.
-      - name: Accept SDK preview license
-        if: ${{ matrix.api-level <= 30 }}
-        run: printf '\n84831b9409646a918e30573bab4c9c91346d8abd\n' >> "$ANDROID_HOME/licenses/android-sdk-preview-license"
 
       - name: Instrumented tests
         # currently no instrumented tests for app-ose
@@ -252,13 +245,6 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-
-      # The AOSP image for API 28 needs the SDK preview license, which is not accepted on the runner by default.
-      # The hash is the SHA-1 of the license text (whitespace normalized). After accepting the license in Android Studio,
-      # it can be found in <Android SDK>/licenses/android-sdk-preview-license.
-      - name: Accept SDK preview license
-        if: ${{ matrix.api-level <= 30 }}
-        run: printf '\n84831b9409646a918e30573bab4c9c91346d8abd\n' >> "$ANDROID_HOME/licenses/android-sdk-preview-license"
 
       - name: Instrumented tests
         timeout-minutes: 30
