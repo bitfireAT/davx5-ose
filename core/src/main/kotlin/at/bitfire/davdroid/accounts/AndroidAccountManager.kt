@@ -166,13 +166,10 @@ class AndroidAccountManager @Inject constructor(
      * Checks whether the given Android account is orphaned, i.e. not linked to an existing DB account.
      */
     suspend fun isOrphaned(account: Account): Boolean {
-        val systemAccountId = getSystemAccountId(account)
+        val systemAccountId = withContext(ioDispatcher) {
+            getSystemAccountId(account)
+        }
         return systemAccountId == null || dbAccountDao.getFromSystemAccountId(systemAccountId) == null
-    }
-
-    fun isOrphanedBlocking(account: Account): Boolean {
-        val systemAccountId = getSystemAccountId(account)
-        return systemAccountId == null || dbAccountDao.getFromSystemAccountIdBlocking(systemAccountId) == null
     }
 
     /**
@@ -277,15 +274,16 @@ class AndroidAccountManager @Inject constructor(
         .distinctUntilChanged()     // after mapping, because a removed and re-created account with the same name can have another linked ID
         .flowOn(ioDispatcher)     // registering the listener and reading user data cause I/O
 
-    @WorkerThread
-    fun getAll(): List<AndroidAccountInfo> {
-        val accountManager = accountManager.get()
-        return buildList {
-            for (account in accountManager.getAccountsByType(legacyAccountType)) {
-                add(AndroidAccountInfo(account, isLegacy = true))
-            }
-            for (account in accountManager.getAccountsByType(dbAccountType)) {
-                add(AndroidAccountInfo(account, isLegacy = false))
+    suspend fun getAll(): List<AndroidAccountInfo> {
+        return withContext(ioDispatcher) {
+            val accountManager = accountManager.get()
+            buildList {
+                for (account in accountManager.getAccountsByType(legacyAccountType)) {
+                    add(AndroidAccountInfo(account, isLegacy = true))
+                }
+                for (account in accountManager.getAccountsByType(dbAccountType)) {
+                    add(AndroidAccountInfo(account, isLegacy = false))
+                }
             }
         }
     }
