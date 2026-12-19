@@ -22,30 +22,14 @@ env:
   JAVA_VERSION: 21   # keep in sync with gradle/gradle-daemon-jvm.properties
 
 jobs:
-  check_changes:
-    name: Check module changes
+  test_params:
+    name: Test parameters
     runs-on: ubuntu-latest
     outputs:
       synctools: ${{ steps.filter_synctools.outputs.synctools }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: dorny/paths-filter@v4
-        id: filter_synctools
-        with:
-          filters: |
-            synctools:
-              - 'synctools/**'
-              - 'gradle/libs.versions.toml'
-
-  compile:
-    name: Compile
-    runs-on: ubuntu-latest
-    outputs:
       target_sdk: ${{ steps.target_sdk.outputs.target_sdk }}
     steps:
       - uses: actions/checkout@v7
-        with:
-          submodules: recursive   # translations live in the l10n submodule
 
       - name: Get target SDK (for instrumented tests)
         id: target_sdk
@@ -53,6 +37,23 @@ jobs:
           target_sdk=$(grep -oP 'const val TARGET_SDK = \K\d+' build-logic/src/main/kotlin/davx5/buildlogic/CommonBuildConfigPlugin.kt)
           echo "target_sdk=$target_sdk" >> "$GITHUB_OUTPUT"
 
+      - name: Check for synctools changes
+        uses: dorny/paths-filter@v4
+        id: filter_synctools
+        with:
+          filters: |
+            synctools:
+              - 'build-logic/**'
+              - 'synctools/**'
+              - 'gradle/libs.versions.toml'
+
+  compile:
+    name: Compile
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive   # translations live in the l10n submodule
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -95,15 +96,14 @@ jobs:
             core:testDebugUnitTest
 
   core_instrumented_tests:
-    needs: compile
+    needs: [ test_params, compile ]
     name: Instrumented tests (API ${{ matrix.api-level }})
     runs-on: ubuntu-latest
     strategy:
-      fail-fast: false    # always show the results for all API levels
       matrix:
         api-level:
           - 28  # Android 9, lowest version supported by MockK (object/static mocks, final classes)
-          - ${{ needs.compile.outputs.target_sdk }}
+          - ${{ needs.test_params.outputs.target_sdk }}
     env:
       API_LEVEL: ${{ matrix.api-level }}
     steps:
@@ -134,14 +134,21 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      # The AOSP image for API 28 needs the SDK preview license, which is not accepted on the runner by default.
+      # The hash is the SHA-1 of the license text (whitespace normalized). After accepting the license in Android Studio,
+      # it can be found in <Android SDK>/licenses/android-sdk-preview-license.
+      - name: Accept SDK preview license
+        if: ${{ matrix.api-level <= 30 }}
+        run: printf '\n84831b9409646a918e30573bab4c9c91346d8abd\n' >> "$ANDROID_HOME/licenses/android-sdk-preview-license"
+
       - name: Instrumented tests
         # currently no instrumented tests for app-ose
         timeout-minutes: 30
         run: ./gradlew core:virtualCheck
 
   synctools_unit_tests:
-    needs: [ check_changes, compile ]
-    if: ${{ needs.check_changes.outputs.synctools == 'true' }}
+    needs: [ test_params, compile ]
+    if: ${{ needs.test_params.outputs.synctools == 'true' }}
     name: Unit tests (synctools)
     runs-on: ubuntu-latest
     steps:
@@ -164,18 +171,17 @@ jobs:
             synctools:testDebugUnitTest
 
   synctools_instrumented_tests:
-    needs: [ check_changes, compile ]
-    if: ${{ needs.check_changes.outputs.synctools == 'true' }}
+    needs: [ test_params, compile ]
+    if: ${{ needs.test_params.outputs.synctools == 'true' }}
     name: Instrumented tests (synctools, API ${{ matrix.api-level }})
     runs-on: ubuntu-latest
     strategy:
       matrix:
         api-level:
-          # - 24  # Android 7 (minSdk level; not supported by gradle-managed devices)
-          # - 27  # the lowest supported version by GMD; doesn't work for some reason
-          - 30  # Android 11   # Android 11 is the latest version where calendar provider doesn't match millisecond occurrences of recurring events
-          - 32  # Android 12L  # Android 12 is the first version where calendar provider matches millisecond occurrences of recurring events
-          - 35  # Android 15   # use latest SDK that has an AOSP image here
+          # Android <9 is not supported because of MockK
+          - 28  # Android 9 (calendar provider doesn't match millisecond occurrences of recurring events until Android 11)
+          - 32  # Android 12L (calendar provider matches millisecond occurrences of recurring events since Android 12)
+          - ${{ needs.test_params.outputs.target_sdk }}
     env:
       apk-dir: synctools/apk
       fdroid-packages: "at.techbee.jtx org.dmfs.tasks org.tasks"
@@ -246,6 +252,13 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+
+      # The AOSP image for API 28 needs the SDK preview license, which is not accepted on the runner by default.
+      # The hash is the SHA-1 of the license text (whitespace normalized). After accepting the license in Android Studio,
+      # it can be found in <Android SDK>/licenses/android-sdk-preview-license.
+      - name: Accept SDK preview license
+        if: ${{ matrix.api-level <= 30 }}
+        run: printf '\n84831b9409646a918e30573bab4c9c91346d8abd\n' >> "$ANDROID_HOME/licenses/android-sdk-preview-license"
 
       - name: Instrumented tests
         timeout-minutes: 30
