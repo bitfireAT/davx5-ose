@@ -86,7 +86,7 @@ android {
             localDevices {
                 create("virtual") {
                     device = "Pixel 3"
-                    // read API level from environment variable; use target SDK if it's not set or not a number
+                    // read API level from environment variable, fallback to target SDK
                     apiLevel = System.getenv("API_LEVEL")?.toIntOrNull() ?: CommonBuildConfigPlugin.TARGET_SDK
                     // ATD images are available since API level 30
                     systemImageSource = if (apiLevel > 30) "aosp-atd" else "aosp"

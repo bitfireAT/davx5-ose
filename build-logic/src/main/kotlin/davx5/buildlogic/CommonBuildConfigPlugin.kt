@@ -177,7 +177,7 @@ class CommonBuildConfigPlugin : Plugin<Project> {
 
     companion object {
 
-        /** Target SDK of the apps, also used as API level for instrumented tests. */
+        /** Target SDK of the apps, also used for instrumented tests (grep-ed by `tests.yml`). */
         const val TARGET_SDK = 37     // Android 17
 
     }

@@ -40,10 +40,19 @@ jobs:
   compile:
     name: Compile
     runs-on: ubuntu-latest
+    outputs:
+      target_sdk: ${{ steps.target_sdk.outputs.target_sdk }}
     steps:
       - uses: actions/checkout@v7
         with:
           submodules: recursive   # translations live in the l10n submodule
+
+      - name: Get target SDK (for instrumented tests)
+        id: target_sdk
+        run: |
+          target_sdk=$(grep -oP 'const val TARGET_SDK = \K\d+' build-logic/src/main/kotlin/davx5/buildlogic/CommonBuildConfigPlugin.kt)
+          echo "target_sdk=$target_sdk" >> "$GITHUB_OUTPUT"
+
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -93,8 +102,8 @@ jobs:
       fail-fast: false    # always show the results for all API levels
       matrix:
         api-level:
-          - 28            # Android 9, lowest version supported by MockK (object/static mocks, final classes)
-          - targetSdk     # resolved in core/build.gradle.kts
+          - 28  # Android 9, lowest version supported by MockK (object/static mocks, final classes)
+          - ${{ needs.compile.outputs.target_sdk }}
     env:
       API_LEVEL: ${{ matrix.api-level }}
     steps:
