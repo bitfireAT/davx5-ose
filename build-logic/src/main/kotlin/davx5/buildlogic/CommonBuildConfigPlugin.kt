@@ -47,7 +47,7 @@ class CommonBuildConfigPlugin : Plugin<Project> {
                     configureCommonAndroid()
 
                     // only for Android applications
-                    defaultConfig.targetSdk = 37    // Android 17
+                    defaultConfig.targetSdk = TARGET_SDK
 
                     // take app version from dedicated object
                     defaultConfig.versionCode = AppVersion.CODE
@@ -172,6 +172,14 @@ class CommonBuildConfigPlugin : Plugin<Project> {
                 "--add-opens=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED"
             )
         }
+    }
+
+
+    companion object {
+
+        /** Target SDK of the apps, also used for instrumented tests (grep-ed by `tests.yml`). */
+        const val TARGET_SDK = 37     // Android 17
+
     }
 
 }

@@ -22,18 +22,28 @@ env:
   JAVA_VERSION: 21   # keep in sync with gradle/gradle-daemon-jvm.properties
 
 jobs:
-  check_changes:
-    name: Check module changes
+  test_params:
+    name: Extract parameters
     runs-on: ubuntu-latest
     outputs:
       synctools: ${{ steps.filter_synctools.outputs.synctools }}
+      target_sdk: ${{ steps.target_sdk.outputs.target_sdk }}
     steps:
       - uses: actions/checkout@v7
-      - uses: dorny/paths-filter@v4
+
+      - name: Get target SDK (for instrumented tests)
+        id: target_sdk
+        run: |
+          target_sdk=$(grep -oP 'const val TARGET_SDK = \K\d+' build-logic/src/main/kotlin/davx5/buildlogic/CommonBuildConfigPlugin.kt)
+          echo "target_sdk=$target_sdk" >> "$GITHUB_OUTPUT"
+
+      - name: Check for synctools changes
+        uses: dorny/paths-filter@v4
         id: filter_synctools
         with:
           filters: |
             synctools:
+              - 'build-logic/**'
               - 'synctools/**'
               - 'gradle/libs.versions.toml'
 
@@ -86,9 +96,16 @@ jobs:
             core:testDebugUnitTest
 
   core_instrumented_tests:
-    needs: compile
-    name: Instrumented tests
+    needs: [ test_params, compile ]
+    name: Instrumented tests (API ${{ matrix.api-level }})
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        api-level:
+          - 28  # Android 9, lowest version supported by MockK (object/static mocks, final classes)
+          - ${{ needs.test_params.outputs.target_sdk }}
+    env:
+      API_LEVEL: ${{ matrix.api-level }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -123,8 +140,8 @@ jobs:
         run: ./gradlew core:virtualCheck
 
   synctools_unit_tests:
-    needs: [ check_changes, compile ]
-    if: ${{ needs.check_changes.outputs.synctools == 'true' }}
+    needs: [ test_params, compile ]
+    if: ${{ needs.test_params.outputs.synctools == 'true' }}
     name: Unit tests (synctools)
     runs-on: ubuntu-latest
     steps:
@@ -147,18 +164,17 @@ jobs:
             synctools:testDebugUnitTest
 
   synctools_instrumented_tests:
-    needs: [ check_changes, compile ]
-    if: ${{ needs.check_changes.outputs.synctools == 'true' }}
+    needs: [ test_params, compile ]
+    if: ${{ needs.test_params.outputs.synctools == 'true' }}
     name: Instrumented tests (synctools, API ${{ matrix.api-level }})
     runs-on: ubuntu-latest
     strategy:
       matrix:
         api-level:
-          # - 24  # Android 7 (minSdk level; not supported by gradle-managed devices)
-          # - 27  # the lowest supported version by GMD; doesn't work for some reason
-          - 30  # Android 11   # Android 11 is the latest version where calendar provider doesn't match millisecond occurrences of recurring events
-          - 32  # Android 12L  # Android 12 is the first version where calendar provider matches millisecond occurrences of recurring events
-          - 35  # Android 15   # use latest SDK that has an AOSP image here
+          # Android <9 is not supported because of MockK
+          - 28  # Android 9 (calendar provider doesn't match millisecond occurrences of recurring events until Android 11)
+          - 32  # Android 12L (calendar provider matches millisecond occurrences of recurring events since Android 12)
+          - ${{ needs.test_params.outputs.target_sdk }}
     env:
       apk-dir: synctools/apk
       fdroid-packages: "at.techbee.jtx org.dmfs.tasks org.tasks"
