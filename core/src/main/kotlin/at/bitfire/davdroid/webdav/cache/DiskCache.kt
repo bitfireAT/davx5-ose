@@ -70,7 +70,7 @@ class DiskCache(
      *
      * @return the file that contains the value
      */
-    suspend fun getFileOrPut(key: String, generate: () -> ByteArray?): File? = keyMutex.withLock(key) {
+    suspend fun getFileOrPut(key: String, generate: suspend () -> ByteArray?): File? = keyMutex.withLock(key) {
         withContext(Dispatchers.IO) {
             val file = File(cacheDir, key)
             if (file.exists()) {
