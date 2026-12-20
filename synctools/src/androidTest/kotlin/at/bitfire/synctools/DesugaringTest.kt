@@ -51,6 +51,9 @@ import java.time.temporal.Temporal
  * **This class can't find all desugaring problems.** If these tests succeed, it doesn't mean that everything
  * works well on all Android versions, however we can exclude specific problems / regressions.
  *
+ * Tests in this class must not use MockK features that are not supported on Android <=P:
+ * https://mockk.io/ANDROID.html
+ *
  * Only useful on the lowest API level that we test.
  */
 class DesugaringTest {
