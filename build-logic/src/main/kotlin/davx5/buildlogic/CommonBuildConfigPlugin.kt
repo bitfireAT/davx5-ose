@@ -147,6 +147,7 @@ class CommonBuildConfigPlugin : Plugin<Project> {
         buildFeatures.resValues = true
 
         defaultConfig.apply {
+            // When increasing the minSDK, also update DesugaringTest docs + CI job (hardcodes Android 7)
             minSdk = 24     // Android 7
 
             val isPreRelease = setOf("alpha", "beta", "rc").any { AppVersion.NAME.contains(it, ignoreCase = true) }
