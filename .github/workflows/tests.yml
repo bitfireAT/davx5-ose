@@ -134,12 +134,10 @@ jobs:
       - name: Free some disk space (in background)
         run: (sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup; docker image prune -af) > /dev/null 2>&1 &
 
-      # Enable virtualization for Android emulator
-      - name: Enable KVM group perms
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
+      - name: Prepare for emulator
+        uses: ./.github/actions/prepare-emulator
+        with:
+          api-level: ${{ matrix.api-level }}
 
       - name: Instrumented tests
         # currently no instrumented tests for app-ose
@@ -249,11 +247,10 @@ jobs:
           path: ${{ env.apk-dir }}
           key: fdroid-apks-${{ hashFiles(format('{0}/*.apk', env.apk-dir)) }}
 
-      - name: Enable KVM group perms
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
+      - name: Prepare for emulator
+        uses: ./.github/actions/prepare-emulator
+        with:
+          api-level: ${{ matrix.api-level }}
 
       - name: Instrumented tests
         timeout-minutes: 30
@@ -279,11 +276,10 @@ jobs:
           cache-read-only: true
           gradle-home-cache-excludes: caches/build-cache-1  # don't cache local build cache because we use a remote cache
 
-      - name: Enable KVM group perms
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
+      - name: Prepare for emulator
+        uses: ./.github/actions/prepare-emulator
+        with:
+          api-level: 25
 
       # Gradle-managed devices don't work below API 27 (emulator doesn't boot with the hardcoded -delay-adb)
       - name: Desugaring tests

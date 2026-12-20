@@ -66,8 +66,8 @@ android {
                     device = "Pixel 3"
                     // read API level from environment variable, fallback to target SDK
                     apiLevel = System.getenv("API_LEVEL")?.toIntOrNull() ?: CommonBuildConfigPlugin.TARGET_SDK
-                    // ATD images are available since API level 30; AOSP image for 28 needs a special license and doesn't install the emulator
-                    systemImageSource = if (apiLevel > 30) "aosp-atd" else "google"
+                    // ATD images are available since API level 30; AOSP image for 28 needs preparation in CI (see prepare-emulator action)
+                    systemImageSource = if (apiLevel > 30) "aosp-atd" else "aosp"
                     require64Bit = true
                     testedAbi = "x86_64"
                 }
