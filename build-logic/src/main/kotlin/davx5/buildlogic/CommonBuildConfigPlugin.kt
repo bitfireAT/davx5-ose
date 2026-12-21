@@ -76,6 +76,9 @@ class CommonBuildConfigPlugin : Plugin<Project> {
 
             // 3. Keep Hilt working with the Kotlin version from the version catalog
             configureKotlinMetadataConstraint()
+
+            // 4. Remove ical4j's Groovy classes (invokedynamic, not supported by D8 for minSdk < 26)
+            configureIcal4jGroovyStripping()
         }
     }
 
