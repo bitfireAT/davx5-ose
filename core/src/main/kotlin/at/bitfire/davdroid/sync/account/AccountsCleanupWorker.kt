@@ -7,22 +7,23 @@ package at.bitfire.davdroid.sync.account
 import android.content.Context
 import androidx.annotation.VisibleForTesting
 import androidx.hilt.work.HiltWorker
+import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
-import androidx.work.Worker
 import androidx.work.WorkerParameters
+import at.bitfire.davdroid.accounts.check.AccountProblemDetector
 import at.bitfire.davdroid.db.AppDatabase
+import at.bitfire.davdroid.di.qualifier.IoDispatcher
 import at.bitfire.davdroid.repository.AccountRepository
 import at.bitfire.davdroid.resource.local.AddressBookAccountManager
 import at.bitfire.davdroid.ui.NotificationRegistry
-import at.bitfire.davdroid.ui.accountscheck.AccountStatusesUseCase
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.withContext
 import java.time.Duration
 import java.util.concurrent.Semaphore
 import java.util.logging.Logger
@@ -32,12 +33,13 @@ class AccountsCleanupWorker @AssistedInject constructor(
     @Assisted val context: Context,
     @Assisted workerParameters: WorkerParameters,
     private val accountRepository: AccountRepository,
-    private val accountStatuses: AccountStatusesUseCase,
+    private val accountProblemDetector: AccountProblemDetector,
     private val addressBookAccountManager: AddressBookAccountManager,
     private val db: AppDatabase,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     private val logger: Logger,
     private val notificationRegistry: NotificationRegistry
-): Worker(context, workerParameters) {
+): CoroutineWorker(context, workerParameters) {
 
     @AssistedFactory
     @VisibleForTesting
@@ -45,35 +47,38 @@ class AccountsCleanupWorker @AssistedInject constructor(
         fun create(appContext: Context, workerParams: WorkerParameters): AccountsCleanupWorker
     }
 
-    override fun doWork(): Result {
-        lockAccountsCleanup()
-        try {
-            cleanUpServices()
-            cleanUpAddressBooks()
-        } finally {
-            unlockAccountsCleanup()
+    override suspend fun doWork(): Result {
+        // Use IO dispatcher because lockAccountsCleanup() is blocking
+        return withContext(ioDispatcher) {
+            lockAccountsCleanup()
+            try {
+                cleanUpServices()
+                cleanUpAddressBooks()
+            } finally {
+                unlockAccountsCleanup()
+            }
+
+            notifyAboutAccountProblems()
+
+            Result.success()
         }
-
-        notifyAboutAccountProblems()
-
-        return Result.success()
     }
 
     /**
      * Deletes services in the database which are not associated to a valid account.
      */
     @VisibleForTesting
-    internal fun cleanUpServices() {
+    internal suspend fun cleanUpServices() {
         // Delete orphaned services in DB – only necessary as long as accounts are implemented as system accounts
         // (LegacyAccount, not in DB)
-        val accountIds = accountRepository.getAllBlocking()
+        val accountIds = accountRepository.getAll()
         logger.info("Cleaning up accounts. Currently existing accounts: ${accountIds.joinToString()}")
         val serviceDao = db.serviceDao()
         if (accountIds.isEmpty()) {
-            serviceDao.deleteAllBlocking()
+            serviceDao.deleteAll()
         } else {
-            val accountNames = accountIds.map { accountId -> accountRepository.getAccountNameBlocking(accountId) }
-            serviceDao.deleteExceptAccountsBlocking(accountNames)
+            val accountNames = accountIds.map { accountId -> accountRepository.getAccountName(accountId) }
+            serviceDao.deleteExceptAccounts(accountNames)
         }
     }
 
@@ -81,14 +86,18 @@ class AccountsCleanupWorker @AssistedInject constructor(
      * Deletes address book accounts which are not assigned to a valid account.
      */
     @VisibleForTesting
-    internal fun cleanUpAddressBooks() {
-        val accountIds = accountRepository.getAllBlocking().toSet()
-        for (addressBookAccount in addressBookAccountManager.getAll()) {
-            val accountId = addressBookAccountManager.getAppAccount(addressBookAccount)
-            if (accountId !in accountIds) {
-                // If no valid account exists for this address book, we can delete it
-                logger.info("Deleting address book account without valid account: $addressBookAccount")
-                addressBookAccountManager.delete(addressBookAccount)
+    internal suspend fun cleanUpAddressBooks() {
+        val accountIds = accountRepository.getAll().toSet()
+
+        // Use IO dispatcher because AddressBookAccountManager calls are blocking
+        withContext(ioDispatcher) {
+            for (addressBookAccount in addressBookAccountManager.getAll()) {
+                val accountId = addressBookAccountManager.getAppAccount(addressBookAccount)
+                if (accountId !in accountIds) {
+                    // If no valid account exists for this address book, we can delete it
+                    logger.info("Deleting address book account without valid account: $addressBookAccount")
+                    addressBookAccountManager.delete(addressBookAccount)
+                }
             }
         }
     }
@@ -99,9 +108,8 @@ class AccountsCleanupWorker @AssistedInject constructor(
      * Removes it when there are no problems (anymore).
      */
     @VisibleForTesting
-    internal fun notifyAboutAccountProblems() {
-        val statuses = runBlocking { accountStatuses().first() }
-        if (statuses.any { it.isProblem })
+    internal suspend fun notifyAboutAccountProblems() {
+        if (accountProblemDetector.accountWithProblemExists())
             notificationRegistry.notifyAccountsCheck()
         else
             notificationRegistry.cancelAccountsCheck()

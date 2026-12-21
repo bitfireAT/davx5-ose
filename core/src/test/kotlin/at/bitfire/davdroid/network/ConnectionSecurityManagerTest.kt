@@ -19,10 +19,12 @@ import java.util.logging.Logger
 class ConnectionSecurityManagerTest {
 
     private val logger = Logger.getLogger(javaClass.name)
+    private val conscryptIntegration = ConscryptIntegration(logger)
 
     @Test
     fun `getContext(no customTrustManager, no client certificate)`() {
         val manager = ConnectionSecurityManager(
+            conscryptIntegration = conscryptIntegration,
             customTrustManager = Optional.empty(),
             customHostnameVerifier = Optional.empty(),
             keyManagerFactory = mockk(),
@@ -39,6 +41,7 @@ class ConnectionSecurityManagerTest {
     fun `getContext(no customTrustManager, with client certificate)`() {
         val kmf: ClientCertKeyManager.Factory = mockk(relaxed = true)
         val manager = ConnectionSecurityManager(
+            conscryptIntegration = conscryptIntegration,
             customTrustManager = Optional.empty(),
             customHostnameVerifier = Optional.empty(),
             keyManagerFactory = kmf,
@@ -59,6 +62,7 @@ class ConnectionSecurityManagerTest {
         val customTrustManager: CustomCertManager = mockk()
         val customHostnameVerifier: CustomCertManager.HostnameVerifier = mockk()
         val manager = ConnectionSecurityManager(
+            conscryptIntegration = conscryptIntegration,
             customTrustManager = Optional.of(customTrustManager),
             customHostnameVerifier = Optional.of(customHostnameVerifier),
             keyManagerFactory = mockk(),
@@ -77,6 +81,7 @@ class ConnectionSecurityManagerTest {
         val customHostnameVerifier: CustomCertManager.HostnameVerifier = mockk()
         val kmf: ClientCertKeyManager.Factory = mockk(relaxed = true)
         val manager = ConnectionSecurityManager(
+            conscryptIntegration = conscryptIntegration,
             customTrustManager = Optional.of(customTrustManager),
             customHostnameVerifier = Optional.of(customHostnameVerifier),
             keyManagerFactory = kmf,
@@ -95,6 +100,7 @@ class ConnectionSecurityManagerTest {
     @Test
     fun `getSocketFactory(no customTrustManager, no client certificate)`() {
         val manager = ConnectionSecurityManager(
+            conscryptIntegration = conscryptIntegration,
             customTrustManager = Optional.empty(),
             customHostnameVerifier = Optional.empty(),
             keyManagerFactory = mockk(),
@@ -108,6 +114,7 @@ class ConnectionSecurityManagerTest {
     fun `getSocketFactory(no customTrustManager, with client certificate)`() {
         val kmf: ClientCertKeyManager.Factory = mockk(relaxed = true)
         val manager = ConnectionSecurityManager(
+            conscryptIntegration = conscryptIntegration,
             customTrustManager = Optional.empty(),
             customHostnameVerifier = Optional.empty(),
             keyManagerFactory = kmf,
@@ -125,6 +132,7 @@ class ConnectionSecurityManagerTest {
         val customTrustManager: CustomCertManager = mockk()
         val customHostnameVerifier: CustomCertManager.HostnameVerifier = mockk()
         val manager = ConnectionSecurityManager(
+            conscryptIntegration = conscryptIntegration,
             customTrustManager = Optional.of(customTrustManager),
             customHostnameVerifier = Optional.of(customHostnameVerifier),
             keyManagerFactory = mockk(),
@@ -140,6 +148,7 @@ class ConnectionSecurityManagerTest {
         val customHostnameVerifier: CustomCertManager.HostnameVerifier = mockk()
         val kmf: ClientCertKeyManager.Factory = mockk(relaxed = true)
         val manager = ConnectionSecurityManager(
+            conscryptIntegration = conscryptIntegration,
             customTrustManager = Optional.of(customTrustManager),
             customHostnameVerifier = Optional.of(customHostnameVerifier),
             keyManagerFactory = kmf,
@@ -156,6 +165,7 @@ class ConnectionSecurityManagerTest {
     fun `getContext caches socket factories for same certificateAlias`() {
         val kmf: ClientCertKeyManager.Factory = mockk(relaxed = true)
         val manager = ConnectionSecurityManager(
+            conscryptIntegration = conscryptIntegration,
             customTrustManager = Optional.empty(),
             customHostnameVerifier = Optional.empty(),
             keyManagerFactory = kmf,
@@ -183,6 +193,7 @@ class ConnectionSecurityManagerTest {
     fun `getContext does not cache socket factories for different certificateAlias`() {
         val kmf: ClientCertKeyManager.Factory = mockk(relaxed = true)
         val manager = ConnectionSecurityManager(
+            conscryptIntegration = conscryptIntegration,
             customTrustManager = Optional.empty(),
             customHostnameVerifier = Optional.empty(),
             keyManagerFactory = kmf,

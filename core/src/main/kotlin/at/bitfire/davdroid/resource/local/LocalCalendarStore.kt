@@ -132,7 +132,7 @@ class LocalCalendarStore @Inject constructor(
     }
 
     private fun useManagedCalendarColors(accountId: AccountId): Boolean {
-        val accountSettings = accountSettingsFactory.create(accountId)
+        val accountSettings = accountSettingsFactory.createBlocking(accountId)
         return accountSettings.getManageCalendarColors()
     }
 
@@ -198,8 +198,9 @@ class LocalCalendarStore @Inject constructor(
         if (client == null)
             return
         val values = contentValuesOf(
-            // Account name to be changed
+            // Account name and type to be changed
             Calendars.ACCOUNT_NAME to newAccount.name,
+            Calendars.ACCOUNT_TYPE to newAccount.type,
             // Owner account of this calendar to be changed. Used by the calendar
             // provider to determine whether the user is ORGANIZER/ATTENDEE (usually an email address) for a certain event.
             Calendars.OWNER_ACCOUNT to newAccount.name

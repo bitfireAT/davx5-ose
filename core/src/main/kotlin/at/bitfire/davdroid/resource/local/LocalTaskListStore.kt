@@ -153,14 +153,17 @@ class LocalTaskListStore @AssistedInject constructor(
     }
 
     private fun useManagedCalendarColors(accountId: AccountId): Boolean {
-        val accountSettings = accountSettingsFactory.create(accountId)
+        val accountSettings = accountSettingsFactory.createBlocking(accountId)
         return accountSettings.getManageCalendarColors()
     }
 
     override fun updateAccount(oldAccount: Account, newAccount: Account, @WillNotClose client: LocalStorageClient?) {
         if (client == null)
             return
-        val values = contentValuesOf(Tasks.ACCOUNT_NAME to newAccount.name)
+        val values = contentValuesOf(
+            Tasks.ACCOUNT_NAME to newAccount.name,
+            Tasks.ACCOUNT_TYPE to newAccount.type,
+        )
         val uri = Tasks.getContentUri(providerName.authority)
         client.update(uri, values, "${Tasks.ACCOUNT_NAME}=?", arrayOf(oldAccount.name))
     }

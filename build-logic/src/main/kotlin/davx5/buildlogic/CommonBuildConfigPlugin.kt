@@ -7,9 +7,7 @@ package davx5.buildlogic
 import com.android.build.api.dsl.ApplicationExtension
 import com.android.build.api.dsl.CommonExtension
 import com.android.build.api.dsl.LibraryExtension
-import com.android.build.api.variant.AndroidComponentsExtension
 import com.android.build.api.variant.ApplicationAndroidComponentsExtension
-import com.android.build.api.variant.LibraryAndroidComponentsExtension
 import com.android.build.api.variant.ResValue
 import org.gradle.api.Plugin
 import org.gradle.api.Project
@@ -49,7 +47,7 @@ class CommonBuildConfigPlugin : Plugin<Project> {
                     configureCommonAndroid()
 
                     // only for Android applications
-                    defaultConfig.targetSdk = 37    // Android 17
+                    defaultConfig.targetSdk = TARGET_SDK
 
                     // take app version from dedicated object
                     defaultConfig.versionCode = AppVersion.CODE
@@ -57,7 +55,7 @@ class CommonBuildConfigPlugin : Plugin<Project> {
                 }
 
                 // Derive the DB account type from the (variant-specific) application ID, so that variants
-                // and clones don't share the same account type. Overrides the library default.
+                // and clones don't share the same account type. Overrides the placeholder in core.
                 extensions.configure<ApplicationAndroidComponentsExtension> {
                     configureDbAccountTypeResource()
                 }
@@ -74,25 +72,37 @@ class CommonBuildConfigPlugin : Plugin<Project> {
                     // for every Android module
                     configureCommonAndroid()
                 }
-
-                // Default DB account type, so that libraries (core) can reference it. The application
-                // module overrides them with values derived from the actual application ID.
-                extensions.configure<LibraryAndroidComponentsExtension> {
-                    configureDbAccountTypeResource()
-                }
             }
+
+            // 3. Keep Hilt working with the Kotlin version from the version catalog
+            configureKotlinMetadataConstraint()
         }
     }
 
     /**
-     * Creates the string resource `account_type_db` as: `<package id>.account` on all variants.
+     * Creates the string resource `account_type_db` as `<applicationId>.account` on all variants.
+     * Overrides the placeholder in `core/src/main/res/values/strings.xml`.
      */
-    private fun AndroidComponentsExtension<*, *, *>.configureDbAccountTypeResource() {
+    private fun ApplicationAndroidComponentsExtension.configureDbAccountTypeResource() {
         onVariants { variant ->
             variant.resValues.put(
                 variant.makeResValueKey("string", "account_type_db"),
-                variant.namespace.map { ResValue("$it.account", "The account type used by DB accounts") }
+                variant.applicationId.map { ResValue("$it.account", "The account type used by DB accounts") }
             )
+        }
+    }
+
+    /**
+     * Hilt's Java aggregating task can't read Kotlin metadata newer than its bundled kotlin-metadata-jvm
+     * ("Provided Metadata instance has version X, while maximum supported version is Y"), so pin that
+     * library to the Kotlin version. Remove once https://github.com/google/dagger/issues/5415 is fixed.
+     */
+    private fun Project.configureKotlinMetadataConstraint() {
+        pluginManager.withPlugin("com.google.devtools.ksp") {
+            val kotlinMetadataJvm = extensions.getByType(VersionCatalogsExtension::class.java)
+                .named("libs").findLibrary("kotlin-metadata-jvm")
+                .orElseThrow { IllegalStateException("Missing kotlin-metadata-jvm in version catalog") }
+            dependencies.constraints.addProvider("ksp", kotlinMetadataJvm)
         }
     }
 
@@ -137,6 +147,7 @@ class CommonBuildConfigPlugin : Plugin<Project> {
         buildFeatures.resValues = true
 
         defaultConfig.apply {
+            // When increasing the minSDK, also update DesugaringTest docs + CI job (hardcodes Android 7)
             minSdk = 24     // Android 7
 
             val isPreRelease = setOf("alpha", "beta", "rc").any { AppVersion.NAME.contains(it, ignoreCase = true) }
@@ -162,6 +173,14 @@ class CommonBuildConfigPlugin : Plugin<Project> {
                 "--add-opens=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED"
             )
         }
+    }
+
+
+    companion object {
+
+        /** Target SDK of the apps, also used for instrumented tests (grep-ed by `tests.yml`). */
+        const val TARGET_SDK = 37     // Android 17
+
     }
 
 }

@@ -2,8 +2,11 @@
  * Copyright © All Contributors. See LICENSE and AUTHORS in the root directory for details.
  */
 
+import davx5.buildlogic.CommonBuildConfigPlugin
+
 plugins {
     alias(libs.plugins.android.library)
+    alias(libs.plugins.androidx.room)
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.hilt)
     alias(libs.plugins.kotlin.power.assert)
@@ -13,8 +16,8 @@ plugins {
     id("davx5.common-buildconfig")
 }
 
-ksp {
-    arg("room.schemaLocation", "$projectDir/schemas")
+room {
+    schemaDirectory("$projectDir/schemas")
 }
 
 // show sub-expression values in failed Kotest assertions
@@ -83,10 +86,12 @@ android {
             localDevices {
                 create("virtual") {
                     device = "Pixel 3"
-                    // TBD: API level 35 and higher causes network tests to fail sometimes, see https://github.com/bitfireAT/davx5-ose/issues/1525
-                    // Suspected reason: https://developer.android.com/about/versions/15/behavior-changes-all#background-network-access
-                    apiLevel = 34
-                    systemImageSource = "aosp-atd"
+                    // read API level from environment variable, fallback to target SDK
+                    apiLevel = System.getenv("API_LEVEL")?.toIntOrNull() ?: CommonBuildConfigPlugin.TARGET_SDK
+                    // ATD images are available since API level 30; AOSP image for 28 needs preparation in CI (see prepare-emulator action)
+                    systemImageSource = if (apiLevel > 30) "aosp-atd" else "aosp"
+                    require64Bit = true
+                    testedAbi = "x86_64"
                 }
             }
         }
@@ -107,6 +112,7 @@ dependencies {
     // gradle project dependencies
     implementation(project(":synctools"))
     implementation(project(":features:feature-flags:api"))
+    implementation(project(":features:feature-flags:migrate-legacy-accounts:api"))
     implementation(project(":features:feature-flags:new-account-system:api"))
     implementation(project(":features:experimental-settings:api"))
     implementation(project(":features:preconfigured-settings:api"))
@@ -208,6 +214,7 @@ dependencies {
     androidTestImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(libs.ktor.client.mock)
     androidTestImplementation(libs.mockk.android)
+    androidTestImplementation(libs.turbine)
     androidTestImplementation(testFixtures(project(":synctools")))
     androidTestImplementation(project(":features:preconfigured-settings:external-scanner"))
 

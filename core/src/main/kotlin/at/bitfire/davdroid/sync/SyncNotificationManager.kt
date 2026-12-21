@@ -5,24 +5,24 @@
 package at.bitfire.davdroid.sync
 
 import android.app.PendingIntent
-import android.app.TaskStackBuilder
 import android.content.Context
 import android.content.Intent
 import android.provider.CalendarContract
 import android.provider.ContactsContract
 import android.provider.Settings
+import androidx.annotation.StringRes
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import androidx.core.net.toUri
 import at.bitfire.davdroid.R
 import at.bitfire.davdroid.accounts.AccountId
 import at.bitfire.davdroid.repository.AccountRepository
 import at.bitfire.davdroid.resource.local.LocalResource
 import at.bitfire.davdroid.settings.AccountSettings
 import at.bitfire.davdroid.settings.SettingsManager
-import at.bitfire.davdroid.ui.debuginfo.DebugInfoActivity
 import at.bitfire.davdroid.ui.NotificationRegistry
 import at.bitfire.davdroid.ui.account.AccountSettingsActivity
+import at.bitfire.davdroid.ui.debuginfo.DebugInfoActivity
+import at.bitfire.davdroid.ui.toPendingIntent
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -105,7 +105,7 @@ class SyncNotificationManager @AssistedInject constructor(
     suspend fun notifyAuthenticationFailed() {
         val accountName = accountRepository.getAccountName(accountId)
         val canUpdateCredentials = AccountSettings.changingCredentialsAllowed(settingsManager)
-        notificationRegistry.notifyIfPossible(NotificationRegistry.NOTIFY_AUTHENTICATION_FAILED, tag = accountId.toString()) {
+        notificationRegistry.notifyIfPossible(NotificationRegistry.NOTIFY_AUTHENTICATION_FAILED, tag = accountId.toString()) { requestCode ->
             val message = context.getString(
                 if (canUpdateCredentials)
                     R.string.sync_error_authentication_failed_update
@@ -114,9 +114,6 @@ class SyncNotificationManager @AssistedInject constructor(
             )
             val contentIntent = AccountSettingsActivity.createIntent(context, accountId, editPassword = canUpdateCredentials)
 
-            // to make the PendingIntent unique per account
-            contentIntent.data = "davdroid:authentication/$accountId".toUri()
-
             val builder = NotificationCompat.Builder(context, notificationRegistry.CHANNEL_SYNC_ERRORS)
             builder.setSmallIcon(R.drawable.ic_sync_problem_notify)
                 .setContentTitle(context.getString(R.string.sync_error_authentication_failed_title))
@@ -124,11 +121,7 @@ class SyncNotificationManager @AssistedInject constructor(
                 .setStyle(NotificationCompat.BigTextStyle(builder).bigText(message))
                 .setSubText(accountName)
                 .setOnlyAlertOnce(true)
-                .setContentIntent(
-                    TaskStackBuilder.create(context)
-                        .addNextIntentWithParentStack(contentIntent)
-                        .getPendingIntent(0, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-                )
+                .setContentIntent(contentIntent.toPendingIntent(context, requestCode))
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
                 .setCategory(NotificationCompat.CATEGORY_ERROR)
                 .build()
@@ -138,8 +131,48 @@ class SyncNotificationManager @AssistedInject constructor(
     /**
      * Dismisses the notification shown by [notifyAuthenticationFailed].
      */
-    fun dismissAuthenticationFailed() = NotificationManagerCompat.from(context)
-        .cancel(accountId.toString(), NotificationRegistry.NOTIFY_AUTHENTICATION_FAILED)
+    fun dismissAuthenticationFailed() =
+        dismissNotification(accountId.toString(), NotificationRegistry.NOTIFY_AUTHENTICATION_FAILED)
+
+    /**
+     * Notifies the user that the (linked) Android account is not available (e.g. removed in system settings).
+     *
+     * Use [dismissAccountUnavailable] to dismiss the notification.
+     */
+    suspend fun notifyAccountUnavailable() = notifyAccountError(
+        tag = accountTag(),
+        channel = notificationRegistry.CHANNEL_SYNC_ERRORS,
+        textRes = R.string.sync_error_account_unavailable,
+        priority = NotificationCompat.PRIORITY_DEFAULT
+    )
+
+    /**
+     * Dismisses the notification shown by [notifyAccountUnavailable].
+     */
+    fun dismissAccountUnavailable() =
+        dismissNotification(accountTag())
+
+    /**
+     * Notifies the user that syncing the given data type failed with soft errors (like network problems).
+     *
+     * Use [dismissSoftError] to dismiss the notification.
+     *
+     * @param dataType  affected data type
+     */
+    suspend fun notifySoftError(dataType: SyncDataType) = notifyAccountError(
+        tag = softErrorTag(dataType),
+        channel = notificationRegistry.CHANNEL_SYNC_IO_ERRORS,
+        textRes = R.string.sync_error_retry_limit_reached,
+        priority = NotificationCompat.PRIORITY_MIN
+    )
+
+    /**
+     * Dismisses the notification shown by [notifySoftError].
+     *
+     * @param dataType  affected data type
+     */
+    fun dismissSoftError(dataType: SyncDataType) =
+        dismissNotification(softErrorTag(dataType))
 
     /**
      * Notifies the user that an exception occurred during synchronization. Includes the affected
@@ -165,20 +198,12 @@ class SyncNotificationManager @AssistedInject constructor(
         remote: Url?
     ) {
         val accountName = accountRepository.getAccountName(accountId)
-        notificationRegistry.notifyIfPossible(NotificationRegistry.NOTIFY_SYNC_ERROR, tag = buildTag(collectionId)) {
+        notificationRegistry.notifyIfPossible(NotificationRegistry.NOTIFY_SYNC_ERROR, tag = collectionTag(collectionId)) { requestCode ->
             val contentIntent = buildDebugInfoIntent(syncDataType, e, local, remote)
 
-            // to make the PendingIntent unique
-            contentIntent.data = "davdroid:exception/${e.hashCode()}".toUri()
-
-            val channel: String
-            val priority: Int
-            if (e is IOException) {
-                channel = notificationRegistry.CHANNEL_SYNC_IO_ERRORS
-                priority = NotificationCompat.PRIORITY_MIN
-            } else {
-                channel = notificationRegistry.CHANNEL_SYNC_ERRORS
-                priority = NotificationCompat.PRIORITY_DEFAULT
+            val (channel, priority) = when (e) {
+                is IOException -> notificationRegistry.CHANNEL_SYNC_IO_ERRORS to NotificationCompat.PRIORITY_MIN
+                else -> notificationRegistry.CHANNEL_SYNC_ERRORS to NotificationCompat.PRIORITY_DEFAULT
             }
 
             val builder = NotificationCompat.Builder(context, channel)
@@ -188,11 +213,7 @@ class SyncNotificationManager @AssistedInject constructor(
                 .setStyle(NotificationCompat.BigTextStyle(builder).bigText(message))
                 .setSubText(accountName)
                 .setOnlyAlertOnce(true)
-                .setContentIntent(
-                    TaskStackBuilder.create(context)
-                        .addNextIntentWithParentStack(contentIntent)
-                        .getPendingIntent(0, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-                )
+                .setContentIntent(contentIntent.toPendingIntent(context, requestCode))
                 .setPriority(priority)
                 .setCategory(NotificationCompat.CATEGORY_ERROR)
 
@@ -220,8 +241,8 @@ class SyncNotificationManager @AssistedInject constructor(
         val accountName = accountRepository.getAccountName(accountId)
         notificationRegistry.notifyIfPossible(
             NotificationRegistry.NOTIFY_INVALID_RESOURCE,
-            tag = buildTag(collectionId)
-        ) {
+            tag = collectionTag(collectionId)
+        ) { requestCode ->
             val intent = buildDebugInfoIntent(dataType, e, null, remote)
 
             val builder = NotificationCompat.Builder(context, notificationRegistry.CHANNEL_SYNC_WARNINGS)
@@ -229,11 +250,7 @@ class SyncNotificationManager @AssistedInject constructor(
                 .setContentTitle(title)
                 .setContentText(context.getString(R.string.sync_invalid_resources_ignoring))
                 .setSubText(accountName)
-                .setContentIntent(
-                    TaskStackBuilder.create(context)
-                        .addNextIntent(intent)
-                        .getPendingIntent(0, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-                )
+                .setContentIntent(intent.toPendingIntent(context, requestCode, withParentStack = false))
                 .setAutoCancel(true)
                 .setOnlyAlertOnce(true)
                 .priority = NotificationCompat.PRIORITY_LOW
@@ -247,22 +264,47 @@ class SyncNotificationManager @AssistedInject constructor(
      * @param collectionId ID of the collection whose notification should be dismissed.
      */
     fun dismissCollectionError(collectionId: Long) =
-        dismissNotification(buildTag(collectionId))
+        dismissNotification(collectionTag(collectionId))
 
 
     // helpers
 
-    /**
-     * Builds the notification tag for a given collection. Used to uniquely identify (and dismiss)
-     * sync error/warning notifications for that collection.
-     */
-    private fun buildTag(collectionId: Long) = "collection-$collectionId"
+    // notification tags
+    private fun accountTag() = "$accountId-account"
+    private fun collectionTag(collectionId: Long) = "collection-$collectionId"
+    private fun softErrorTag(dataType: SyncDataType) = "$accountId-$dataType"
 
     /**
-     * Dismisses the sync error notification for a specific tag.
+     * Dismisses the notification with the given tag and ID.
+     *
+     * @param tag  notification tag
+     * @param id   notification ID
      */
-    private fun dismissNotification(tag: String) = NotificationManagerCompat.from(context)
-        .cancel(tag, NotificationRegistry.NOTIFY_SYNC_ERROR)
+    private fun dismissNotification(tag: String, id: Int = NotificationRegistry.NOTIFY_SYNC_ERROR) =
+        NotificationManagerCompat.from(context).cancel(tag, id)
+
+    /**
+     * Posts an account-level sync error notification (titled with the account name).
+     *
+     * @param tag       notification tag
+     * @param channel   notification channel
+     * @param textRes   string resource of the notification text
+     * @param priority  notification priority
+     */
+    private suspend fun notifyAccountError(tag: String, channel: String, @StringRes textRes: Int, priority: Int) {
+        val accountName = accountRepository.getAccountName(accountId)
+        notificationRegistry.notifyIfPossible(NotificationRegistry.NOTIFY_SYNC_ERROR, tag = tag) {
+            NotificationCompat.Builder(context, channel)
+                .setSmallIcon(R.drawable.ic_sync_problem_notify)
+                .setContentTitle(accountName)
+                .setContentText(context.getString(textRes))
+                .setSubText(accountName)
+                .setOnlyAlertOnce(true)
+                .setPriority(priority)
+                .setCategory(NotificationCompat.CATEGORY_ERROR)
+                .build()
+        }
+    }
 
     /**
      * Builds intent to go to debug information with the given exception, resource and remote address.

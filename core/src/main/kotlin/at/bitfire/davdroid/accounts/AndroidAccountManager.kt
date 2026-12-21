@@ -166,7 +166,9 @@ class AndroidAccountManager @Inject constructor(
      * Checks whether the given Android account is orphaned, i.e. not linked to an existing DB account.
      */
     suspend fun isOrphaned(account: Account): Boolean {
-        val systemAccountId = getSystemAccountId(account)
+        val systemAccountId = withContext(ioDispatcher) {
+            getSystemAccountId(account)
+        }
         return systemAccountId == null || dbAccountDao.getFromSystemAccountId(systemAccountId) == null
     }
 
@@ -272,6 +274,20 @@ class AndroidAccountManager @Inject constructor(
         .distinctUntilChanged()     // after mapping, because a removed and re-created account with the same name can have another linked ID
         .flowOn(ioDispatcher)     // registering the listener and reading user data cause I/O
 
+    suspend fun getAll(): List<AndroidAccountInfo> {
+        return withContext(ioDispatcher) {
+            val accountManager = accountManager.get()
+            buildList {
+                for (account in accountManager.getAccountsByType(legacyAccountType)) {
+                    add(AndroidAccountInfo(account, isLegacy = true))
+                }
+                for (account in accountManager.getAccountsByType(dbAccountType)) {
+                    add(AndroidAccountInfo(account, isLegacy = false))
+                }
+            }
+        }
+    }
+
     /**
      * Returns the [AccountId] for a given Android [Account].
      *
@@ -288,17 +304,19 @@ class AndroidAccountManager @Inject constructor(
 
     /**
      * Make sure a DAVx⁵ Android account is visible to a given third-party app (jtx board, tasks app).
+     *
+     * @param systemAccount system account
+     * @param packageName   package name of the app that must see the account
      */
-    fun ensureAccountVisibility(accountId: AccountId, packageName: String) {
+    fun ensureAccountVisibility(systemAccount: Account, packageName: String) {
         if (Build.VERSION.SDK_INT >= 26) {
             // Warning: If setAccountVisibility is called, Android 12 broadcasts the
             // AccountManager.LOGIN_ACCOUNTS_CHANGED_ACTION Intent. This cancels running syncs and starts them again!
             // So make sure setAccountVisibility is only called when necessary.
             val accountManager = accountManager.get()
-            val account = getAndroidAccountOrThrow(accountId)
 
-            if (accountManager.getAccountVisibility(account, packageName) != AccountManager.VISIBILITY_VISIBLE) {
-                accountManager.setAccountVisibility(account, packageName, AccountManager.VISIBILITY_VISIBLE)
+            if (accountManager.getAccountVisibility(systemAccount, packageName) != AccountManager.VISIBILITY_VISIBLE) {
+                accountManager.setAccountVisibility(systemAccount, packageName, AccountManager.VISIBILITY_VISIBLE)
             }
         }
     }

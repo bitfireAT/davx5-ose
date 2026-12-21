@@ -12,6 +12,7 @@ import at.bitfire.davdroid.accounts.AccountId
 import at.bitfire.davdroid.accounts.DbAccountId
 import at.bitfire.davdroid.accounts.LegacyAccount
 import kotlinx.coroutines.flow.Flow
+import org.jetbrains.annotations.TestOnly
 
 @Dao
 interface ServiceDao {
@@ -73,6 +74,10 @@ interface ServiceDao {
     fun insertOrReplaceBlocking(service: Service): Long
 
     @Query("DELETE FROM service")
+    suspend fun deleteAll()
+
+    @TestOnly
+    @Query("DELETE FROM service")
     fun deleteAllBlocking()
 
     @Deprecated("Use deleteByAccount(accountId: AccountId) instead")
@@ -90,9 +95,11 @@ interface ServiceDao {
     }
 
     @Query("DELETE FROM service WHERE accountName NOT IN (:accountNames)")
-    fun deleteExceptAccountsBlocking(accountNames: List<String>)
+    suspend fun deleteExceptAccounts(accountNames: List<String>)
 
     @Query("UPDATE service SET accountName=:newName WHERE accountName=:oldName")
     suspend fun renameAccount(oldName: String, newName: String)
 
+    @Query("UPDATE service SET accountName=null, accountId=:accountId WHERE accountName=:name")
+    fun migrateLegacyAccount(name: String, accountId: Long)
 }

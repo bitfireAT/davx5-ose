@@ -4,11 +4,10 @@
 
 package at.bitfire.davdroid.sync
 
+import android.accounts.Account
 import android.content.Context
-import android.os.DeadObjectException
 import androidx.annotation.VisibleForTesting
 import at.bitfire.davdroid.accounts.AccountId
-import at.bitfire.davdroid.accounts.AndroidAccountManager
 import at.bitfire.davdroid.db.Collection
 import at.bitfire.davdroid.db.ServiceType
 import at.bitfire.davdroid.network.HttpClientBuilder
@@ -17,7 +16,6 @@ import at.bitfire.davdroid.repository.DavServiceRepository
 import at.bitfire.davdroid.resource.local.LocalCollection
 import at.bitfire.davdroid.resource.local.LocalDataStore
 import at.bitfire.davdroid.sync.account.InvalidAccountException
-import at.bitfire.synctools.util.causedBy
 import at.bitfire.synctools.storage.LocalStorageClient
 import at.bitfire.synctools.storage.LocalStorageException
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -36,21 +34,20 @@ import kotlin.jvm.optionals.getOrNull
  * Contains generic sync code, equal for all sync authorities.
  *
  * @param accountId     [AccountId] of the account to synchronize
+ * @param systemAccount system account of the account to synchronize
  * @param resync        whether re-synchronization is requested (`null` for normal sync)
  * @param syncResult    synchronization result, to be modified during sync
  * @param settings      snapshot of the account settings relevant for this sync run
  */
 abstract class Syncer<StoreType: LocalDataStore<CollectionType>, CollectionType: LocalCollection<*>>(
     protected val accountId: AccountId,
+    protected val systemAccount: Account,
     protected val resync: ResyncType?,
     protected val syncResult: SyncResult,
     protected val settings: SyncSettings
 ): Closeable {
 
     abstract val dataStore: StoreType
-
-    @Inject
-    lateinit var androidAccountManager: AndroidAccountManager
 
     @Inject @ApplicationContext
     lateinit var context: Context

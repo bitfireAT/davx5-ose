@@ -8,7 +8,7 @@ import android.content.Context
 import androidx.room.DeleteColumn
 import androidx.room.ProvidedAutoMigrationSpec
 import androidx.room.migration.AutoMigrationSpec
-import androidx.sqlite.db.SupportSQLiteDatabase
+import androidx.sqlite.SQLiteConnection
 import at.bitfire.davdroid.servicedetection.RefreshCollectionsWorker
 import dagger.Binds
 import dagger.Module
@@ -26,11 +26,11 @@ class AutoMigration12 @Inject constructor(
     val logger: Logger
 ): AutoMigrationSpec {
 
-    override fun onPostMigrate(db: SupportSQLiteDatabase) {
+    override fun onPostMigrate(connection: SQLiteConnection) {
         logger.info("Database update to v12, refreshing services to get display names of owners")
-        db.query("SELECT id FROM service", arrayOf()).use { cursor ->
-            while (cursor.moveToNext()) {
-                val serviceId = cursor.getLong(0)
+        connection.prepare("SELECT id FROM service").use { stmt ->
+            while (stmt.step()) {
+                val serviceId = stmt.getLong(0)
                 RefreshCollectionsWorker.enqueue(context, serviceId)
             }
         }
