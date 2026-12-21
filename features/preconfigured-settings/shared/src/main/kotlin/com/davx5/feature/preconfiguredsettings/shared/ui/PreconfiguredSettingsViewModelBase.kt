@@ -10,6 +10,7 @@ import at.bitfire.davdroid.ui.setup.LoginInfo
 import com.davx5.feature.preconfiguredsettings.shared.InvalidPreconfiguredSettingsException
 import com.davx5.feature.preconfiguredsettings.shared.PreconfigurationRepository
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -27,6 +28,10 @@ abstract class PreconfiguredSettingsViewModelBase(
         field = MutableStateFlow(PreconfigurationUiState())
 
     private var intentHandled = false
+
+    /** Configuration URL the current overrides and prompt flags in [uiState] belong to. */
+    private var currentUrl: String? = null
+    private var fetchJob: Job? = null
 
     /**
      * Marks the config URL from the launching intent as handled, so that it's only fetched
@@ -66,7 +71,22 @@ abstract class PreconfiguredSettingsViewModelBase(
      * - [javax.net.ssl.SSLHandshakeException] – On TLS problems, for instance if the certificate is unknown/invalid
      */
     fun fetchPreconfiguredSettings(url: String, onLogin: (LoginInfo) -> Unit) {
-        viewModelScope.launch(ioDispatcher) {
+        // Credentials entered for one configuration must never be sent to another one.
+        // A pending fetch for a previous URL is cancelled so that its result can't be applied.
+        if (url != currentUrl) {
+            fetchJob?.cancel()
+            currentUrl = url
+            uiState.update {
+                it.copy(
+                    askingForUsername = false,
+                    overrideUsername = null,
+                    askingForPassword = false,
+                    overridePassword = null
+                )
+            }
+        }
+
+        fetchJob = viewModelScope.launch(ioDispatcher) {
             val preconfiguredSettings = try {
                 preconfigurationRepository.fetchPreconfiguredSettings(url)
             } catch (e: Exception) {
