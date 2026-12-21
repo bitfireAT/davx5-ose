@@ -84,7 +84,7 @@ class OpenDocumentThumbnailOperation internal constructor(
     }
 
     private suspend fun createThumbnail(doc: WebDavDocument, sizeHint: Point, signal: CancellationSignal): ByteArray? {
-        // bounded traffic is only acceptable when data saver is not enabled
+        // avoid background data usage when data saver is enabled
         if (connectivityManager.restrictBackgroundStatus == ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED)
             return null
 

@@ -41,7 +41,7 @@ import javax.inject.Inject
  * Downloads at most the first [MAX_FETCH_SIZE] bytes of an image and decodes them to a thumbnail.
  */
 class DownloadThumbnailProvider @Inject constructor(
-    @ApplicationContext private val appContext: Context,
+    @ApplicationContext private val context: Context,
     private val davClientBuilder: DavHttpClientBuilder,
     private val db: AppDatabase,
     private val imageLoader: ImageLoader,
@@ -71,6 +71,7 @@ class DownloadThumbnailProvider @Inject constructor(
                     else
                         embeddedThumbnail(beginning) ?: return@getRange null
 
+                    // decode bytes to Bitmap and encode as JPEG
                     val bitmap = decodeBitmap(bytes, sizeHint) ?: return@getRange null
                     toJpeg(bitmap)
                 }
@@ -122,7 +123,7 @@ class DownloadThumbnailProvider @Inject constructor(
 
     private suspend fun decodeBitmap(bytes: ByteArray, sizeHint: Point): Bitmap? {
         val result = imageLoader.execute(
-            ImageRequest.Builder(appContext)
+            ImageRequest.Builder(context)
                 .data(bytes)
                 .size(sizeHint.x, sizeHint.y)
                 .allowHardware(false)               // Bitmap.compress() requires CPU-readable pixels

@@ -114,7 +114,7 @@ class QueryChildDocumentsOperation @Inject constructor(
         // Regardless of whether the worker is done, return the children we already have
         val children = documentDao.getChildren(parentId, sqlSortBy)
         for (child in children) {
-            val bundle = child.toBundle(parent, thumbnailProviderRegistry.supportsAny(child))
+            val bundle = child.toBundle(parent, supportsThumbnail = thumbnailProviderRegistry.supportsAny(child))
             result.addRow(bundle)
         }
 
