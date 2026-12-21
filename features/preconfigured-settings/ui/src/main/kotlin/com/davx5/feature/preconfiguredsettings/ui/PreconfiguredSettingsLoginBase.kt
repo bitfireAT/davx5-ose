@@ -45,7 +45,6 @@ import com.davx5.feature.preconfiguredsettings.shared.R as sharedR
 
 abstract class PreconfiguredSettingsLoginBase<VM: PreconfiguredSettingsViewModelBase, ScannerContext>(
     private val vmProvider: @Composable () -> VM,
-    private val scannerAllocation: @Composable (VM, onLogin: (LoginInfo) -> Unit) -> ScannerContext,
     private val onScanRequested: (VM, ScannerContext) -> Unit
 ) : LoginType {
 
@@ -57,6 +56,13 @@ abstract class PreconfiguredSettingsLoginBase<VM: PreconfiguredSettingsViewModel
             .appendPath(ExternalUris.Manual.PATH_INTEGRATION_API)
             .fragment(ExternalUris.Manual.FRAGMENT_JSON_FILE_IMPLICIT_INTENT)
             .build()
+
+    /**
+     * Allows to prepare some data which will then be passed to [onScanRequested].
+     * Can be used to initialize intent launchers, or whatever data that may be required.
+     */
+    @Composable
+    abstract fun scannerAllocation(viewModel: VM, onLogin: (LoginInfo) -> Unit): ScannerContext
 
     @Composable
     override fun LoginScreen(
