@@ -75,15 +75,16 @@ object PreconfiguredSettingsLogin : LoginType {
         onLogin: (LoginInfo) -> Unit,
         viewModel: PreconfiguredSettingsViewModel = hiltViewModel()
     ) {
+        var url by remember { mutableStateOf("") }
         val scanQrCodeLauncher = rememberLauncherForActivityResult(ScanQrCode()) { result ->
             if (result != null) {
-                viewModel.handleScanResult(result, onLogin)
+                // keep the scanned URL in the field, so that the Login button works for credential retries
+                viewModel.handleScanResult(result, onConfigUrl = { url = it }, onLogin = onLogin)
             }
         }
 
         val uiState by viewModel.uiState.collectAsState()
         val errorState = uiState.error
-        var url by remember { mutableStateOf("") }
 
         // Handle URL from intent
         val activity = LocalActivity.current
