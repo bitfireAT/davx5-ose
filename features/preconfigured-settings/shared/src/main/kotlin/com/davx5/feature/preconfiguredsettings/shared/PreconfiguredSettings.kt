@@ -47,40 +47,49 @@ data class PreconfiguredSettings(
         return basicAuth != null && (basicAuth.shouldAskForUsername(overrideCredentials) || basicAuth.shouldAskForPassword(overrideCredentials))
     }
 
+    /**
+     * Basic auth settings. Its presence means that Basic auth is required; according to RFC 7617 §2
+     * then both username and password must be set, but each of them may be empty.
+     *
+     * A `null` value means that the preconfigured settings don't provide it, so the user has to enter it.
+     */
     @Serializable
     data class BasicAuthCredentials(
-        val usernameRequired: Boolean = true,
         val username: String? = null,
-        val passwordRequired: Boolean = true,
         val password: String? = null
     ) {
         /**
-         * Whether the user has to be asked for the username: it's required, the preconfigured settings
+         * Whether the user has to be asked for the username: the preconfigured settings
          * don't provide it, and the user hasn't entered one yet in [overrideCredentials].
+         * An empty username is valid.
          */
         fun shouldAskForUsername(overrideCredentials: BasicAuthCredentials?): Boolean =
-            usernameRequired && username.isNullOrEmpty() && overrideCredentials?.username.isNullOrBlank()
+            username == null && overrideCredentials?.username == null
 
         /**
-         * Whether the user has to be asked for the password: it's required, the preconfigured settings
+         * Whether the user has to be asked for the password: the preconfigured settings
          * don't provide it, and the user hasn't entered one yet in [overrideCredentials].
+         * An empty password is valid.
          */
         fun shouldAskForPassword(overrideCredentials: BasicAuthCredentials?): Boolean =
-            passwordRequired && password.isNullOrEmpty() && overrideCredentials?.password.isNullOrBlank()
+            password == null && overrideCredentials?.password == null
 
         /**
-         * Returns a copy with the username and password replaced by those of [other], if they are not null or blank.
-         * Blank values mean "not entered", so they don't replace what the preconfigured settings provide.
+         * Returns a copy with the username and password replaced by those of [other], if they are not null.
+         * Values provided by [other] are user input, so empty values are valid and replace the null ones.
          */
         fun overrideWith(other: BasicAuthCredentials? = null): BasicAuthCredentials = copy(
-            username = other?.username?.takeUnless { it.isBlank() } ?: username,
-            password = other?.password?.takeUnless { it.isBlank() } ?: password
+            username = other?.username ?: username,
+            password = other?.password ?: password
         )
 
-        fun toCredentials(): Credentials = Credentials(username, password?.toSensitiveString())
+        /**
+         * Credentials to use. Values that are still missing are sent empty (RFC 7617 §2).
+         */
+        fun toCredentials(): Credentials = Credentials(username.orEmpty(), password.orEmpty().toSensitiveString())
 
         override fun toString(): String {
-            return "BasicAuthCredentials[usernameRequired=$usernameRequired, username=$username, passwordRequired=$passwordRequired, password=${password?.let { "***" } ?: "null"}]"
+            return "BasicAuthCredentials[username=${username ?: "null"}, password=${password?.let { "***" } ?: "null"}]"
         }
     }
 }

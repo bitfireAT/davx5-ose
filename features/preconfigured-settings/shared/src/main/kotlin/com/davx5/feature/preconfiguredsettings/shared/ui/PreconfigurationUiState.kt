@@ -14,8 +14,13 @@ data class PreconfigurationUiState(
 
     val error: Exception? = null
 ) {
+    /**
+     * Credentials entered by the user. Fields that are being asked for but left untouched
+     * count as empty, since empty values are valid (RFC 7617 §2).
+     * @see <a href="https://datatracker.ietf.org/doc/html/rfc7617#section-2">RFC 7617 §2</a>
+     */
     fun overrideCredentials() = PreconfiguredSettings.BasicAuthCredentials(
-        username = overrideUsername,
-        password = overridePassword
-    ).takeIf { overrideUsername != null || overridePassword != null }
+        username = overrideUsername ?: "".takeIf { askingForUsername },
+        password = overridePassword ?: "".takeIf { askingForPassword }
+    ).takeIf { it.username != null || it.password != null }
 }

@@ -16,94 +16,109 @@ class PreconfiguredSettingsTest {
     // shouldAskForUsername
 
     @Test
-    fun shouldAskForUsername_requiredMissingNotEntered() {
+    fun `shouldAskForUsername - missing and not entered`() {
         missing.shouldAskForUsername(null) shouldBe true
-        missing.shouldAskForUsername(BasicAuthCredentials(username = "")) shouldBe true
-        missing.shouldAskForUsername(BasicAuthCredentials(username = "  ")) shouldBe true
+        missing.shouldAskForUsername(BasicAuthCredentials(password = "x")) shouldBe true
     }
 
     @Test
-    fun shouldAskForUsername_requiredMissingEntered() {
+    fun `shouldAskForUsername - missing and entered`() {
         missing.shouldAskForUsername(BasicAuthCredentials(username = "alice")) shouldBe false
     }
 
     @Test
-    fun shouldAskForUsername_requiredProvided() {
+    fun `shouldAskForUsername - missing and entered empty`() {
+        missing.shouldAskForUsername(BasicAuthCredentials(username = "")) shouldBe false
+    }
+
+    @Test
+    fun `shouldAskForUsername - provided`() {
         provided.shouldAskForUsername(null) shouldBe false
     }
 
     @Test
-    fun shouldAskForUsername_notRequired() {
-        BasicAuthCredentials(usernameRequired = false).shouldAskForUsername(null) shouldBe false
+    fun `shouldAskForUsername - provided empty`() {
+        BasicAuthCredentials(username = "").shouldAskForUsername(null) shouldBe false
     }
 
     // shouldAskForPassword
 
     @Test
-    fun shouldAskForPassword_requiredMissingNotEntered() {
+    fun `shouldAskForPassword - missing and not entered`() {
         missing.shouldAskForPassword(null) shouldBe true
-        missing.shouldAskForPassword(BasicAuthCredentials(password = "")) shouldBe true
-        missing.shouldAskForPassword(BasicAuthCredentials(password = "  ")) shouldBe true
+        missing.shouldAskForPassword(BasicAuthCredentials(username = "x")) shouldBe true
     }
 
     @Test
-    fun shouldAskForPassword_requiredMissingEntered() {
+    fun `shouldAskForPassword - missing and entered`() {
         missing.shouldAskForPassword(BasicAuthCredentials(password = "hunter2")) shouldBe false
     }
 
     @Test
-    fun shouldAskForPassword_requiredProvided() {
+    fun `shouldAskForPassword - missing and entered empty`() {
+        missing.shouldAskForPassword(BasicAuthCredentials(password = "")) shouldBe false
+    }
+
+    @Test
+    fun `shouldAskForPassword - provided`() {
         provided.shouldAskForPassword(null) shouldBe false
     }
 
     @Test
-    fun shouldAskForPassword_notRequired() {
-        BasicAuthCredentials(passwordRequired = false).shouldAskForPassword(null) shouldBe false
+    fun `shouldAskForPassword - provided empty`() {
+        BasicAuthCredentials(password = "").shouldAskForPassword(null) shouldBe false
     }
 
     // actionRequired
 
     @Test
-    fun actionRequired_noBasicAuth() {
+    fun `actionRequired - no basic auth`() {
         PreconfiguredSettings(baseRoot = "https://example.com").actionRequired(null) shouldBe false
     }
 
     @Test
-    fun actionRequired_onlyPasswordMissing() {
+    fun `actionRequired - empty basic auth asks for both`() {
+        PreconfiguredSettings(basicAuth = BasicAuthCredentials()).actionRequired(null) shouldBe true
+    }
+
+    @Test
+    fun `actionRequired - only password missing`() {
         val settings = PreconfiguredSettings(basicAuth = BasicAuthCredentials(username = "bob"))
+
         settings.actionRequired(null) shouldBe true
         settings.actionRequired(BasicAuthCredentials(password = "hunter2")) shouldBe false
+    }
+
+    @Test
+    fun `actionRequired - blank password provided`() {
+        val settings = PreconfiguredSettings(basicAuth = BasicAuthCredentials(username = "bob", password = ""))
+
+        settings.actionRequired(null) shouldBe false
     }
 
     // overrideWith
 
     @Test
-    fun overrideWith_null() {
+    fun `overrideWith - null`() {
         provided.overrideWith(null) shouldBe provided
     }
 
     @Test
-    fun overrideWith_replacesValues() {
+    fun `overrideWith - replaces values`() {
         provided.overrideWith(BasicAuthCredentials(username = "alice", password = "hunter2")) shouldBe
             BasicAuthCredentials(username = "alice", password = "hunter2")
     }
 
     @Test
-    fun overrideWith_blankDoesNotReplace() {
-        provided.overrideWith(BasicAuthCredentials(username = "", password = "  ")) shouldBe provided
+    fun `overrideWith - empty values are valid and replace`() {
+        provided.overrideWith(BasicAuthCredentials(username = "", password = "")) shouldBe
+            BasicAuthCredentials(username = "", password = "")
     }
 
     @Test
-    fun overrideWith_onlyPasswordEntered_keepsProvidedUsername() {
-        val settings = BasicAuthCredentials(username = "bob")
-        settings.overrideWith(BasicAuthCredentials(username = null, password = "hunter2")) shouldBe
+    fun `overrideWith - only password entered keeps provided username`() {
+        BasicAuthCredentials(username = "bob")
+            .overrideWith(BasicAuthCredentials(username = null, password = "hunter2")) shouldBe
             BasicAuthCredentials(username = "bob", password = "hunter2")
-    }
-
-    @Test
-    fun overrideWith_keepsRequiredFlags() {
-        BasicAuthCredentials(usernameRequired = false, passwordRequired = false)
-            .overrideWith(BasicAuthCredentials(username = "alice")) shouldBe
-            BasicAuthCredentials(usernameRequired = false, username = "alice", passwordRequired = false)
     }
 }
