@@ -15,6 +15,7 @@ import at.bitfire.dav4jvm.ktor.exception.UnauthorizedException
 import at.bitfire.davdroid.R
 import at.bitfire.davdroid.accounts.AccountId
 import at.bitfire.davdroid.db.Collection
+import at.bitfire.davdroid.permissions.LocalNetworkAccess
 import at.bitfire.davdroid.resource.local.LocalResource
 import at.bitfire.synctools.storage.LocalStorageException
 import dagger.assisted.Assisted
@@ -41,6 +42,7 @@ class SyncExceptionHandler @AssistedInject constructor(
     @Assisted private val dataType: SyncDataType,
     @ApplicationContext private val context: Context,
     private val logger: Logger,
+    private val localNetworkAccess: LocalNetworkAccess,
     syncNotificationManagerFactory: SyncNotificationManager.Factory
 ) {
 
@@ -55,8 +57,11 @@ class SyncExceptionHandler @AssistedInject constructor(
     /**
      * Dismisses a previously shown sync error notification for the given local collection.
      */
-    fun dismissPreviousErrors(collectionId: Long) =
+    fun dismissPreviousErrors(collectionId: Long) {
         syncNotificationManager.dismissCollectionError(collectionId)
+        if (!localNetworkAccess.isPermissionMissing())
+            syncNotificationManager.dismissLocalNetworkPermissionMissing()
+    }
 
     /**
      * Dismisses a previously shown "authentication failed" notification for the account.
@@ -92,8 +97,16 @@ class SyncExceptionHandler @AssistedInject constructor(
         collectionInfo: Collection,
         local: LocalResource?,
         remote: Url?
-    ): SyncErrorResult =
-        when (val action = classifySyncException(exception)) {
+    ): SyncErrorResult {
+        // Connectivity error to a local server while the (optional) local network permission is missing:
+        // ask the user for the permission instead of showing a generic I/O error.
+        if (localNetworkAccess.isLikelyBlocked(exception, collectionInfo.url)) {
+            logger.log(Level.WARNING, "Local server not reachable, local network permission missing", exception)
+            syncNotificationManager.notifyLocalNetworkPermissionMissing()
+            return SyncErrorResult.SoftError()
+        }
+
+        return when (val action = classifySyncException(exception)) {
             is SyncErrorAction.LogWarning -> {
                 logger.log(Level.WARNING, action.logMessage, exception)
                 SyncErrorResult.NoError
@@ -138,6 +151,7 @@ class SyncExceptionHandler @AssistedInject constructor(
             is SyncErrorAction.Rethrow ->
                 throw action.throwable
         }
+    }
 
 
     /**

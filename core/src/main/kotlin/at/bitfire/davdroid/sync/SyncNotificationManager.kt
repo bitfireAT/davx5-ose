@@ -20,6 +20,7 @@ import at.bitfire.davdroid.resource.local.LocalResource
 import at.bitfire.davdroid.settings.AccountSettings
 import at.bitfire.davdroid.settings.SettingsManager
 import at.bitfire.davdroid.ui.NotificationRegistry
+import at.bitfire.davdroid.ui.PermissionsActivity
 import at.bitfire.davdroid.ui.account.AccountSettingsActivity
 import at.bitfire.davdroid.ui.debuginfo.DebugInfoActivity
 import at.bitfire.davdroid.ui.toPendingIntent
@@ -131,6 +132,27 @@ class SyncNotificationManager @AssistedInject constructor(
     /**
      * Dismisses the notification shown by [notifyAuthenticationFailed].
      */
+    /**
+     * Notifies the user that a local server couldn't be reached and that this is probably because the
+     * local network permission is missing. Tapping the notification opens the permissions screen.
+     */
+    fun notifyLocalNetworkPermissionMissing() {
+        notificationRegistry.notifyIfPossible(NotificationRegistry.NOTIFY_LOCAL_NETWORK_PERMISSION) { requestCode ->
+            NotificationCompat.Builder(context, notificationRegistry.CHANNEL_SYNC_ERRORS)
+                .setSmallIcon(R.drawable.ic_sync_problem_notify)
+                .setContentTitle(context.getString(R.string.sync_error_local_network_permission))
+                .setContentText(context.getString(R.string.sync_error_local_network_permission_text))
+                .setStyle(NotificationCompat.BigTextStyle().bigText(context.getString(R.string.sync_error_local_network_permission_text)))
+                .setContentIntent(Intent(context, PermissionsActivity::class.java).toPendingIntent(context, requestCode))
+                .setCategory(NotificationCompat.CATEGORY_ERROR)
+                .setAutoCancel(true)
+                .build()
+        }
+    }
+
+    fun dismissLocalNetworkPermissionMissing() =
+        NotificationManagerCompat.from(context).cancel(NotificationRegistry.NOTIFY_LOCAL_NETWORK_PERMISSION)
+
     fun dismissAuthenticationFailed() =
         dismissNotification(accountId.toString(), NotificationRegistry.NOTIFY_AUTHENTICATION_FAILED)
 

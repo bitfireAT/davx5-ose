@@ -614,6 +614,8 @@
     <!-- sync -->
     <string name="sync_error_permissions">DAVx⁵ permissions</string>
     <string name="sync_error_permissions_text">Additional permissions required</string>
+    <string name="sync_error_local_network_permission">Local network access needed</string>
+    <string name="sync_error_local_network_permission_text">DAVx⁵ couldn\'t reach a server on your local network. Grant local network access to allow syncing with it.</string>
     <string name="sync_error_tasks_too_old">%s too old</string>
     <string name="sync_error_tasks_required_version">Minimum required version: %1$s</string>
     <string name="sync_error_authentication_failed_title">Authentication failed</string>

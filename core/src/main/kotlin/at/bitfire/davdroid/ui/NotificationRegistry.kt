@@ -52,6 +52,7 @@ class NotificationRegistry @Inject constructor(
         const val NOTIFY_PERMISSIONS = 21
         const val NOTIFY_SELECT_PUSH_DISTRIBUTOR = 22
         const val NOTIFY_ACCOUNTS_CHECK = 23
+        const val NOTIFY_LOCAL_NETWORK_PERMISSION = 24
 
         /**
          * Used in build variants when a [at.bitfire.davdroid.sync.SyncValidator]

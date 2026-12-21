@@ -10,8 +10,12 @@ import at.bitfire.dav4jvm.ktor.exception.DavException
 import at.bitfire.dav4jvm.ktor.exception.HttpException
 import at.bitfire.davdroid.accounts.LegacyAccount
 import at.bitfire.davdroid.db.Collection
+import at.bitfire.davdroid.permissions.LocalNetworkAccess
 import at.bitfire.synctools.storage.LocalStorageException
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -25,10 +29,8 @@ import io.mockk.every
 import io.mockk.impl.annotations.MockK
 import io.mockk.impl.annotations.RelaxedMockK
 import io.mockk.junit4.MockKRule
+import io.mockk.verify
 import kotlinx.coroutines.test.runTest
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -36,6 +38,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import java.io.IOException
+import java.net.ConnectException
 import java.security.cert.CertificateException
 import java.util.concurrent.CancellationException
 import java.util.logging.Logger
@@ -53,6 +56,9 @@ class SyncExceptionHandlerTest {
     @MockK
     lateinit var syncNotificationManagerFactory: SyncNotificationManager.Factory
 
+    @MockK
+    lateinit var localNetworkAccess: LocalNetworkAccess
+
     private val context = RuntimeEnvironment.getApplication()
 
     private val collection = Collection(
@@ -65,6 +71,30 @@ class SyncExceptionHandlerTest {
     @Before
     fun setUp() {
         every { syncNotificationManagerFactory.create(any()) } returns syncNotificationManager
+        every { localNetworkAccess.isPermissionMissing() } returns false
+        every { localNetworkAccess.isLikelyBlocked(any(), any()) } returns false
+    }
+
+
+    // dismissPreviousErrors()
+
+    @Test
+    fun `dismissPreviousErrors() dismisses the local network notification if the permission is granted`() {
+        every { localNetworkAccess.isPermissionMissing() } returns false
+
+        handler().dismissPreviousErrors(1L)
+
+        verify(exactly = 1) { syncNotificationManager.dismissCollectionError(1L) }
+        verify(exactly = 1) { syncNotificationManager.dismissLocalNetworkPermissionMissing() }
+    }
+
+    @Test
+    fun `dismissPreviousErrors() keeps the local network notification if the permission is missing`() {
+        every { localNetworkAccess.isPermissionMissing() } returns true
+
+        handler().dismissPreviousErrors(1L)
+
+        verify(exactly = 0) { syncNotificationManager.dismissLocalNetworkPermissionMissing() }
     }
 
 
@@ -77,37 +107,18 @@ class SyncExceptionHandlerTest {
         shouldThrow<CancellationException> {
             handler().handleException(exception, collection, null, null)
         }
-        coVerify(exactly = 0) {
-            syncNotificationManager.notifyException(
-                syncDataType = any(),
-                collectionId = any(),
-                message = any(),
-                title = any(),
-                e = any(),
-                local = any(),
-                remote = any()
-            )
-        }
+
+        coVerify(exactly = 0) { syncNotificationManager.notifyException(any(), any(), any(), any(), any(), any(), any()) }
     }
 
     @Test
-    fun `handleException() logs without notifying`() = runTest {
+    fun `handleException() only logs a rejected certificate`() = runTest {
         val exception = SSLHandshakeException("rejected").apply { initCause(CertificateException()) }
 
         val result = handler().handleException(exception, collection, null, null)
 
-        assertEquals(SyncExceptionHandler.SyncErrorResult.NoError, result)
-        coVerify(exactly = 0) {
-            syncNotificationManager.notifyException(
-                syncDataType = any(),
-                collectionId = any(),
-                message = any(),
-                title = any(),
-                e = any(),
-                local = any(),
-                remote = any()
-            )
-        }
+        result shouldBe SyncExceptionHandler.SyncErrorResult.NoError
+        coVerify(exactly = 0) { syncNotificationManager.notifyException(any(), any(), any(), any(), any(), any(), any()) }
     }
 
     @Test
@@ -116,7 +127,7 @@ class SyncExceptionHandlerTest {
 
         val result = handler().handleException(exception, collection, null, null)
 
-        assertEquals(SyncExceptionHandler.SyncErrorResult.SoftError(delayUntil = null), result)
+        result shouldBe SyncExceptionHandler.SyncErrorResult.SoftError(delayUntil = null)
         coVerify(exactly = 1) {
             syncNotificationManager.notifyException(
                 syncDataType = SyncDataType.EVENTS,
@@ -131,24 +142,38 @@ class SyncExceptionHandlerTest {
     }
 
     @Test
+    fun `handleException() asks for the local network permission instead of showing an I-O error`() = runTest {
+        val exception = ConnectException("unreachable")
+        every { localNetworkAccess.isLikelyBlocked(exception, collection.url) } returns true
+
+        val result = handler().handleException(exception, collection, null, null)
+
+        result shouldBe SyncExceptionHandler.SyncErrorResult.SoftError()
+        verify(exactly = 1) { syncNotificationManager.notifyLocalNetworkPermissionMissing() }
+        coVerify(exactly = 0) { syncNotificationManager.notifyException(any(), any(), any(), any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `handleException() shows the regular I-O error if the local network permission isn't the problem`() = runTest {
+        val exception = ConnectException("unreachable")
+        every { localNetworkAccess.isLikelyBlocked(exception, collection.url) } returns false
+
+        val result = handler().handleException(exception, collection, null, null)
+
+        result shouldBe SyncExceptionHandler.SyncErrorResult.SoftError(delayUntil = null)
+        verify(exactly = 0) { syncNotificationManager.notifyLocalNetworkPermissionMissing() }
+        coVerify(exactly = 1) { syncNotificationManager.notifyException(any(), any(), any(), any(), any(), any(), any()) }
+    }
+
+    @Test
     fun `handleException() notifies once per account and returns an authentication error`() = runTest {
         val exception = httpException(HttpStatusCode.Unauthorized)
 
         val result = handler().handleException(exception, collection, null, null)
 
-        assertEquals(SyncExceptionHandler.SyncErrorResult.AuthenticationError, result)
+        result shouldBe SyncExceptionHandler.SyncErrorResult.AuthenticationError
         coVerify(exactly = 1) { syncNotificationManager.notifyAuthenticationFailed() }
-        coVerify(exactly = 0) {
-            syncNotificationManager.notifyException(
-                syncDataType = any(),
-                collectionId = any(),
-                message = any(),
-                title = any(),
-                e = any(),
-                local = any(),
-                remote = any()
-            )
-        }
+        coVerify(exactly = 0) { syncNotificationManager.notifyException(any(), any(), any(), any(), any(), any(), any()) }
     }
 
     @Test
@@ -157,7 +182,7 @@ class SyncExceptionHandlerTest {
 
         val result = handler().handleException(exception, collection, null, null)
 
-        assertEquals(SyncExceptionHandler.SyncErrorResult.HardError, result)
+        result shouldBe SyncExceptionHandler.SyncErrorResult.HardError
         coVerify(exactly = 1) {
             syncNotificationManager.notifyException(
                 syncDataType = SyncDataType.EVENTS,
@@ -180,7 +205,7 @@ class SyncExceptionHandlerTest {
 
         val action = handler().classifySyncException(exception)
 
-        assertEquals(SyncExceptionHandler.SyncErrorAction.Rethrow(exception), action)
+        action shouldBe SyncExceptionHandler.SyncErrorAction.Rethrow(exception)
     }
 
     @Test
@@ -189,7 +214,7 @@ class SyncExceptionHandlerTest {
 
         val action = handler().classifySyncException(exception)
 
-        assertEquals(SyncExceptionHandler.SyncErrorAction.Rethrow(exception), action)
+        action shouldBe SyncExceptionHandler.SyncErrorAction.Rethrow(exception)
     }
 
     @Test
@@ -198,7 +223,7 @@ class SyncExceptionHandlerTest {
 
         val action = handler().classifySyncException(exception)
 
-        assertTrue(action is SyncExceptionHandler.SyncErrorAction.LogWarning)
+        action.shouldBeInstanceOf<SyncExceptionHandler.SyncErrorAction.LogWarning>()
     }
 
     @Test
@@ -207,8 +232,8 @@ class SyncExceptionHandlerTest {
 
         val action = handler().classifySyncException(exception)
 
-        assertTrue(action is SyncExceptionHandler.SyncErrorAction.SoftError)
-        assertNotNull((action as SyncExceptionHandler.SyncErrorAction.SoftError).notifyMessage)
+        action.shouldBeInstanceOf<SyncExceptionHandler.SyncErrorAction.SoftError>()
+            .notifyMessage.shouldNotBeNull()
     }
 
     @Test
@@ -217,8 +242,8 @@ class SyncExceptionHandlerTest {
 
         val action = handler().classifySyncException(exception)
 
-        assertTrue(action is SyncExceptionHandler.SyncErrorAction.SoftError)
-        assertNotNull((action as SyncExceptionHandler.SyncErrorAction.SoftError).notifyMessage)
+        action.shouldBeInstanceOf<SyncExceptionHandler.SyncErrorAction.SoftError>()
+            .notifyMessage.shouldNotBeNull()
     }
 
     @Test
@@ -227,7 +252,7 @@ class SyncExceptionHandlerTest {
 
         val action = handler().classifySyncException(exception)
 
-        assertTrue(action is SyncExceptionHandler.SyncErrorAction.AuthenticationError)
+        action.shouldBeInstanceOf<SyncExceptionHandler.SyncErrorAction.AuthenticationError>()
     }
 
     @Test
@@ -236,8 +261,8 @@ class SyncExceptionHandlerTest {
 
         val action = handler().classifySyncException(exception)
 
-        assertTrue(action is SyncExceptionHandler.SyncErrorAction.SoftError)
-        assertNotNull((action as SyncExceptionHandler.SyncErrorAction.SoftError).delayUntil)
+        action.shouldBeInstanceOf<SyncExceptionHandler.SyncErrorAction.SoftError>()
+            .delayUntil.shouldNotBeNull()
     }
 
     @Test
@@ -246,8 +271,8 @@ class SyncExceptionHandlerTest {
 
         val action = handler().classifySyncException(exception)
 
-        assertTrue(action is SyncExceptionHandler.SyncErrorAction.SoftError)
-        assertNotNull((action as SyncExceptionHandler.SyncErrorAction.SoftError).delayUntil)
+        action.shouldBeInstanceOf<SyncExceptionHandler.SyncErrorAction.SoftError>()
+            .delayUntil.shouldNotBeNull()
     }
 
     @Test
@@ -256,7 +281,7 @@ class SyncExceptionHandlerTest {
 
         val action = handler().classifySyncException(exception)
 
-        assertTrue(action is SyncExceptionHandler.SyncErrorAction.HardError)
+        action.shouldBeInstanceOf<SyncExceptionHandler.SyncErrorAction.HardError>()
     }
 
     @Test
@@ -265,7 +290,7 @@ class SyncExceptionHandlerTest {
 
         val action = handler().classifySyncException(exception)
 
-        assertTrue(action is SyncExceptionHandler.SyncErrorAction.HardError)
+        action.shouldBeInstanceOf<SyncExceptionHandler.SyncErrorAction.HardError>()
     }
 
     @Test
@@ -274,7 +299,7 @@ class SyncExceptionHandlerTest {
 
         val action = handler().classifySyncException(exception)
 
-        assertTrue(action is SyncExceptionHandler.SyncErrorAction.HardError)
+        action.shouldBeInstanceOf<SyncExceptionHandler.SyncErrorAction.HardError>()
     }
 
     @Test
@@ -283,7 +308,7 @@ class SyncExceptionHandlerTest {
 
         val action = handler().classifySyncException(exception)
 
-        assertTrue(action is SyncExceptionHandler.SyncErrorAction.HardError)
+        action.shouldBeInstanceOf<SyncExceptionHandler.SyncErrorAction.HardError>()
     }
 
     @Test
@@ -292,7 +317,7 @@ class SyncExceptionHandlerTest {
 
         val action = handler().classifySyncException(exception)
 
-        assertEquals(SyncExceptionHandler.SyncErrorAction.HardError("Unclassified sync error", "boom"), action)
+        action shouldBe SyncExceptionHandler.SyncErrorAction.HardError("Unclassified sync error", "boom")
     }
 
 
@@ -301,6 +326,7 @@ class SyncExceptionHandlerTest {
         dataType = dataType,
         context = context,
         logger = Logger.getLogger(javaClass.name),
+        localNetworkAccess = localNetworkAccess,
         syncNotificationManagerFactory = syncNotificationManagerFactory
     )
 
