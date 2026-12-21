@@ -5,17 +5,22 @@
 package at.bitfire.davdroid.settings.migration
 
 import at.bitfire.davdroid.accounts.LegacyAccount
+import at.bitfire.davdroid.di.qualifier.ApplicationScope
+import at.bitfire.davdroid.di.qualifier.IoDispatcher
 import at.bitfire.davdroid.settings.AccountSettings
 import at.bitfire.davdroid.settings.AccountSettings.Companion.CURRENT_VERSION
 import at.bitfire.davdroid.settings.AccountSettings.Companion.KEY_SETTINGS_VERSION
 import at.bitfire.davdroid.settings.InMemorySettingsStore
 import at.bitfire.davdroid.settings.SettingsManager
 import at.bitfire.davdroid.sync.AutomaticSyncManager
+import at.bitfire.davdroid.sync.SyncNotificationManager
 import at.bitfire.davdroid.sync.account.TestAccount
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import io.kotest.assertions.throwables.shouldThrowWithMessage
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -33,7 +38,15 @@ class AccountSettingsMigrationTest {
     private val store = InMemorySettingsStore()
 
     @Inject
+    @ApplicationScope
+    lateinit var applicationScope: CoroutineScope
+
+    @Inject
     lateinit var automaticSyncManager: AutomaticSyncManager
+
+    @Inject
+    @IoDispatcher
+    lateinit var ioDispatcher: CoroutineDispatcher
 
     @Inject
     lateinit var logger: Logger
@@ -43,6 +56,9 @@ class AccountSettingsMigrationTest {
 
     @Inject
     lateinit var settingsManager: SettingsManager
+
+    @Inject
+    lateinit var syncNotificationManagerFactory: SyncNotificationManager.Factory
 
     lateinit var accountId: LegacyAccount
 
@@ -84,10 +100,13 @@ class AccountSettingsMigrationTest {
         accountId = accountId,
         abortOnMissingMigration = true,
         store = store,
+        applicationScope = applicationScope,
         automaticSyncManager = automaticSyncManager,
+        ioDispatcher = ioDispatcher,
         logger = logger,
         migrations = migrations,
-        settingsManager = settingsManager
+        settingsManager = settingsManager,
+        syncNotificationManagerFactory = syncNotificationManagerFactory
     )
 
 }
