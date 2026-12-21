@@ -12,7 +12,6 @@ import android.os.CancellationSignal
 import at.bitfire.davdroid.db.WebDavDocument
 import at.bitfire.davdroid.di.ConnectivityManagerModule
 import at.bitfire.davdroid.webdav.cache.ThumbnailCache
-import at.bitfire.davdroid.webdav.thumbnail.DownloadThumbnailProvider
 import at.bitfire.davdroid.webdav.thumbnail.ThumbnailProvider
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidTest
@@ -25,8 +24,10 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
@@ -87,10 +88,34 @@ class OpenDocumentThumbnailOperationTest : WebDavOperationTest() {
     }
 
     @Test
+    fun openDocumentThumbnail_skipsUnsupportedProviders() = runTest {
+        val doc = insertDocumentWithMetadata()
+        val unsupportedProvider = mockProvider(isSupported = false) {
+            coEvery { getThumbnail(any(), any()) } returns createTestJpeg(96, 96)
+        }
+        val supportingProvider = mockProvider {
+            coEvery { getThumbnail(any(), any()) } returns createTestJpeg(96, 96)
+        }
+        val operation = OpenDocumentThumbnailOperation(
+            connectivityManager,
+            db,
+            listOf(unsupportedProvider, supportingProvider),
+            logger,
+            thumbnailCache
+        )
+
+        val result = operation(doc.id.toString(), Point(96, 96), CancellationSignal())
+
+        result.shouldNotBeNull()
+        coVerify(exactly = 0) { unsupportedProvider.getThumbnail(any(), any()) }
+        coVerify(exactly = 1) { supportingProvider.getThumbnail(any(), any()) }
+    }
+
+    @Test
     fun openDocumentThumbnail_returnsNull_whenDataSaverEnabled() = runTest {
         every { connectivityManager.restrictBackgroundStatus } returns ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED
         val doc = insertDocumentWithMetadata()
-        val provider = mockk<ThumbnailProvider> {
+        val provider = mockProvider {
             coEvery { getThumbnail(any(), any()) } returns createTestJpeg(96, 96)
         }
         val operation = OpenDocumentThumbnailOperation(connectivityManager, db, listOf(provider), logger, thumbnailCache)
@@ -98,6 +123,7 @@ class OpenDocumentThumbnailOperationTest : WebDavOperationTest() {
         val result = operation(doc.id.toString(), Point(96, 96), CancellationSignal())
 
         result.shouldBeNull()
+        verify(exactly = 0) { provider.supports(any()) }
         coVerify(exactly = 0) { provider.getThumbnail(any(), any()) }
     }
 
@@ -125,7 +151,6 @@ class OpenDocumentThumbnailOperationTest : WebDavOperationTest() {
                 name = "image.jpg",
                 isDirectory = false,
                 size = 1
-                // no eTag, no lastModified → no cache key
             )
         )
         val doc = documentDao.get(id)!!
@@ -147,29 +172,45 @@ class OpenDocumentThumbnailOperationTest : WebDavOperationTest() {
     @Test
     fun openDocumentThumbnail_continuesToNextProvider_onException() = runTest {
         val doc = insertDocumentWithMetadata()
-        val failingProvider = mockk<ThumbnailProvider> {
+        val failingProvider = mockProvider {
             coEvery { getThumbnail(any(), any()) } throws IOException("provider failed")
         }
-        val succeedingProvider = mockk<ThumbnailProvider> {
+        val succeedingProvider = mockProvider {
             coEvery { getThumbnail(any(), any()) } returns createTestJpeg(96, 96)
         }
-        val operation = OpenDocumentThumbnailOperation(connectivityManager, db, listOf(failingProvider, succeedingProvider), logger, thumbnailCache)
+        val operation = OpenDocumentThumbnailOperation(
+            connectivityManager,
+            db,
+            listOf(failingProvider, succeedingProvider),
+            logger,
+            thumbnailCache
+        )
 
         val result = operation(doc.id.toString(), Point(96, 96), CancellationSignal())
 
         result.shouldNotBeNull()
+        coVerifyOrder {
+            failingProvider.getThumbnail(any(), any())
+            succeedingProvider.getThumbnail(any(), any())
+        }
     }
 
     @Test
     fun openDocumentThumbnail_stopsProviderChain_onCancellation() = runTest {
         val doc = insertDocumentWithMetadata()
-        val cancellingProvider = mockk<ThumbnailProvider> {
+        val cancellingProvider = mockProvider {
             coEvery { getThumbnail(any(), any()) } throws CancellationException()
         }
-        val downloadProvider = mockk<ThumbnailProvider> {
+        val downloadProvider = mockProvider {
             coEvery { getThumbnail(any(), any()) } returns createTestJpeg(96, 96)
         }
-        val operation = OpenDocumentThumbnailOperation(connectivityManager, db, listOf(cancellingProvider, downloadProvider), logger, thumbnailCache)
+        val operation = OpenDocumentThumbnailOperation(
+            connectivityManager,
+            db,
+            listOf(cancellingProvider, downloadProvider),
+            logger,
+            thumbnailCache
+        )
 
         val result = operation(doc.id.toString(), Point(96, 96), CancellationSignal())
 
@@ -180,36 +221,30 @@ class OpenDocumentThumbnailOperationTest : WebDavOperationTest() {
     @Test
     fun openDocumentThumbnail_returnsNull_whenAllProvidersReturnNull() = runTest {
         val doc = insertDocumentWithMetadata()
-        val provider1 = mockk<ThumbnailProvider> {
+        val provider1 = mockProvider {
             coEvery { getThumbnail(any(), any()) } returns null
         }
-        val provider2 = mockk<ThumbnailProvider> {
+        val provider2 = mockProvider {
             coEvery { getThumbnail(any(), any()) } returns null
         }
-        val operation = OpenDocumentThumbnailOperation(connectivityManager, db, listOf(provider1, provider2), logger, thumbnailCache)
+        val operation = OpenDocumentThumbnailOperation(
+            connectivityManager,
+            db,
+            listOf(provider1, provider2),
+            logger,
+            thumbnailCache
+        )
 
         val result = operation(doc.id.toString(), Point(96, 96), CancellationSignal())
 
         result.shouldBeNull()
     }
 
-
-    // helpers
-
-    private suspend fun insertDocumentWithMetadata(): WebDavDocument {
-        val id = documentDao.insert(
-            WebDavDocument(
-                mountId = root.mountId,
-                parentId = root.id,
-                name = "image.jpg",
-                isDirectory = false,
-                size = 1,
-                eTag = "test-etag-${System.nanoTime()}",
-                lastModified = System.currentTimeMillis()
-            )
-        )
-        return documentDao.get(id)!!
-    }
+    private fun mockProvider(isSupported: Boolean = true, block: ThumbnailProvider.() -> Unit): ThumbnailProvider =
+        mockk {
+            every { supports(any()) } returns isSupported
+            block()
+        }
 
     private fun createTestJpeg(width: Int, height: Int): ByteArray {
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)

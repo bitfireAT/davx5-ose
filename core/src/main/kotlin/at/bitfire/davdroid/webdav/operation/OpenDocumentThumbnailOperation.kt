@@ -12,8 +12,8 @@ import android.os.ParcelFileDescriptor
 import at.bitfire.davdroid.db.AppDatabase
 import at.bitfire.davdroid.db.WebDavDocument
 import at.bitfire.davdroid.webdav.cache.ThumbnailCache
-import at.bitfire.davdroid.webdav.thumbnail.DownloadThumbnailProvider
 import at.bitfire.davdroid.webdav.thumbnail.ThumbnailProvider
+import at.bitfire.davdroid.webdav.thumbnail.ThumbnailProviderRegistry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.withTimeout
@@ -35,13 +35,21 @@ class OpenDocumentThumbnailOperation internal constructor(
     constructor(
         connectivityManager: ConnectivityManager,
         db: AppDatabase,
-        downloadThumbnailProvider: DownloadThumbnailProvider,
         logger: Logger,
-        thumbnailCache: ThumbnailCache
-    ) : this(connectivityManager, db, listOf(downloadThumbnailProvider), logger, thumbnailCache)
+        thumbnailCache: ThumbnailCache,
+        thumbnailProviderRegistry: ThumbnailProviderRegistry
+    ) : this(connectivityManager, db, thumbnailProviderRegistry.providers, logger, thumbnailCache)
 
     private val documentDao = db.webDavDocumentDao()
 
+    /**
+     * Opens a cached thumbnail or generates it using a supporting provider.
+     *
+     * @param documentId ID of the document
+     * @param sizeHint   preferred thumbnail size
+     * @param signal     cancellation signal; null is rejected
+     * @return thumbnail file descriptor, or null if no thumbnail is available
+     */
     suspend operator fun invoke(
         documentId: String,
         sizeHint: Point,
@@ -83,13 +91,14 @@ class OpenDocumentThumbnailOperation internal constructor(
         return try {
             withTimeout(THUMBNAIL_TIMEOUT_MS.milliseconds) {
                 val thumbnail = async {
-                    // ask providers in order of preference; a failing provider doesn't stop the others
+                    // ask supporting providers in order of preference; a failing provider doesn't stop the others
                     for (provider in providers)
                         try {
-                            provider.getThumbnail(doc, sizeHint)?.let { thumbnail ->
-                                logger.fine("Got thumbnail for #${doc.id} from ${provider.javaClass.simpleName}")
-                                return@async thumbnail
-                            }
+                            if (provider.supports(doc))
+                                provider.getThumbnail(doc, sizeHint)?.let { thumbnail ->
+                                    logger.fine("Got thumbnail for #${doc.id} from ${provider.javaClass.simpleName}")
+                                    return@async thumbnail
+                                }
                         } catch (e: CancellationException) {
                             throw e
                         } catch (e: Exception) {
