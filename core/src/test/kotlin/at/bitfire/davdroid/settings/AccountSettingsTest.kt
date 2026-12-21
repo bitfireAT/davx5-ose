@@ -30,6 +30,7 @@ import at.bitfire.synctools.vcard.GroupMethod
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import net.openid.appauth.AuthState
@@ -54,6 +55,7 @@ class AccountSettingsTest {
         accountId = LegacyAccount(Account("test", "test")),
         abortOnMissingMigration = false,
         store = store,
+        applicationScope = CoroutineScope(UnconfinedTestDispatcher()),
         automaticSyncManager = automaticSyncManager,
         ioDispatcher = UnconfinedTestDispatcher(),
         logger = mockk<Logger>(relaxed = true),
