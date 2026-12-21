@@ -10,6 +10,8 @@
     <string name="account_invalid">Account does not exist (anymore)</string>
     <string name="account_type" translatable="false">bitfire.at.davdroid</string>
     <string name="account_type_address_book" translatable="false">at.bitfire.davdroid.address_book</string>
+    <!-- Test-only placeholder; always overridden by the app module or androidTest. -->
+    <string name="account_type_db" translatable="false">core.test.account_db</string>
     <string name="account_title_address_book">DAVx⁵ Address book</string>
     <string name="account_prefs_use_app">Don\'t change the account here! Directly use the app to manage accounts instead.</string>
     <string name="activity_not_found">No app found to perform this action</string>
@@ -175,6 +177,9 @@
     <string name="sync_warning_contacts_storage_disabled_title">Contacts provider missing</string>
     <string name="sync_warning_contacts_storage_disabled_description">Did you disable the \"Contacts storage\" system app?</string>
     <string name="sync_warning_manage_apps">Manage apps</string>
+
+    <string name="notification_migration_failed_title">Database migration has failed</string>
+    <string name="notification_migration_failed_message">There was an issue while migrating settings from version %1$d to %2$d. Tap to get more info or share logs.</string>
 
 
 

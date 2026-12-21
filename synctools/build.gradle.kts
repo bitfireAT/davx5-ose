@@ -2,6 +2,8 @@
  * Copyright © All Contributors. See LICENSE and AUTHORS in the root directory for details.
  */
 
+import davx5.buildlogic.CommonBuildConfigPlugin
+
 plugins {
     alias(libs.plugins.android.library)
     id("davx5.common-buildconfig")
@@ -62,10 +64,11 @@ android {
             localDevices {
                 create("virtual") {
                     device = "Pixel 3"
-                    // read API level from environment variable, fallback to Android 15 (35)
-                    apiLevel = System.getenv("API_LEVEL")?.toIntOrNull() ?: 35
-                    // ATD images are available since API level 30
+                    // read API level from environment variable, fallback to target SDK
+                    apiLevel = System.getenv("API_LEVEL")?.toIntOrNull() ?: CommonBuildConfigPlugin.TARGET_SDK
+                    // ATD images are available since API level 30; AOSP image for 28 needs preparation in CI (see prepare-emulator action)
                     systemImageSource = if (apiLevel > 30) "aosp-atd" else "aosp"
+                    require64Bit = true
                     testedAbi = "x86_64"
                 }
             }
@@ -92,7 +95,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines)
 
     // ical4j/ez-vcard
-    api(libs.ical4j.fork)
+    api(libs.ical4j)
     implementation(libs.slf4j.jdk)       // ical4j uses slf4j, this module uses java.util.Logger
     api(libs.ezvcard)
 

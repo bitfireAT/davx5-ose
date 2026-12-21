@@ -10,6 +10,7 @@ import android.content.Entity
 import android.provider.CalendarContract
 import android.provider.CalendarContract.Events
 import androidx.core.content.contentValuesOf
+import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import at.bitfire.synctools.storage.LocalStorageClient
@@ -332,8 +333,9 @@ class AndroidCalendarProviderBehaviorTest {
 
 
     /**
-     * Reported as https://issuetracker.google.com/issues/446730408.
+     * Reported as https://issuetracker.google.com/issues/446730408. Doesn't happen anymore on Android 17.
      */
+    @SdkSuppress(maxSdkVersion = 36)
     @Test(expected = NullPointerException::class)
     fun testUpdateEventStatusFromNonNullToNull() {
         val id = calendar.addEvent(Entity(contentValuesOf(
@@ -368,8 +370,9 @@ class AndroidCalendarProviderBehaviorTest {
     }
 
     /**
-     * Reported as https://issuetracker.google.com/issues/446730408.
+     * Reported as https://issuetracker.google.com/issues/446730408. Doesn't happen anymore on Android 17.
      */
+    @SdkSuppress(maxSdkVersion = 36)
     @Test(expected = NullPointerException::class)
     fun testUpdateEventStatusFromNullToNull() {
         val id = calendar.addEvent(Entity(contentValuesOf(

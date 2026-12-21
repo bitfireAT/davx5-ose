@@ -143,6 +143,18 @@ abstract class AppDatabase: RoomDatabase() {
 
     // helpers
 
+    /**
+     * Version of the SQLite library that is used at runtime. On Android, this is the version
+     * provided by the system (so it depends on the Android version).
+     */
+    suspend fun sqliteVersion(): String =
+        useReaderConnection { conn ->
+            conn.usePrepared("SELECT sqlite_version()") { stmt ->
+                stmt.step()
+                stmt.getText(0)
+            }
+        }
+
     suspend fun dump(writer: Writer, ignoreTables: Array<String>) {
         useReaderConnection { conn ->
             conn.deferredTransaction {

@@ -22,18 +22,28 @@ env:
   JAVA_VERSION: 21   # keep in sync with gradle/gradle-daemon-jvm.properties
 
 jobs:
-  check_changes:
-    name: Check module changes
+  test_params:
+    name: Extract parameters
     runs-on: ubuntu-latest
     outputs:
       synctools: ${{ steps.filter_synctools.outputs.synctools }}
+      target_sdk: ${{ steps.target_sdk.outputs.target_sdk }}
     steps:
       - uses: actions/checkout@v7
-      - uses: dorny/paths-filter@v4
+
+      - name: Get target SDK (for instrumented tests)
+        id: target_sdk
+        run: |
+          target_sdk=$(grep -oP 'const val TARGET_SDK = \K\d+' build-logic/src/main/kotlin/davx5/buildlogic/CommonBuildConfigPlugin.kt)
+          echo "target_sdk=$target_sdk" >> "$GITHUB_OUTPUT"
+
+      - name: Check for synctools changes
+        uses: dorny/paths-filter@v4
         id: filter_synctools
         with:
           filters: |
             synctools:
+              - 'build-logic/**'
               - 'synctools/**'
               - 'gradle/libs.versions.toml'
 
@@ -50,13 +60,18 @@ jobs:
           java-version: ${{ env.JAVA_VERSION }}
 
       # See https://community.gradle.org/github-actions/docs/setup-gradle/ for more information
-      - uses: gradle/actions/setup-gradle@v6.4.1  # only caches main branch
+      - uses: gradle/actions/setup-gradle@v6  # only caches main branch
         with:
           cache-encryption-key: ${{ secrets.gradle_encryption_key }}
           gradle-home-cache-excludes: caches/build-cache-1  # don't cache local build cache because we use a remote cache
 
+      # also compile tests, so that the test jobs can take everything from the build cache
       - name: Compile
-        run: ./gradlew app-ose:assembleDebug
+        run: |
+          ./gradlew \
+            app-ose:assembleDebug \
+            core:assembleDebugUnitTest core:assembleDebugAndroidTest \
+            synctools:assembleDebugUnitTest synctools:assembleDebugAndroidTest
 
   core_unit_tests:
     needs: compile
@@ -70,7 +85,7 @@ jobs:
         with:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
-      - uses: gradle/actions/setup-gradle@v6.4.1  # only caches main branch
+      - uses: gradle/actions/setup-gradle@v6  # only caches main branch
         with:
           cache-encryption-key: ${{ secrets.gradle_encryption_key }}
           gradle-home-cache-excludes: caches/build-cache-1  # don't cache local build cache because we use a remote cache
@@ -86,9 +101,16 @@ jobs:
             core:testDebugUnitTest
 
   core_instrumented_tests:
-    needs: compile
-    name: Instrumented tests
+    needs: [ test_params, compile ]
+    name: Instrumented tests (API ${{ matrix.api-level }})
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        api-level:
+          - 28  # Android 9, lowest version supported by MockK (object/static mocks, final classes)
+          - ${{ needs.test_params.outputs.target_sdk }}
+    env:
+      API_LEVEL: ${{ matrix.api-level }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -97,9 +119,11 @@ jobs:
         with:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
-      - uses: gradle/actions/setup-gradle@v6.4.1  # only caches main branch
+      - uses: gradle/actions/setup-gradle@v6  # only caches main branch
         with:
           cache-encryption-key: ${{ secrets.gradle_encryption_key }}
+          # almost everything is already in the cache of the other jobs
+          cache-read-only: true
           gradle-home-cache-excludes: caches/build-cache-1  # don't cache local build cache because we use a remote cache
 
       # Gradle and Android SDK often take more space than what is available on the default runner.
@@ -110,12 +134,10 @@ jobs:
       - name: Free some disk space (in background)
         run: (sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup; docker image prune -af) > /dev/null 2>&1 &
 
-      # Enable virtualization for Android emulator
-      - name: Enable KVM group perms
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
+      - name: Prepare for emulator
+        uses: ./.github/actions/prepare-emulator
+        with:
+          api-level: ${{ matrix.api-level }}
 
       - name: Instrumented tests
         # currently no instrumented tests for app-ose
@@ -123,8 +145,8 @@ jobs:
         run: ./gradlew core:virtualCheck
 
   synctools_unit_tests:
-    needs: [ check_changes, compile ]
-    if: ${{ needs.check_changes.outputs.synctools == 'true' }}
+    needs: [ test_params, compile ]
+    if: ${{ needs.test_params.outputs.synctools == 'true' }}
     name: Unit tests (synctools)
     runs-on: ubuntu-latest
     steps:
@@ -133,7 +155,7 @@ jobs:
         with:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
-      - uses: gradle/actions/setup-gradle@v6.4.1  # only caches main branch
+      - uses: gradle/actions/setup-gradle@v6  # only caches main branch
         with:
           cache-encryption-key: ${{ secrets.gradle_encryption_key }}
           gradle-home-cache-excludes: caches/build-cache-1  # don't cache local build cache because we use a remote cache
@@ -147,18 +169,17 @@ jobs:
             synctools:testDebugUnitTest
 
   synctools_instrumented_tests:
-    needs: [ check_changes, compile ]
-    if: ${{ needs.check_changes.outputs.synctools == 'true' }}
+    needs: [ test_params, compile ]
+    if: ${{ needs.test_params.outputs.synctools == 'true' }}
     name: Instrumented tests (synctools, API ${{ matrix.api-level }})
     runs-on: ubuntu-latest
     strategy:
       matrix:
         api-level:
-          # - 24  # Android 7 (minSdk level; not supported by gradle-managed devices)
-          # - 27  # the lowest supported version by GMD; doesn't work for some reason
-          - 30  # Android 11   # Android 11 is the latest version where calendar provider doesn't match millisecond occurrences of recurring events
-          - 32  # Android 12L  # Android 12 is the first version where calendar provider matches millisecond occurrences of recurring events
-          - 35  # Android 15   # use latest SDK that has an AOSP image here
+          # Android <9 is not supported because of MockK
+          - 28  # Android 9 (calendar provider doesn't match millisecond occurrences of recurring events until Android 11)
+          - 32  # Android 12L (calendar provider matches millisecond occurrences of recurring events since Android 12)
+          - ${{ needs.test_params.outputs.target_sdk }}
     env:
       apk-dir: synctools/apk
       fdroid-packages: "at.techbee.jtx org.dmfs.tasks org.tasks"
@@ -169,9 +190,11 @@ jobs:
         with:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
-      - uses: gradle/actions/setup-gradle@v6.4.1  # only caches main branch
+      - uses: gradle/actions/setup-gradle@v6  # only caches main branch
         with:
           cache-encryption-key: ${{ secrets.gradle_encryption_key }}
+          # almost everything is already in the cache of the other jobs
+          cache-read-only: true
           gradle-home-cache-excludes: caches/build-cache-1  # don't cache local build cache because we use a remote cache
 
       # Gradle and Android SDK often take more space than what is available on the default runner.
@@ -224,19 +247,53 @@ jobs:
           path: ${{ env.apk-dir }}
           key: fdroid-apks-${{ hashFiles(format('{0}/*.apk', env.apk-dir)) }}
 
-      - name: Enable KVM group perms
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
+      - name: Prepare for emulator
+        uses: ./.github/actions/prepare-emulator
+        with:
+          api-level: ${{ matrix.api-level }}
 
       - name: Instrumented tests
         timeout-minutes: 30
         run: ./gradlew synctools:virtualCheck
 
+  # Detects methods that are only missing below Android 9. DesugaringTest doesn't use MockK, so it can run there.
+  # Most other tests use MockK and thus are run only on Android >= 9.
+  synctools_desugaring_android7:
+    needs: [ test_params, compile ]
+    if: ${{ needs.test_params.outputs.synctools == 'true' }}
+    name: Desugaring tests (synctools, Android 7)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+      - uses: gradle/actions/setup-gradle@v6  # only caches main branch
+        with:
+          cache-encryption-key: ${{ secrets.gradle_encryption_key }}
+          # almost everything is already in the cache of the other jobs
+          cache-read-only: true
+          gradle-home-cache-excludes: caches/build-cache-1  # don't cache local build cache because we use a remote cache
+
+      - name: Prepare for emulator
+        uses: ./.github/actions/prepare-emulator
+        with:
+          api-level: 25
+
+      # Gradle-managed devices don't work below API 27 (emulator doesn't boot with the hardcoded -delay-adb)
+      - name: Desugaring tests
+        timeout-minutes: 30
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 25
+          arch: x86_64
+          emulator-options: -no-window -gpu auto-no-window -no-snapshot -no-audio -no-boot-anim
+          script: ./gradlew synctools:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=at.bitfire.synctools.DesugaringTest
+
   tests:
     name: Tests
-    needs: [ core_unit_tests, core_instrumented_tests, synctools_unit_tests, synctools_instrumented_tests ]
+    needs: [ core_unit_tests, core_instrumented_tests, synctools_unit_tests, synctools_instrumented_tests, synctools_desugaring_android7 ]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     permissions:
@@ -260,6 +317,10 @@ jobs:
           fi
           if [ "${{ needs.synctools_instrumented_tests.result }}" != "success" ] && [ "${{ needs.synctools_instrumented_tests.result }}" != "skipped" ]; then
             echo "Synctools instrumented tests failed (result: ${{ needs.synctools_instrumented_tests.result }})"
+            exit 1
+          fi
+          if [ "${{ needs.synctools_desugaring_android7.result }}" != "success" ] && [ "${{ needs.synctools_desugaring_android7.result }}" != "skipped" ]; then
+            echo "Synctools desugaring tests failed (result: ${{ needs.synctools_desugaring_android7.result }})"
             exit 1
           fi
           echo "All required tests passed"
