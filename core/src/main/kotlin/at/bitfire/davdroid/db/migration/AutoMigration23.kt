@@ -35,8 +35,9 @@ import javax.inject.Inject
  * in the format `<mountId>.<name>`. They are serialized as [EncryptedCredentials] (password and auth state encrypted
  * with the Android Keystore, bound to the mount ID) and the legacy preferences are deleted afterwards.
  *
- * If some credentials can't be migrated, the legacy preferences are kept (and the affected mounts have no credentials,
- * so that the user is asked to log in again).
+ * If some credentials can't be migrated, the affected mounts have no credentials, so that the user is asked to log in
+ * again. The legacy preferences are deleted in any case: the migration runs only once, so there would be no retry, and
+ * the old secrets (and the deprecated crypto code) shouldn't linger.
  */
 @ProvidedAutoMigrationSpec
 class AutoMigration23 @Inject constructor(
@@ -51,7 +52,6 @@ class AutoMigration23 @Inject constructor(
         if (!legacyFile.exists())
             return
 
-        var allMigrated = true
         try {
             @Suppress("DEPRECATION") val masterKey = MasterKey.Builder(context)
                 .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
@@ -77,16 +77,13 @@ class AutoMigration23 @Inject constructor(
                     logger.fine("Migrated credentials of WebDAV mount $mountId")
                 } catch (e: Exception) {
                     logger.log(Level.SEVERE, "Couldn't migrate credentials of WebDAV mount $mountId", e)
-                    allMigrated = false
                 }
             }
         } catch (e: Exception) {
             logger.log(Level.SEVERE, "Couldn't read legacy WebDAV credentials", e)
-            allMigrated = false
         }
 
-        if (allMigrated)
-            context.deleteSharedPreferences(LEGACY_PREF_FILE_NAME)
+        context.deleteSharedPreferences(LEGACY_PREF_FILE_NAME)
     }
 
 
