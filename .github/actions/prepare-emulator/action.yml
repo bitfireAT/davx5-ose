@@ -1,0 +1,30 @@
+name: Prepare for emulator
+description: Enables KVM and installs what is needed to run instrumented tests in an emulator
+
+inputs:
+  api-level:
+    description: API level of the emulator
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Enable KVM group perms
+      shell: bash
+      run: |
+        echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+        sudo udevadm control --reload-rules
+        sudo udevadm trigger --name-match=kvm
+
+    # The AOSP image for API 28 needs the SDK preview license, which is not accepted on the runner by default.
+    # After accepting the license in Android Studio, the hash can be found in <Android SDK>/licenses/android-sdk-preview-license.
+    - name: Accept SDK preview license
+      if: ${{ inputs.api-level <= 28 }}
+      shell: bash
+      run: printf '\n84831b9409646a918e30573bab4c9c91346d8abd\n' >> "$ANDROID_HOME/licenses/android-sdk-preview-license"
+
+    # AOSP images up to API 28 don't declare their dependency on the emulator, so Gradle doesn't install it.
+    - name: Install emulator
+      if: ${{ inputs.api-level <= 28 }}
+      shell: bash
+      run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" emulator'

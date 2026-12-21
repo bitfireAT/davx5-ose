@@ -22,13 +22,4 @@ class AccountStatusMapper @Inject constructor(
             else -> AccountStatus.Linked
         }
     }
-
-    fun mapToAccountStatusBlocking(androidAccountInfo: AndroidAccountInfo): AccountStatus {
-        val account = androidAccountInfo.account
-        return when {
-            androidAccountInfo.isLegacy -> AccountStatus.Legacy
-            androidAccountManager.isOrphanedBlocking(account) -> AccountStatus.Orphaned
-            else -> AccountStatus.Linked
-        }
-    }
 }

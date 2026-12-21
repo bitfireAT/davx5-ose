@@ -15,6 +15,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldMatch
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Rule
@@ -66,6 +67,12 @@ class AppDatabaseTest {
         } finally {
             migratedDb.close()
         }
+    }
+
+    @Test
+    fun testSqliteVersion() = runTest {
+        // e.g. "3.22.0" or "3.46.1"
+        db.sqliteVersion() shouldMatch Regex("""\d+\.\d+\.\d+(\.\d+)?""")
     }
 
     @Test
