@@ -24,8 +24,6 @@ import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import java.io.ByteArrayOutputStream
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
 import javax.inject.Inject
 
 @HiltAndroidTest
@@ -293,12 +291,16 @@ class DownloadThumbnailProviderTest : WebDavOperationTest() {
         private const val TINY_GRAY_JPEG_BASE64 =
             "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAAAP/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AP//Z"
 
-        private val largeJpeg by lazy {
-            val tinyJpeg = Base64.decode(TINY_GRAY_JPEG_BASE64, Base64.DEFAULT)
-            tinyJpeg + ByteArray(DownloadThumbnailProvider.MAX_FETCH_SIZE + 1 - tinyJpeg.size)
-        }
-        private val largeJpegWithThumbnail by lazy {
-            addExifThumbnail(largeJpeg, createTestJpeg(1, 1, Color.RED))
+        /** Gray main image with a red embedded EXIF thumbnail. */
+        private const val TINY_EXIF_JPEG_BASE64 =
+            "/9j/4QFgRXhpZgAASUkqAAgAAAABABIBAwABAAAAAQAAABoAAAACAAECBAABAAAAOAAAAAICBAABAAAAIAEAAAAAAAD/2P/gABBKRklGAAEBAAABAAEAAP/bAEMACAYGBwYFCAcHBwkJCAoMFA0MCwsMGRITDxQdGh8eHRocHCAkLicgIiwjHBwoNyksMDE0NDQfJzk9ODI8LjM0Mv/bAEMBCQkJDAsMGA0NGDIhHCEyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMv/AABEIAAEAAQMBIgACEQEDEQH/xAAVAAEBAAAAAAAAAAAAAAAAAAAABv/EABQQAQAAAAAAAAAAAAAAAAAAAAD/xAAVAQEBAAAAAAAAAAAAAAAAAAAGB//EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/AIsAZXF//9n/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAAAP/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AP//Z"
+
+        private val largeJpeg by lazy { paddedJpeg(TINY_GRAY_JPEG_BASE64) }
+        private val largeJpegWithThumbnail by lazy { paddedJpeg(TINY_EXIF_JPEG_BASE64) }
+
+        private fun paddedJpeg(base64: String): ByteArray {
+            val tinyJpeg = Base64.decode(base64, Base64.DEFAULT)
+            return tinyJpeg + ByteArray(DownloadThumbnailProvider.MAX_FETCH_SIZE + 1 - tinyJpeg.size)
         }
 
         private fun createTestJpeg(width: Int, height: Int, color: Int = Color.BLUE): ByteArray {
@@ -307,39 +309,6 @@ class DownloadThumbnailProviderTest : WebDavOperationTest() {
             val baos = ByteArrayOutputStream()
             bitmap.compress(Bitmap.CompressFormat.JPEG, 100, baos)
             return baos.toByteArray()
-        }
-
-        private fun addExifThumbnail(jpeg: ByteArray, thumbnail: ByteArray): ByteArray {
-            // IFD0 points to IFD1; IFD1 points to the thumbnail at TIFF offset 56.
-            val tiff = ByteBuffer.allocate(56 + thumbnail.size).order(ByteOrder.LITTLE_ENDIAN)
-            tiff.put(byteArrayOf(0x49, 0x49, 0x2a, 0x00))
-            tiff.putInt(8)
-            tiff.putShort(1.toShort())
-            tiff.putShort(0x0112.toShort())     // orientation
-            tiff.putShort(3.toShort())          // SHORT
-            tiff.putInt(1)
-            tiff.putShort(1.toShort())
-            tiff.putShort(0.toShort())
-            tiff.putInt(26)                     // IFD1 offset
-            tiff.putShort(2.toShort())
-            tiff.putShort(0x0201.toShort())     // JPEG thumbnail offset
-            tiff.putShort(4.toShort())          // LONG
-            tiff.putInt(1)
-            tiff.putInt(56)
-            tiff.putShort(0x0202.toShort())     // JPEG thumbnail length
-            tiff.putShort(4.toShort())
-            tiff.putInt(1)
-            tiff.putInt(thumbnail.size)
-            tiff.putInt(0)
-            tiff.put(thumbnail)
-
-            val payload = byteArrayOf(0x45, 0x78, 0x69, 0x66, 0x00, 0x00) + tiff.array()
-            val segment = ByteBuffer.allocate(payload.size + 4).order(ByteOrder.BIG_ENDIAN)
-            segment.putShort(0xffe1.toShort())
-            segment.putShort((payload.size + 2).toShort())
-            segment.put(payload)
-
-            return jpeg.copyOfRange(0, 2) + segment.array() + jpeg.copyOfRange(2, jpeg.size)
         }
 
     }

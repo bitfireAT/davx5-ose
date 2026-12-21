@@ -13,7 +13,11 @@ class ThumbnailProviderRegistry internal constructor(
 ) {
 
     @Inject
-    constructor(downloadThumbnailProvider: DownloadThumbnailProvider) : this(listOf(downloadThumbnailProvider))
+    constructor(downloadThumbnailProvider: DownloadThumbnailProvider) : this(
+        listOf(
+            downloadThumbnailProvider
+        )
+    )
 
     /**
      * Checks whether any registered provider declares support for a document.
