@@ -7,7 +7,6 @@ package at.bitfire.davdroid.webdav.thumbnail
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Point
-import android.net.ConnectivityManager
 import androidx.exifinterface.media.ExifInterface
 import at.bitfire.dav4jvm.HttpUtils
 import at.bitfire.dav4jvm.ktor.DavResource
@@ -35,11 +34,9 @@ import java.util.logging.Logger
 import javax.inject.Inject
 
 /**
- * Downloads at most the first [MAX_PREFIX_SIZE] bytes of an image and decodes them to a thumbnail.
- * Not used when data saver is enabled.
+ * Downloads at most the first [MAX_FETCH_SIZE] bytes of an image and decodes them to a thumbnail.
  */
 class DownloadThumbnailProvider @Inject constructor(
-    private val connectivityManager: ConnectivityManager,
     @ApplicationContext private val context: Context,
     private val davClientBuilder: DavHttpClientBuilder,
     private val db: AppDatabase,
@@ -49,14 +46,10 @@ class DownloadThumbnailProvider @Inject constructor(
 
     companion object {
         /** Maximum number of bytes downloaded for one thumbnail. */
-        const val MAX_PREFIX_SIZE = 128 * 1024
+        const val MAX_FETCH_SIZE = 128 * 1024
     }
 
     override suspend fun getThumbnail(doc: WebDavDocument, sizeHint: Point): ByteArray? {
-        // bounded traffic is only acceptable when data saver is not enabled
-        if (connectivityManager.restrictBackgroundStatus == ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED)
-            return null
-
         // a prefix can only generate thumbnails for images
         if (doc.mimeType != null && !doc.mimeType.match(ContentType.Image.Any))
             return null
@@ -64,12 +57,15 @@ class DownloadThumbnailProvider @Inject constructor(
         val url = doc.toKtorUrl(db)
         return davClientBuilder.build(doc.mountId, logBody = false).use { httpClient ->
             try {
-                DavResource(httpClient, url).getRange(0, MAX_PREFIX_SIZE, requestHeaders(doc)) { response ->
+                DavResource(httpClient, url).getRange(0, MAX_FETCH_SIZE, requestHeaders(doc)) { response ->
                     // 206 as requested, or 200 when the server ignores Range: read at most the window, never more
-                    val prefix = response.bodyAsChannel().toInputStream().use { it.readNBytes(MAX_PREFIX_SIZE) }
+                    val beginning = response.bodyAsChannel().toInputStream().use { it.readNBytes(MAX_FETCH_SIZE) }
                     // the whole file is in the window when its known size fits (server may have sent less)
-                    val fileComplete = doc.size == null || doc.size <= prefix.size
-                    val bytes = if (fileComplete) prefix else embeddedThumbnail(prefix) ?: return@getRange null
+                    val fileComplete = doc.size == null || doc.size <= beginning.size
+                    val bytes = if (fileComplete)
+                        beginning
+                    else
+                        embeddedThumbnail(beginning) ?: return@getRange null
                     val bitmap = decodeBitmap(bytes, sizeHint) ?: return@getRange null
                     toJpeg(bitmap)
                 }
@@ -85,11 +81,11 @@ class DownloadThumbnailProvider @Inject constructor(
 
     /**
      * Returns the embedded EXIF thumbnail from the prefix, or null if there is none or it can't be read
-     * (e.g. when it reaches beyond [MAX_PREFIX_SIZE]).
+     * (e.g. when it reaches beyond [MAX_FETCH_SIZE]).
      */
-    private fun embeddedThumbnail(prefix: ByteArray): ByteArray? =
+    private fun embeddedThumbnail(beginning: ByteArray): ByteArray? =
         try {
-            ExifInterface(ByteArrayInputStream(prefix)).thumbnailBytes
+            ExifInterface(ByteArrayInputStream(beginning)).thumbnailBytes
         } catch (e: Exception) {
             logger.fine("Couldn't read embedded thumbnail from image prefix: $e")
             null

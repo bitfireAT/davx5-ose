@@ -8,14 +8,11 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.Point
-import android.net.ConnectivityManager
 import androidx.test.platform.app.InstrumentationRegistry
 import at.bitfire.davdroid.db.WebDavDocument
-import at.bitfire.davdroid.di.ConnectivityManagerModule
 import at.bitfire.davdroid.webdav.operation.WebDavOperationTest
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidTest
-import dagger.hilt.android.testing.UninstallModules
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -25,15 +22,12 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
-import io.mockk.every
-import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import java.io.ByteArrayOutputStream
 import javax.inject.Inject
 
 @HiltAndroidTest
-@UninstallModules(ConnectivityManagerModule::class)
 class DownloadThumbnailProviderTest : WebDavOperationTest() {
 
     @Inject
@@ -41,30 +35,7 @@ class DownloadThumbnailProviderTest : WebDavOperationTest() {
 
     @BindValue
     @JvmField
-    val connectivityManager: ConnectivityManager = mockk {
-        every { restrictBackgroundStatus } returns ConnectivityManager.RESTRICT_BACKGROUND_STATUS_DISABLED
-    }
-
-    @BindValue
-    @JvmField
     val httpClientBuilder = mockHttpClientBuilder()
-
-    @Test
-    fun getThumbnail_returnsNull_whenDataSaverEnabled() = runTest {
-        every { connectivityManager.restrictBackgroundStatus } returns ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED
-        val doc = insertDocumentWithMetadata(size = 1, mimeType = ContentType.Image.JPEG)
-        handler = { request ->
-            when (request.method.value) {
-                "GET" -> respond(createTestJpeg(200, 200), HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "image/jpeg"))
-                else -> respond("", HttpStatusCode.NotFound)
-            }
-        }
-
-        val result = provider.getThumbnail(doc, Point(96, 96))
-
-        result.shouldBeNull()
-        mockEngine.requestHistory.shouldBeEmpty()
-    }
 
     @Test
     fun getThumbnail_returnsNull_forNonImageMimeType() = runTest {
@@ -100,7 +71,7 @@ class DownloadThumbnailProviderTest : WebDavOperationTest() {
         provider.getThumbnail(doc, Point(96, 96))
 
         val headers = mockEngine.requestHistory.single().headers
-        headers[HttpHeaders.Range] shouldBe "bytes=0-${DownloadThumbnailProvider.MAX_PREFIX_SIZE - 1}"
+        headers[HttpHeaders.Range] shouldBe "bytes=0-${DownloadThumbnailProvider.MAX_FETCH_SIZE - 1}"
         headers[HttpHeaders.IfMatch] shouldBe "\"${doc.eTag}\""
     }
 
@@ -177,9 +148,9 @@ class DownloadThumbnailProviderTest : WebDavOperationTest() {
         handler = { request ->
             when (request.method.value) {
                 "GET" -> respond(
-                    fixture.copyOf(DownloadThumbnailProvider.MAX_PREFIX_SIZE),
+                    fixture.copyOf(DownloadThumbnailProvider.MAX_FETCH_SIZE),
                     HttpStatusCode.PartialContent,
-                    headersOf(HttpHeaders.ContentRange, "bytes 0-${DownloadThumbnailProvider.MAX_PREFIX_SIZE - 1}/${fixture.size}")
+                    headersOf(HttpHeaders.ContentRange, "bytes 0-${DownloadThumbnailProvider.MAX_FETCH_SIZE - 1}/${fixture.size}")
                 )
                 else -> respond("", HttpStatusCode.NotFound)
             }
@@ -198,9 +169,9 @@ class DownloadThumbnailProviderTest : WebDavOperationTest() {
         handler = { request ->
             when (request.method.value) {
                 "GET" -> respond(
-                    fixture.copyOf(DownloadThumbnailProvider.MAX_PREFIX_SIZE),
+                    fixture.copyOf(DownloadThumbnailProvider.MAX_FETCH_SIZE),
                     HttpStatusCode.PartialContent,
-                    headersOf(HttpHeaders.ContentRange, "bytes 0-${DownloadThumbnailProvider.MAX_PREFIX_SIZE - 1}/${fixture.size}")
+                    headersOf(HttpHeaders.ContentRange, "bytes 0-${DownloadThumbnailProvider.MAX_FETCH_SIZE - 1}/${fixture.size}")
                 )
                 else -> respond("", HttpStatusCode.NotFound)
             }

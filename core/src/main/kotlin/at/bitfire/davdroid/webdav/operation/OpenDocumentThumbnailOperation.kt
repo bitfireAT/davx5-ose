@@ -6,6 +6,7 @@ package at.bitfire.davdroid.webdav.operation
 
 import android.content.res.AssetFileDescriptor
 import android.graphics.Point
+import android.net.ConnectivityManager
 import android.os.CancellationSignal
 import android.os.ParcelFileDescriptor
 import at.bitfire.davdroid.db.AppDatabase
@@ -23,6 +24,7 @@ import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
 
 class OpenDocumentThumbnailOperation internal constructor(
+    private val connectivityManager: ConnectivityManager,
     db: AppDatabase,
     private val providers: List<ThumbnailProvider>,
     private val logger: Logger,
@@ -31,11 +33,12 @@ class OpenDocumentThumbnailOperation internal constructor(
 
     @Inject
     constructor(
+        connectivityManager: ConnectivityManager,
         db: AppDatabase,
         downloadThumbnailProvider: DownloadThumbnailProvider,
         logger: Logger,
         thumbnailCache: ThumbnailCache
-    ) : this(db, listOf(downloadThumbnailProvider), logger, thumbnailCache)
+    ) : this(connectivityManager, db, listOf(downloadThumbnailProvider), logger, thumbnailCache)
 
     private val documentDao = db.webDavDocumentDao()
 
@@ -72,8 +75,12 @@ class OpenDocumentThumbnailOperation internal constructor(
         return null
     }
 
-    private suspend fun createThumbnail(doc: WebDavDocument, sizeHint: Point, signal: CancellationSignal): ByteArray? =
-        try {
+    private suspend fun createThumbnail(doc: WebDavDocument, sizeHint: Point, signal: CancellationSignal): ByteArray? {
+        // bounded traffic is only acceptable when data saver is not enabled
+        if (connectivityManager.restrictBackgroundStatus == ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED)
+            return null
+
+        return try {
             withTimeout(THUMBNAIL_TIMEOUT_MS.milliseconds) {
                 val thumbnail = async {
                     // ask providers in order of preference; a failing provider doesn't stop the others
@@ -100,6 +107,7 @@ class OpenDocumentThumbnailOperation internal constructor(
             logger.log(Level.WARNING, "Couldn't generate thumbnail", e)
             null
         }
+    }
 
 
     companion object {
