@@ -62,6 +62,7 @@ include(":features:feature-flags:new-account-system:experimental")
 
 include(":features:preconfigured-settings:api")
 include(":features:preconfigured-settings:shared")
+include(":features:preconfigured-settings:ui")
 include(":features:preconfigured-settings:external-scanner")
 
 // Uncomment for debugging / working in the subprojects.
