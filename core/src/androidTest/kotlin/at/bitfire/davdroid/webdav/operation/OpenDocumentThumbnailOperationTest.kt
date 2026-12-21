@@ -53,7 +53,7 @@ class OpenDocumentThumbnailOperationTest : WebDavOperationTest() {
     @BindValue
     @JvmField
     val connectivityManager: ConnectivityManager = mockk {
-        every { isActiveNetworkMetered } returns false
+        every { restrictBackgroundStatus } returns ConnectivityManager.RESTRICT_BACKGROUND_STATUS_DISABLED
     }
 
     @BindValue
