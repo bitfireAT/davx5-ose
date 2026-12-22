@@ -179,7 +179,7 @@ abstract class BaseSyncWorker(
             }
 
             // account is available (again), so dismiss a previous "account unavailable" notification
-            syncNotificationManager.dismissAccountUnavailable()
+            syncNotificationManager.dismissAccountNotification()
 
             if (inputData.getBoolean(INPUT_MANUAL, false))
                 logger.info("Manual sync, skipping network checks")

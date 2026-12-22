@@ -138,7 +138,7 @@ class SyncNotificationManager @AssistedInject constructor(
     /**
      * Notifies the user that the (linked) Android account is not available (e.g. removed in system settings).
      *
-     * Use [dismissAccountUnavailable] to dismiss the notification.
+     * Use [dismissAccountNotification] to dismiss the notification.
      */
     suspend fun notifyAccountUnavailable() = notifyAccountError(
         tag = accountTag(),
@@ -148,12 +148,6 @@ class SyncNotificationManager @AssistedInject constructor(
     )
 
     /**
-     * Dismisses the notification shown by [notifyAccountUnavailable].
-     */
-    @Deprecated("Renamed to dismissAccountNotification", ReplaceWith("dismissAccountNotification()"))
-    fun dismissAccountUnavailable() = dismissAccountNotification()
-
-    /**
      * Dismisses the notification shown related to the account. Either:
      * - [notifyAccountUnavailable]
      * - [notifyLocalNetworkPermissionRequired]
@@ -161,10 +155,10 @@ class SyncNotificationManager @AssistedInject constructor(
     fun dismissAccountNotification() = dismissNotification(accountTag())
 
     /**
-     * Notifies the user that at least one of their accounts has a collection which requires the local network permission.
+     * Notifies the user that the account has a collection which requires the local network permission.
      * Clicking the notification should bring the user to the permissions activity.
      *
-     * Use [dismissAccountUnavailable]
+     * Use [dismissAccountNotification] to dismiss the notification.
      */
     suspend fun notifyLocalNetworkPermissionRequired() {
         val intent = Intent(context, PermissionsActivity::class.java)
@@ -369,10 +363,12 @@ class SyncNotificationManager @AssistedInject constructor(
             id = NotificationRegistry.NOTIFY_SYNC_ERROR,
             tag = tag
         ) { requestCode ->
-            NotificationCompat.Builder(context, channel)
-                .setSmallIcon(R.drawable.ic_sync_problem_notify)
+            val message = context.getString(textRes)
+            val builder = NotificationCompat.Builder(context, channel)
+            builder.setSmallIcon(R.drawable.ic_sync_problem_notify)
                 .setContentTitle(accountName)
-                .setContentText(context.getString(textRes))
+                .setContentText(message)
+                .setStyle(NotificationCompat.BigTextStyle(builder).bigText(message))
                 .setSubText(accountName)
                 .setOnlyAlertOnce(true)
                 .setPriority(priority)
