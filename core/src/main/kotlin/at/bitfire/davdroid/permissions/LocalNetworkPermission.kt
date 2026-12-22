@@ -16,6 +16,9 @@ import at.bitfire.davdroid.db.Collection
 import at.bitfire.davdroid.di.qualifier.IoDispatcher
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import java.net.Inet4Address
 import java.net.InetAddress
@@ -59,6 +62,17 @@ class LocalNetworkPermission @Inject constructor(
 
         // If there's at least one collection in the local network, we do need the permission
         return collectionDao.getSyncCollections().anyOnLocalNetwork()
+    }
+
+    /**
+     * Returns a flow that emits a boolean value based on whether any collection in the database needs the local network permission.
+     * Filters by the `sync` column of the collections, so it ignores disabled collections.
+     */
+    fun anyCollectionNeedsLocalNetworkPermissionFlow(): Flow<Boolean> {
+        // No need to ask for the permission if already granted
+        if (isLocalNetworkPermissionGranted()) return flowOf(false)
+
+        return collectionDao.getSyncCollectionsFlow().map { it.anyOnLocalNetwork() }
     }
 
     private fun isLocalNetworkPermissionGranted(): Boolean {

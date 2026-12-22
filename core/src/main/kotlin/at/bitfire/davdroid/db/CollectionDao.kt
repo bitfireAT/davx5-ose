@@ -41,6 +41,9 @@ interface CollectionDao {
     @Query("SELECT * FROM collection WHERE sync")
     suspend fun getSyncCollections(): List<Collection>
 
+    @Query("SELECT * FROM collection WHERE sync")
+    fun getSyncCollectionsFlow(): Flow<List<Collection>>
+
     /**
      * Returns the sync-enabled collections of an account. The account is identified by either
      * [accountId] or [accountName], like in [Service]. A `null` argument doesn't match anything.

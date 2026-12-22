@@ -124,6 +124,7 @@ fun AccountsScreen(
         onAddAccount = onAddAccount,
         onShowAccount = onShowAccount,
         onManagePermissions = onManagePermissions,
+        anyCollectionNeedsLocalNetworkPermission = model.anyCollectionNeedsLocalNetworkPermission.collectAsStateWithLifecycle().value,
         problemAccountsCount = model.problemAccountsCount.collectAsStateWithLifecycle().value,
         onAccountsCheck = onAccountsCheck,
         internetUnavailable = !model.networkAvailable.collectAsStateWithLifecycle(false).value,
@@ -146,6 +147,7 @@ fun AccountsScreen(
     onAddAccount: () -> Unit = {},
     onShowAccount: (AccountId) -> Unit = {},
     onManagePermissions: () -> Unit = {},
+    anyCollectionNeedsLocalNetworkPermission: Boolean = false,
     problemAccountsCount: Int = 0,
     onAccountsCheck: () -> Unit = {},
     internetUnavailable: Boolean = false,
@@ -284,7 +286,8 @@ fun AccountsScreen(
                                 problemAccountsCount = problemAccountsCount,
                                 onAccountsCheck = onAccountsCheck,
                                 notificationsWarning = notificationsPermissionState?.allPermissionsGranted == false,
-                                localNetworkWarning = localNetworkPermissionState?.allPermissionsGranted == false,
+                                localNetworkWarning = anyCollectionNeedsLocalNetworkPermission &&
+                                        localNetworkPermissionState?.allPermissionsGranted == false,
                                 onManagePermissions = onManagePermissions,
                                 internetWarning = internetUnavailable,
                                 onManageConnections = {
