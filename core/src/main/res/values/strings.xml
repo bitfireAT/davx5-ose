@@ -623,7 +623,7 @@
     <string name="sync_error_http_dav">HTTP server error – %s</string>
     <string name="sync_error_local_storage">Local storage error – %s</string>
     <string name="sync_error_account_unavailable">Couldn\'t prepare the account for synchronization</string>
-    <string name="sync_error_local_network_permission_required">At least one of your accounts requires the local network permission. It won\'t sync until it\'s granted. Click to grant</string>
+    <string name="sync_error_local_network_permission_required">This account needs the local network permission to sync. Tap to grant.</string>
     <string name="sync_error_retry_limit_reached">Soft error (max retries reached)</string>
     <string name="sync_invalid_contact">Received invalid contact from server</string>
     <string name="sync_invalid_event">Received invalid event from server</string>
