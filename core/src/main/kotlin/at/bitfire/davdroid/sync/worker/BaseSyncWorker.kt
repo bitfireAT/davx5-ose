@@ -149,11 +149,6 @@ abstract class BaseSyncWorker(
         val syncNotificationManager = syncNotificationManagerFactory.create(accountId)
 
         try {
-            if (localNetworkPermission.anyCollectionNeedsLocalNetworkPermission(accountId)) {
-                syncNotificationManager.notifyLocalNetworkPermissionRequired()
-                return Result.failure()
-            }
-
             val accountSettings = try {
                 accountSettingsFactory.create(accountId)
             } catch (_: InvalidAccountException) {
@@ -178,9 +173,6 @@ abstract class BaseSyncWorker(
                 return Result.failure()
             }
 
-            // account is available (again), so dismiss a previous "account unavailable" notification
-            syncNotificationManager.dismissAccountNotification()
-
             if (inputData.getBoolean(INPUT_MANUAL, false))
                 logger.info("Manual sync, skipping network checks")
             else {
@@ -198,6 +190,15 @@ abstract class BaseSyncWorker(
                     return Result.success()
                 }
             }
+
+            // only after the network checks, so that we don't resolve hosts or notify on excluded networks
+            if (localNetworkPermission.anyCollectionNeedsLocalNetworkPermission(accountId)) {
+                syncNotificationManager.notifyLocalNetworkPermissionRequired()
+                return Result.failure()
+            }
+
+            // account is available and the permission isn't missing (anymore), so dismiss a previous notification
+            syncNotificationManager.dismissAccountNotification()
 
             val settings = syncSettingsProvider.create(accountSettings)
             return doSyncWork(accountId, systemAccount, dataType, settings, syncNotificationManager)
