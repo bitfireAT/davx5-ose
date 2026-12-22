@@ -17,6 +17,7 @@ import at.bitfire.davdroid.accounts.AccountId
 import at.bitfire.davdroid.accounts.AndroidAccountProvider
 import at.bitfire.davdroid.accounts.DbAccountId
 import at.bitfire.davdroid.accounts.LegacyAccount
+import at.bitfire.davdroid.permissions.LocalNetworkPermission
 import at.bitfire.davdroid.push.PushNotificationManager
 import at.bitfire.davdroid.settings.AccountSettingsFactory
 import at.bitfire.davdroid.sync.AddressBookSyncer
@@ -103,6 +104,9 @@ abstract class BaseSyncWorker(
     lateinit var jtxSyncer: JtxSyncer.Factory
 
     @Inject
+    lateinit var localNetworkPermission: LocalNetworkPermission
+
+    @Inject
     lateinit var logger: Logger
 
     @Inject
@@ -145,6 +149,11 @@ abstract class BaseSyncWorker(
         val syncNotificationManager = syncNotificationManagerFactory.create(accountId)
 
         try {
+            if (localNetworkPermission.anyCollectionNeedsLocalNetworkPermission(accountId)) {
+                syncNotificationManager.notifyLocalNetworkPermissionRequired()
+                return Result.failure()
+            }
+
             val accountSettings = try {
                 accountSettingsFactory.create(accountId)
             } catch (_: InvalidAccountException) {

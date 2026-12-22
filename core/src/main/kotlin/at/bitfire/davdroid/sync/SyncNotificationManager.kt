@@ -20,6 +20,7 @@ import at.bitfire.davdroid.resource.local.LocalResource
 import at.bitfire.davdroid.settings.AccountSettings
 import at.bitfire.davdroid.settings.SettingsManager
 import at.bitfire.davdroid.ui.NotificationRegistry
+import at.bitfire.davdroid.ui.PermissionsActivity
 import at.bitfire.davdroid.ui.account.AccountSettingsActivity
 import at.bitfire.davdroid.ui.debuginfo.DebugInfoActivity
 import at.bitfire.davdroid.ui.toPendingIntent
@@ -149,8 +150,34 @@ class SyncNotificationManager @AssistedInject constructor(
     /**
      * Dismisses the notification shown by [notifyAccountUnavailable].
      */
-    fun dismissAccountUnavailable() =
-        dismissNotification(accountTag())
+    @Deprecated("Renamed to dismissAccountNotification", ReplaceWith("dismissAccountNotification()"))
+    fun dismissAccountUnavailable() = dismissAccountNotification()
+
+    /**
+     * Dismisses the notification shown related to the account. Either:
+     * - [notifyAccountUnavailable]
+     * - [notifyLocalNetworkPermissionRequired]
+     */
+    fun dismissAccountNotification() = dismissNotification(accountTag())
+
+    /**
+     * Notifies the user that at least one of their accounts has a collection which requires the local network permission.
+     * Clicking the notification should bring the user to the permissions activity.
+     *
+     * Use [dismissAccountUnavailable]
+     */
+    suspend fun notifyLocalNetworkPermissionRequired() {
+        val intent = Intent(context, PermissionsActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+        notifyAccountError(
+            tag = accountTag(),
+            channel = notificationRegistry.CHANNEL_SYNC_ERRORS,
+            textRes = R.string.sync_error_local_network_permission_required,
+            priority = NotificationCompat.PRIORITY_HIGH,
+            intent = intent
+        )
+    }
 
     /**
      * Notifies the user that syncing the given data type failed with soft errors (like network problems).
@@ -330,9 +357,18 @@ class SyncNotificationManager @AssistedInject constructor(
      * @param textRes   string resource of the notification text
      * @param priority  notification priority
      */
-    private suspend fun notifyAccountError(tag: String, channel: String, @StringRes textRes: Int, priority: Int) {
+    private suspend fun notifyAccountError(
+        tag: String,
+        channel: String,
+        @StringRes textRes: Int,
+        priority: Int,
+        intent: Intent? = null
+    ) {
         val accountName = accountRepository.getAccountName(accountId)
-        notificationRegistry.notifyIfPossible(NotificationRegistry.NOTIFY_SYNC_ERROR, tag = tag) {
+        notificationRegistry.notifyIfPossible(
+            id = NotificationRegistry.NOTIFY_SYNC_ERROR,
+            tag = tag
+        ) { requestCode ->
             NotificationCompat.Builder(context, channel)
                 .setSmallIcon(R.drawable.ic_sync_problem_notify)
                 .setContentTitle(accountName)
@@ -341,6 +377,7 @@ class SyncNotificationManager @AssistedInject constructor(
                 .setOnlyAlertOnce(true)
                 .setPriority(priority)
                 .setCategory(NotificationCompat.CATEGORY_ERROR)
+                .setContentIntent(intent?.toPendingIntent(context, requestCode, withParentStack = false))
                 .build()
         }
     }
