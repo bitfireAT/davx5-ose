@@ -74,7 +74,14 @@ data class WebDavDocument(
         return null
     }
 
-    fun toBundle(parent: WebDavDocument?): Bundle {
+    /**
+     * Builds a SAF document bundle.
+     *
+     * @param parent            parent document, or null for a root document
+     * @param supportsThumbnail whether a provider declares thumbnail support
+     * @return bundle describing this document
+     */
+    fun toBundle(parent: WebDavDocument?, supportsThumbnail: Boolean): Bundle {
         if (parent?.isDirectory == false)
             throw IllegalArgumentException("Parent must be a directory")
 
@@ -90,7 +97,7 @@ data class WebDavDocument(
             Document.COLUMN_MIME_TYPE,
             if (isDirectory) Document.MIME_TYPE_DIR else reportedMimeType().toString()
         )
-        bundle.putInt(Document.COLUMN_FLAGS, supportedFlags(parent))
+        bundle.putInt(Document.COLUMN_FLAGS, supportedFlags(parent, supportsThumbnail))
 
         return bundle
     }
@@ -101,15 +108,15 @@ data class WebDavDocument(
             MimeTypeMap.getFileExtensionFromUrl(name)
         )?.toContentTypeOrNull() ?: MEDIA_TYPE_OCTET_STREAM
 
-    /** SAF flags for this document, derived from its own and its parent's DAV privileges (RFC 3744) */
-    private fun supportedFlags(parent: WebDavDocument?): Int {
+    /** SAF flags from DAV privileges (RFC 3744) and the supplied thumbnail capability. */
+    private fun supportedFlags(parent: WebDavDocument?, supportsThumbnail: Boolean): Int {
         // see RFC 3744 appendix B for required privileges for the various operations
         var flags = Document.FLAG_SUPPORTS_COPY
         if (isDirectory) {
             if (mayBind != false)
                 flags += Document.FLAG_DIR_SUPPORTS_CREATE
         } else {
-            if (mimeType?.match(ContentType.Image.Any) == true)
+            if (supportsThumbnail)
                 flags += Document.FLAG_SUPPORTS_THUMBNAIL
             if (mayWriteContent != false)
                 flags += Document.FLAG_SUPPORTS_WRITE
