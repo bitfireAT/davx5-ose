@@ -13,6 +13,9 @@ import android.util.Base64
 import at.bitfire.davdroid.webdav.operation.WebDavOperationTest
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidTest
+import io.kotest.assertions.assertSoftly
+import io.kotest.matchers.ints.shouldBeGreaterThan
+import io.kotest.matchers.ints.shouldBeLessThan
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -40,7 +43,7 @@ class DownloadThumbnailProviderTest : WebDavOperationTest() {
     fun supportedFormats_includePlatformFormatsForCurrentApi() {
         val baseExtensions = setOf(".bmp", ".gif", ".jpg", ".jpeg", ".png", ".webp")
         val baseMimeTypes = setOf(
-            ContentType.parse("image/bmp"),
+            ContentType.Image.BMP,
             ContentType.parse("image/x-bmp"),
             ContentType.parse("image/x-ms-bmp"),
             ContentType.Image.GIF,
@@ -48,9 +51,9 @@ class DownloadThumbnailProviderTest : WebDavOperationTest() {
             ContentType.Image.PNG,
             ContentType.Image.WEBP
         )
-        val heicMimeType = ContentType.parse("image/heic")
-        val heifMimeType = ContentType.parse("image/heif")
-        val avifMimeType = ContentType.parse("image/avif")
+        val heicMimeType = ContentType.Image.HEIC
+        val heifMimeType = ContentType.Image.HEIF
+        val avifMimeType = ContentType.Image.AVIF
 
         val extensions = provider.supportedFileExtensions
         val mimeTypes = provider.supportedMimeTypes
@@ -260,6 +263,31 @@ class DownloadThumbnailProviderTest : WebDavOperationTest() {
     }
 
     @Test
+    fun getThumbnail_rotatesEmbeddedThumbnail_accordingToExifOrientation() = runTest {
+        val fixture = largeRotatedJpegWithThumbnail
+        val doc = insertDocumentWithMetadata(size = fixture.size.toLong(), mimeType = ContentType.Image.JPEG)
+        handler = { request ->
+            when (request.method.value) {
+                "GET" -> respond(
+                    fixture.copyOf(DownloadThumbnailProvider.MAX_FETCH_SIZE),
+                    HttpStatusCode.PartialContent,
+                    headersOf(HttpHeaders.ContentRange, "bytes 0-${DownloadThumbnailProvider.MAX_FETCH_SIZE - 1}/${fixture.size}")
+                )
+                else -> respond("", HttpStatusCode.NotFound)
+            }
+        }
+
+        val result = provider.getThumbnail(doc, Point(96, 96))
+
+        val bytes = result.shouldNotBeNull()
+        assertSoftly(BitmapFactory.decodeByteArray(bytes, 0, bytes.size).shouldNotBeNull()) {
+            height shouldBeGreaterThan width
+            Color.red(getPixel(width / 2, height / 8)) shouldBeGreaterThan 200
+            Color.red(getPixel(width / 2, height * 7 / 8)) shouldBeLessThan 50
+        }
+    }
+
+    @Test
     fun getThumbnail_returnsNull_forLargeFileWithoutEmbeddedThumbnail() = runTest {
         val fixture = largeJpeg
         val doc = insertDocumentWithMetadata(size = fixture.size.toLong(), mimeType = ContentType.Image.JPEG)
@@ -295,8 +323,13 @@ class DownloadThumbnailProviderTest : WebDavOperationTest() {
         private const val TINY_EXIF_JPEG_BASE64 =
             "/9j/4QFgRXhpZgAASUkqAAgAAAABABIBAwABAAAAAQAAABoAAAACAAECBAABAAAAOAAAAAICBAABAAAAIAEAAAAAAAD/2P/gABBKRklGAAEBAAABAAEAAP/bAEMACAYGBwYFCAcHBwkJCAoMFA0MCwsMGRITDxQdGh8eHRocHCAkLicgIiwjHBwoNyksMDE0NDQfJzk9ODI8LjM0Mv/bAEMBCQkJDAsMGA0NGDIhHCEyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMv/AABEIAAEAAQMBIgACEQEDEQH/xAAVAAEBAAAAAAAAAAAAAAAAAAAABv/EABQQAQAAAAAAAAAAAAAAAAAAAAD/xAAVAQEBAAAAAAAAAAAAAAAAAAAGB//EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/AIsAZXF//9n/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAAAP/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AP//Z"
 
+        /** Embedded 16x8 EXIF thumbnail (left half white, right half black), to be rotated by 90° clockwise. */
+        private const val TINY_ROTATED_EXIF_JPEG_BASE64 =
+            "/9j/4QDiRXhpZgAASUkqAAgAAAABABIBAwABAAAABgAAABoAAAACAAECBAABAAAAOAAAAAICBAABAAAAogAAAAAAAAD/2P/gABBKRklGAAEBAAABAAEAAP/bAEMAEAsMDgwKEA4NDhIREBMYKBoYFhYYMSMlHSg6Mz08OTM4N0BIXE5ARFdFNzhQbVFXX2JnaGc+TXF5cGR4XGVnY//AAAsIAAgAEAEBEQD/xAAVAAEBAAAAAAAAAAAAAAAAAAAHCP/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AQE/v/9n/4AAQSkZJRgABAQAAAQABAAD/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAAAP/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AP//Z"
+
         private val largeJpeg by lazy { paddedJpeg(TINY_GRAY_JPEG_BASE64) }
         private val largeJpegWithThumbnail by lazy { paddedJpeg(TINY_EXIF_JPEG_BASE64) }
+        private val largeRotatedJpegWithThumbnail by lazy { paddedJpeg(TINY_ROTATED_EXIF_JPEG_BASE64) }
 
         private fun paddedJpeg(base64: String): ByteArray {
             val tinyJpeg = Base64.decode(base64, Base64.DEFAULT)

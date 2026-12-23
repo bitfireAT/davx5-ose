@@ -6,6 +6,7 @@ package at.bitfire.davdroid.webdav.thumbnail
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Matrix
 import android.graphics.Point
 import android.os.Build
 import androidx.exifinterface.media.ExifInterface
@@ -66,14 +67,15 @@ class DownloadThumbnailProvider @Inject constructor(
                     // 206 as requested, or 200 when the server ignores Range: read at most the window, never more
                     val beginning = response.bodyAsChannel().readBuffer(MAX_FETCH_SIZE.toLong()).readByteArray()
                     val fileComplete = isCompleteFile(response, beginning.size, doc.size)
-                    val bytes = if (fileComplete)
-                        beginning
-                    else
-                        embeddedThumbnail(beginning) ?: return@getRange null
 
-                    // decode bytes to Bitmap and encode as JPEG
-                    val bitmap = decodeBitmap(bytes, sizeHint) ?: return@getRange null
-                    toJpeg(bitmap)
+                    // use the whole image if we have it, otherwise its embedded thumbnail
+                    val bitmap = if (fileComplete)
+                        decodeBitmap(beginning, sizeHint)
+                    else
+                        extractThumbnail(beginning, sizeHint)
+
+                    // encode as JPEG
+                    bitmap?.let { toJpeg(it) }
                 }
             } catch (e: HttpException) {
                 when (e.statusCode) {
@@ -104,14 +106,27 @@ class DownloadThumbnailProvider @Inject constructor(
         }
     }
 
-    /** Returns the embedded EXIF thumbnail from [beginning], or null if absent or unreadable. */
-    private fun embeddedThumbnail(beginning: ByteArray): ByteArray? =
-        try {
-            ExifInterface(ByteArrayInputStream(beginning)).thumbnailBytes
+    /** Returns the upright embedded EXIF thumbnail from [beginning], or null if absent or unreadable. */
+    private suspend fun extractThumbnail(beginning: ByteArray, sizeHint: Point): Bitmap? {
+        val exif = try {
+            ExifInterface(ByteArrayInputStream(beginning))
         } catch (e: Exception) {
-            logger.fine("Couldn't read embedded thumbnail from image prefix: $e")
-            null
+            logger.fine("Couldn't read EXIF data from image prefix: $e")
+            return null
         }
+        val bitmap = exif.thumbnailBytes?.let { decodeBitmap(it, sizeHint) } ?: return null
+        return applyOrientation(bitmap, exif)
+    }
+
+    /** Coil can't do this for embedded thumbnails because the orientation is only stored in the main image. */
+    private fun applyOrientation(bitmap: Bitmap, exif: ExifInterface): Bitmap {
+        val matrix = Matrix().apply {
+            if (exif.isFlipped)
+                postScale(-1f, 1f)
+            postRotate(exif.rotationDegrees.toFloat())
+        }
+        return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+    }
 
     private fun requestHeaders(doc: WebDavDocument): Headers = Headers.build {
         doc.eTag?.let { eTag ->
@@ -154,7 +169,7 @@ class DownloadThumbnailProvider @Inject constructor(
         // Format API levels: https://developer.android.com/media/platform/supported-formats
         private val FORMATS = listOf(
             Format(".bmp", setOf(
-                ContentType.parse("image/bmp"),
+                ContentType.Image.BMP,
                 ContentType.parse("image/x-bmp"),
                 ContentType.parse("image/x-ms-bmp")
             ), 0),
@@ -163,9 +178,9 @@ class DownloadThumbnailProvider @Inject constructor(
             Format(".jpeg", setOf(ContentType.Image.JPEG), 0),
             Format(".png", setOf(ContentType.Image.PNG), 0),
             Format(".webp", setOf(ContentType.Image.WEBP), 0),
-            Format(".heic", setOf(ContentType.parse("image/heic")), Build.VERSION_CODES.P),
-            Format(".heif", setOf(ContentType.parse("image/heif")), Build.VERSION_CODES.P),
-            Format(".avif", setOf(ContentType.parse("image/avif")), Build.VERSION_CODES.S)
+            Format(".heic", setOf(ContentType.Image.HEIC), Build.VERSION_CODES.P),
+            Format(".heif", setOf(ContentType.Image.HEIF), Build.VERSION_CODES.P),
+            Format(".avif", setOf(ContentType.Image.AVIF), Build.VERSION_CODES.S)
         )
     }
 
