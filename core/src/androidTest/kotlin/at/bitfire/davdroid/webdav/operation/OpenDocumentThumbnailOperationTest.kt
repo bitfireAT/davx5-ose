@@ -54,6 +54,7 @@ class OpenDocumentThumbnailOperationTest : WebDavOperationTest() {
     @BindValue
     @JvmField
     val connectivityManager: ConnectivityManager = mockk {
+        every { isActiveNetworkMetered } returns false
         every { restrictBackgroundStatus } returns ConnectivityManager.RESTRICT_BACKGROUND_STATUS_DISABLED
     }
 
@@ -112,7 +113,8 @@ class OpenDocumentThumbnailOperationTest : WebDavOperationTest() {
     }
 
     @Test
-    fun openDocumentThumbnail_returnsNull_whenDataSaverEnabled() = runTest {
+    fun openDocumentThumbnail_returnsNull_whenMeteredAndDataSaverEnabled() = runTest {
+        every { connectivityManager.isActiveNetworkMetered } returns true
         every { connectivityManager.restrictBackgroundStatus } returns ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED
         val doc = insertDocumentWithMetadata()
         val provider = mockProvider {
@@ -125,6 +127,62 @@ class OpenDocumentThumbnailOperationTest : WebDavOperationTest() {
         result.shouldBeNull()
         verify(exactly = 0) { provider.supports(any()) }
         coVerify(exactly = 0) { provider.getThumbnail(any(), any()) }
+    }
+
+    @Test
+    fun openDocumentThumbnail_skipsProvidersRequiringUnmeteredNetwork_whenMetered() = runTest {
+        every { connectivityManager.isActiveNetworkMetered } returns true
+        val doc = insertDocumentWithMetadata()
+        val unmeteredOnlyProvider = mockProvider(requiresUnmeteredNetwork = true) {
+            coEvery { getThumbnail(any(), any()) } returns createTestJpeg(96, 96)
+        }
+        val otherProvider = mockProvider {
+            coEvery { getThumbnail(any(), any()) } returns createTestJpeg(96, 96)
+        }
+        val operation = OpenDocumentThumbnailOperation(
+            connectivityManager,
+            db,
+            listOf(unmeteredOnlyProvider, otherProvider),
+            logger,
+            thumbnailCache
+        )
+
+        val result = operation(doc.id.toString(), Point(96, 96), CancellationSignal())
+
+        result.shouldNotBeNull()
+        coVerify(exactly = 0) { unmeteredOnlyProvider.getThumbnail(any(), any()) }
+        coVerify(exactly = 1) { otherProvider.getThumbnail(any(), any()) }
+    }
+
+    @Test
+    fun openDocumentThumbnail_usesAllProviders_whenUnmetered() = runTest {
+        every { connectivityManager.restrictBackgroundStatus } returns ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED
+        val doc = insertDocumentWithMetadata()
+        val provider = mockProvider(requiresUnmeteredNetwork = true) {
+            coEvery { getThumbnail(any(), any()) } returns createTestJpeg(96, 96)
+        }
+        val operation = OpenDocumentThumbnailOperation(connectivityManager, db, listOf(provider), logger, thumbnailCache)
+
+        val result = operation(doc.id.toString(), Point(96, 96), CancellationSignal())
+
+        result.shouldNotBeNull()
+        coVerify(exactly = 1) { provider.getThumbnail(any(), any()) }
+    }
+
+    @Test
+    fun openDocumentThumbnail_returnsCachedThumbnail_whenMetered() = runTest {
+        val doc = insertDocumentWithMetadata()
+        val provider = mockProvider(requiresUnmeteredNetwork = true) {
+            coEvery { getThumbnail(any(), any()) } returns createTestJpeg(96, 96)
+        }
+        val operation = OpenDocumentThumbnailOperation(connectivityManager, db, listOf(provider), logger, thumbnailCache)
+        operation(doc.id.toString(), Point(96, 96), CancellationSignal())
+        every { connectivityManager.isActiveNetworkMetered } returns true
+
+        val result = operation(doc.id.toString(), Point(96, 96), CancellationSignal())
+
+        result.shouldNotBeNull()
+        coVerify(exactly = 1) { provider.getThumbnail(any(), any()) }
     }
 
     @Test
@@ -240,8 +298,13 @@ class OpenDocumentThumbnailOperationTest : WebDavOperationTest() {
         result.shouldBeNull()
     }
 
-    private fun mockProvider(isSupported: Boolean = true, block: ThumbnailProvider.() -> Unit): ThumbnailProvider =
+    private fun mockProvider(
+        isSupported: Boolean = true,
+        requiresUnmeteredNetwork: Boolean = false,
+        block: ThumbnailProvider.() -> Unit
+    ): ThumbnailProvider =
         mockk {
+            every { this@mockk.requiresUnmeteredNetwork } returns requiresUnmeteredNetwork
             every { supports(any()) } returns isSupported
             block()
         }

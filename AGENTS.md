@@ -27,7 +27,7 @@ Verify non-trivial assumptions about protocol behavior against the respective RF
 
 Normally, test only our own behavior. When we explicitly want to test certain Android or library behavior, put such tests in a dedicated behavior test class.
 
-Don't write tests for pure dependency injection, like whether an injection works or a module is present.
+Don't write tests for pure dependency injection (like whether an injection works or a module is present) or trivial checks (like whether a property returns its constant value).
 
 Use Kotest for assertions only (`shouldBe`, `assertSoftly`, …); tests stay JUnit 4. Use the Kotest skill (ask user to install if not available). Use `assertSoftly(obj) { … }` only to group multiple checks on the same object.
 

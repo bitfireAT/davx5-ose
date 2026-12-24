@@ -82,19 +82,6 @@ class VideoThumbnailProviderTest : WebDavOperationTest() {
 
 
     @Test
-    fun supportedFormats_areVideoFormats() {
-        val expectedExtensions = setOf(".mp4", ".m4v", ".mov", ".3gp", ".webm", ".mkv")
-        val expectedMimeTypes =
-            setOf("video/mp4", "video/x-m4v", "video/quicktime", "video/3gpp", "video/webm", "video/x-matroska")
-
-        val extensions = provider.supportedFileExtensions
-        val mimeTypes = provider.supportedMimeTypes
-
-        extensions shouldBe expectedExtensions
-        mimeTypes.map { it.toString() }.toSet() shouldBe expectedMimeTypes
-    }
-
-    @Test
     fun getThumbnail_returnsUprightFrame() = runTest {
         serve(portraitVideo)
         val doc = insertVideo()
@@ -118,7 +105,7 @@ class VideoThumbnailProviderTest : WebDavOperationTest() {
         val rangeSizes = getRequests().map { requestedRange(it).count() }
 
         thumbnail.shouldNotBeNull()
-        rangeSizes.max() shouldBeLessThanOrEqual 262144
+        rangeSizes.max() shouldBeLessThanOrEqual VideoThumbnailProvider.PAGE_SIZE
         rangeSizes.sum() shouldBeLessThan 2 * 1024 * 1024
     }
 
