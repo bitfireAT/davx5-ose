@@ -138,6 +138,10 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.base)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.media3.datasource.ktor) {
+        exclude(group = "io.ktor", module = "ktor-client-android")  // we use OkHttp
+    }
+    implementation(libs.androidx.media3.inspector.frame)
     implementation(libs.androidx.paging)
     implementation(libs.androidx.paging.compose)
     implementation(libs.androidx.preference)

@@ -16,15 +16,12 @@ import at.bitfire.davdroid.webdav.HeadResponse
 import at.bitfire.davdroid.webdav.RandomAccessCallbackWrapper
 import at.bitfire.davdroid.webdav.StreamingFileDescriptor
 import dagger.hilt.android.qualifiers.ApplicationContext
-import io.ktor.client.HttpClient
-import io.ktor.http.Url
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import java.io.FileNotFoundException
 import java.util.logging.Logger
-import javax.annotation.WillNotClose
 import javax.inject.Inject
 
 class OpenDocumentOperation @Inject constructor(
@@ -58,7 +55,7 @@ class OpenDocumentOperation @Inject constructor(
         }
 
         val fileInfo = accessScope.async {
-            headRequest(client, url)
+            HeadResponse.fromUrl(client, url)
         }.await()
         logger.fine("Received file info: $fileInfo")
 
@@ -68,9 +65,7 @@ class OpenDocumentOperation @Inject constructor(
         return if (
             androidSupportsRandomAccess &&
             readOnlyMode &&                     // WebDAV doesn't support random write access (natively)
-            fileInfo.size != null &&            // file descriptor must return a useful value on getFileSize()
-            (fileInfo.eTag != null || fileInfo.lastModified != null) &&     // we need a method to determine when the document changes during access
-            fileInfo.supportsPartial == true    // WebDAV server must advertise random access
+            fileInfo.supportsRandomAccess
         ) {
             logger.fine("Creating RandomAccessCallback for $url")
             val accessor = randomAccessCallbackWrapperFactory.create(client, url, contentType, fileInfo, accessScope)
@@ -113,9 +108,6 @@ class OpenDocumentOperation @Inject constructor(
                 fd.upload()
         }
     }
-
-    private suspend fun headRequest(@WillNotClose client: HttpClient, url: Url): HeadResponse =
-        HeadResponse.fromUrl(client, url)
 
 
     companion object {
