@@ -17,6 +17,7 @@ import at.bitfire.davdroid.accounts.AccountId
 import at.bitfire.davdroid.accounts.AndroidAccountProvider
 import at.bitfire.davdroid.accounts.DbAccountId
 import at.bitfire.davdroid.accounts.LegacyAccount
+import at.bitfire.davdroid.permissions.LocalNetworkPermission
 import at.bitfire.davdroid.push.PushNotificationManager
 import at.bitfire.davdroid.settings.AccountSettingsFactory
 import at.bitfire.davdroid.sync.AddressBookSyncer
@@ -103,6 +104,9 @@ abstract class BaseSyncWorker(
     lateinit var jtxSyncer: JtxSyncer.Factory
 
     @Inject
+    lateinit var localNetworkPermission: LocalNetworkPermission
+
+    @Inject
     lateinit var logger: Logger
 
     @Inject
@@ -169,9 +173,6 @@ abstract class BaseSyncWorker(
                 return Result.failure()
             }
 
-            // account is available (again), so dismiss a previous "account unavailable" notification
-            syncNotificationManager.dismissAccountUnavailable()
-
             if (inputData.getBoolean(INPUT_MANUAL, false))
                 logger.info("Manual sync, skipping network checks")
             else {
@@ -189,6 +190,15 @@ abstract class BaseSyncWorker(
                     return Result.success()
                 }
             }
+
+            // only after the network checks, so that we don't resolve hosts or notify on excluded networks
+            if (localNetworkPermission.anyCollectionNeedsLocalNetworkPermission(accountId)) {
+                syncNotificationManager.notifyLocalNetworkPermissionRequired()
+                return Result.failure()
+            }
+
+            // account is available and the permission isn't missing (anymore), so dismiss a previous notification
+            syncNotificationManager.dismissAccountNotification()
 
             val settings = syncSettingsProvider.create(accountSettings)
             return doSyncWork(accountId, systemAccount, dataType, settings, syncNotificationManager)
