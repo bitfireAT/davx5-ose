@@ -13,7 +13,6 @@ import at.bitfire.davdroid.db.AppDatabase
 import at.bitfire.davdroid.webdav.DavHttpClientBuilder
 import at.bitfire.davdroid.webdav.DocumentProviderUtils
 import at.bitfire.davdroid.webdav.HeadResponse
-import at.bitfire.davdroid.webdav.RandomAccessCallback
 import at.bitfire.davdroid.webdav.RandomAccessCallbackWrapper
 import at.bitfire.davdroid.webdav.StreamingFileDescriptor
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -69,14 +68,7 @@ class OpenDocumentOperation @Inject constructor(
             fileInfo.supportsRandomAccess
         ) {
             logger.fine("Creating RandomAccessCallback for $url")
-            val accessor = randomAccessCallbackWrapperFactory.create(
-                httpClient = client,
-                url = url,
-                mimeType = contentType,
-                headResponse = fileInfo,
-                pageSize = RandomAccessCallback.DEFAULT_PAGE_SIZE,
-                externalScope = accessScope
-            )
+            val accessor = randomAccessCallbackWrapperFactory.create(client, url, contentType, fileInfo, accessScope)
             accessor.fileDescriptor()
 
         } else {

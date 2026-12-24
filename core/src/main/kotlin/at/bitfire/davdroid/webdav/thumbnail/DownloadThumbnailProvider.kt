@@ -10,7 +10,6 @@ import android.graphics.Matrix
 import android.graphics.Point
 import android.os.Build
 import androidx.exifinterface.media.ExifInterface
-import at.bitfire.dav4jvm.HttpUtils
 import at.bitfire.dav4jvm.ktor.DavResource
 import at.bitfire.dav4jvm.ktor.exception.HttpException
 import at.bitfire.davdroid.db.AppDatabase
@@ -26,13 +25,11 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.ContentType
-import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.utils.io.readBuffer
 import kotlinx.io.readByteArray
 import java.io.ByteArrayInputStream
-import java.time.Instant
 import java.util.logging.Level
 import java.util.logging.Logger
 import javax.inject.Inject
@@ -62,7 +59,7 @@ class DownloadThumbnailProvider @Inject constructor(
         val url = doc.toKtorUrl(db)
         return davClientBuilder.build(doc.mountId, logBody = false).use { httpClient ->
             try {
-                DavResource(httpClient, url).getRange(0, MAX_FETCH_SIZE, requestHeaders(doc)) { response ->
+                DavResource(httpClient, url).getRange(0, MAX_FETCH_SIZE, doc.conditionalHeaders()) { response ->
                     // 206 as requested, or 200 when the server ignores Range: read at most the window, never more
                     val beginning = response.bodyAsChannel().readBuffer(MAX_FETCH_SIZE.toLong()).readByteArray()
                     val fileComplete = isCompleteFile(response, beginning.size, doc.size)
@@ -125,14 +122,6 @@ class DownloadThumbnailProvider @Inject constructor(
             postRotate(exif.rotationDegrees.toFloat())
         }
         return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
-    }
-
-    private fun requestHeaders(doc: WebDavDocument): Headers = Headers.build {
-        doc.eTag?.let { eTag ->
-            append(HttpHeaders.IfMatch, "\"$eTag\"")
-        } ?: doc.lastModified?.let { lastModified ->
-            append(HttpHeaders.IfUnmodifiedSince, HttpUtils.formatDate(Instant.ofEpochMilli(lastModified)))
-        }
     }
 
     private suspend fun decodeBitmap(bytes: ByteArray, sizeHint: Point): Bitmap? {
