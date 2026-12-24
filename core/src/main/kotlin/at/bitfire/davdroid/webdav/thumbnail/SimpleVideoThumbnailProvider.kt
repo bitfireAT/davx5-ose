@@ -32,9 +32,11 @@ import java.util.logging.Logger
 import javax.inject.Inject
 
 /**
- * Extracts a representative frame of a video, downloading only the required blocks of [PAGE_SIZE].
+ * Extracts a representative frame of an MP4-like video, downloading only the required blocks of [PAGE_SIZE].
+ *
+ * Doesn't support MKV/WebM because Android may read through the whole file to open it.
  */
-class VideoThumbnailProvider @Inject constructor(
+class SimpleVideoThumbnailProvider @Inject constructor(
     private val davClientBuilder: DavHttpClientBuilder,
     private val db: AppDatabase,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
@@ -140,7 +142,7 @@ class VideoThumbnailProvider @Inject constructor(
 
     companion object {
 
-        /** Big enough for the many scattered reads in MKV files, small enough to limit traffic. */
+        /** Big enough to load the index with few requests, small enough to limit traffic. */
         const val PAGE_SIZE = 512 * 1024
 
         /** [MediaMetadataRetriever.getScaledFrameAtTime] exists since Android 8.1. */
@@ -148,14 +150,12 @@ class VideoThumbnailProvider @Inject constructor(
         private val canScaleFrames = Build.VERSION.SDK_INT >= 27
 
         // https://developer.android.com/media/platform/supported-formats; .mov is structured like .mp4
-        private val FILE_EXTENSIONS = setOf(".mp4", ".m4v", ".mov", ".3gp", ".webm", ".mkv")
+        private val FILE_EXTENSIONS = setOf(".mp4", ".m4v", ".mov", ".3gp")
         private val MIME_TYPES = setOf(
             ContentType.Video.MP4,
             ContentType.parse("video/x-m4v"),
             ContentType.Video.QuickTime,
-            ContentType.parse("video/3gpp"),
-            ContentType.parse("video/webm"),
-            ContentType.parse("video/x-matroska")
+            ContentType.parse("video/3gpp")
         )
 
     }

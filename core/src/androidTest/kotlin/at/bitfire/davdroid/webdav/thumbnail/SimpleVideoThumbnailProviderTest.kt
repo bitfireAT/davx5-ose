@@ -40,13 +40,13 @@ import java.util.logging.Logger
 import javax.inject.Inject
 
 @HiltAndroidTest
-class VideoThumbnailProviderTest : WebDavOperationTest() {
+class SimpleVideoThumbnailProviderTest : WebDavOperationTest() {
 
     @Inject
     lateinit var logger: Logger
 
     @Inject
-    lateinit var provider: VideoThumbnailProvider
+    lateinit var provider: SimpleVideoThumbnailProvider
 
     @Inject
     lateinit var randomAccessCallbackWrapperFactory: RandomAccessCallbackWrapper.Factory
@@ -128,7 +128,7 @@ class VideoThumbnailProviderTest : WebDavOperationTest() {
             awaitCancellation()
         }
         val doc = insertDocumentWithMetadata(name = "video.mp4")
-        val provider = VideoThumbnailProvider(
+        val provider = SimpleVideoThumbnailProvider(
             httpClientBuilder, db, Dispatchers.IO, logger, randomAccessCallbackWrapperFactory
         )
 
