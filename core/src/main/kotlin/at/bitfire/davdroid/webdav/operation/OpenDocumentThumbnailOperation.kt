@@ -14,8 +14,8 @@ import at.bitfire.davdroid.db.WebDavDocument
 import at.bitfire.davdroid.webdav.cache.ThumbnailCache
 import at.bitfire.davdroid.webdav.thumbnail.ThumbnailProvider
 import at.bitfire.davdroid.webdav.thumbnail.ThumbnailProviderRegistry
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeout
 import java.io.FileNotFoundException
 import java.util.logging.Level
@@ -100,9 +100,9 @@ class OpenDocumentThumbnailOperation internal constructor(
                                     logger.fine("Got thumbnail for #${doc.id} from ${provider.javaClass.simpleName}")
                                     return@async thumbnail
                                 }
-                        } catch (e: CancellationException) {
-                            throw e
                         } catch (e: Exception) {
+                            ensureActive()  // don't continue when cancelled
+
                             logger.log(Level.WARNING, "${provider.javaClass.simpleName} couldn't get thumbnail", e)
                         }
                     null

@@ -63,7 +63,7 @@ class VideoThumbnailProvider @Inject constructor(
                 }
             }
         } catch (e: Exception) {
-            // cancelled reads are reported as RuntimeException by the retriever
+            // if cancelled, the retriever throws a RuntimeException; rethrow as CancellationException
             currentCoroutineContext().ensureActive()
 
             logger.log(Level.WARNING, "Couldn't create thumbnail of video ${doc.id}", e)
