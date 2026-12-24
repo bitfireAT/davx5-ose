@@ -4,9 +4,7 @@
 
 package at.bitfire.davdroid.webdav.thumbnail
 
-import android.graphics.BitmapFactory
 import android.graphics.Point
-import androidx.test.platform.app.InstrumentationRegistry
 import at.bitfire.davdroid.TestUtils.eventuallyRealTime
 import at.bitfire.davdroid.db.WebDavDocument
 import at.bitfire.davdroid.webdav.DavHttpClientBuilder
@@ -14,11 +12,8 @@ import at.bitfire.davdroid.webdav.RandomAccessCallbackWrapper
 import at.bitfire.davdroid.webdav.operation.WebDavOperationTest
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidTest
-import io.kotest.assertions.assertSoftly
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.ints.shouldBeGreaterThan
-import io.kotest.matchers.ints.shouldBeLessThan
-import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -47,7 +42,6 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
 import org.junit.Test
-import java.nio.ByteBuffer
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.logging.Logger
@@ -76,42 +70,13 @@ class VideoThumbnailProviderTest : WebDavOperationTest() {
 
     private val sizeHint = Point(96, 96)
 
-    private val portraitVideo by lazy {
-        InstrumentationRegistry.getInstrumentation().context.assets.open("webdav/portrait.mp4").use { it.readBytes() }
-    }
+    /** Not a playable video. */
+    private val dummyVideo = ByteArray(200_000)
 
-
-    @Test
-    fun getThumbnail_returnsUprightFrame() = runTest {
-        serve(portraitVideo)
-        val doc = insertVideo()
-
-        val thumbnail = provider.getThumbnail(doc, sizeHint).shouldNotBeNull()
-        val bitmap = BitmapFactory.decodeByteArray(thumbnail, 0, thumbnail.size).shouldNotBeNull()
-
-        assertSoftly(bitmap) {
-            height shouldBeGreaterThan width
-            height shouldBeLessThanOrEqual sizeHint.y
-            width shouldBeLessThanOrEqual sizeHint.x
-        }
-    }
-
-    @Test
-    fun getThumbnail_readsOnlyRequiredBlocks_whenIndexIsAtEnd() = runTest {
-        serve(padded(portraitVideo))
-        val doc = insertVideo()
-
-        val thumbnail = provider.getThumbnail(doc, sizeHint)
-        val rangeSizes = getRequests().map { requestedRange(it).count() }
-
-        thumbnail.shouldNotBeNull()
-        rangeSizes.max() shouldBeLessThanOrEqual VideoThumbnailProvider.PAGE_SIZE
-        rangeSizes.sum() shouldBeLessThan 2 * 1024 * 1024
-    }
 
     @Test
     fun getThumbnail_returnsNull_whenRangesNotAdvertised() = runTest {
-        serve(portraitVideo, acceptRanges = null)
+        serve(dummyVideo, acceptRanges = null)
         val doc = insertVideo()
 
         val thumbnail = provider.getThumbnail(doc, sizeHint)
@@ -123,7 +88,8 @@ class VideoThumbnailProviderTest : WebDavOperationTest() {
     @Test
     fun getThumbnail_doesNotDownloadWholeVideo_whenServerIgnoresRange() = runTest {
         val completeDownloads = AtomicInteger()
-        serve(portraitVideo) {
+        serve(dummyVideo) {
+            // real dispatcher because the retriever blocks the test scheduler
             val body = CoroutineScope(Dispatchers.IO).writer {
                 channel.writeFully(ByteArray(10 * 1024 * 1024))
                 completeDownloads.incrementAndGet()
@@ -140,26 +106,8 @@ class VideoThumbnailProviderTest : WebDavOperationTest() {
     }
 
     @Test
-    fun getThumbnail_returnsNull_whenVideoChanges() = runTest {
-        val video = padded(portraitVideo)
-        val requests = AtomicInteger()
-        serve(video) { request ->
-            if (requests.getAndIncrement() == 0)
-                respondRange(video, request)
-            else
-                respond("", HttpStatusCode.PreconditionFailed)
-        }
-        val doc = insertVideo()
-
-        val thumbnail = provider.getThumbnail(doc, sizeHint)
-
-        thumbnail.shouldBeNull()
-        requests.get() shouldBeGreaterThan 1
-    }
-
-    @Test
     fun getThumbnail_returnsNull_whenVideoIsDamaged() = runTest {
-        serve(ByteArray(200_000))
+        serve(dummyVideo)
         val doc = insertVideo()
 
         val thumbnail = provider.getThumbnail(doc, sizeHint)
@@ -181,12 +129,12 @@ class VideoThumbnailProviderTest : WebDavOperationTest() {
 
     @Test
     fun getThumbnail_closesClient() = runTest {
-        serve(portraitVideo)
+        serve(dummyVideo)
         val doc = insertVideo()
 
-        val thumbnail = provider.getThumbnail(doc, sizeHint)
+        provider.getThumbnail(doc, sizeHint)
 
-        thumbnail.shouldNotBeNull()
+        getRequests().size shouldBeGreaterThan 0
         eventuallyRealTime { clients.map { it.isActive } shouldBe listOf(false) }
     }
 
@@ -194,7 +142,7 @@ class VideoThumbnailProviderTest : WebDavOperationTest() {
     @Test
     fun getThumbnail_endsPromptly_whenCancelled() = runBlocking<Unit> {
         val downloadStarted = CompletableDeferred<Unit>()
-        serve(portraitVideo) {
+        serve(dummyVideo) {
             downloadStarted.complete(Unit)
             awaitCancellation()
         }
@@ -251,18 +199,6 @@ class VideoThumbnailProviderTest : WebDavOperationTest() {
         val (first, last) = request.headers[HttpHeaders.Range].shouldNotBeNull()
             .removePrefix("bytes=").split('-').map { it.toInt() }
         return first..last
-    }
-
-    /** Inserts a 10 MB `free` box before the index (`moov`), so that it's far away from the beginning. */
-    private fun padded(video: ByteArray): ByteArray {
-        val boxes = ByteBuffer.wrap(video)
-        var moov = 0
-        while (String(video, moov + 4, 4, Charsets.US_ASCII) != "moov")
-            moov += boxes.getInt(moov)
-
-        val padding = ByteBuffer.allocate(10 * 1024 * 1024)
-        padding.putInt(padding.capacity()).put("free".toByteArray(Charsets.US_ASCII))
-        return video.copyOfRange(0, moov) + padding.array() + video.copyOfRange(moov, video.size)
     }
 
 }

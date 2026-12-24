@@ -17,15 +17,12 @@ import at.bitfire.davdroid.webdav.RandomAccessCallback
 import at.bitfire.davdroid.webdav.RandomAccessCallbackWrapper
 import at.bitfire.davdroid.webdav.StreamingFileDescriptor
 import dagger.hilt.android.qualifiers.ApplicationContext
-import io.ktor.client.HttpClient
-import io.ktor.http.Url
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import java.io.FileNotFoundException
 import java.util.logging.Logger
-import javax.annotation.WillNotClose
 import javax.inject.Inject
 
 class OpenDocumentOperation @Inject constructor(
@@ -59,7 +56,7 @@ class OpenDocumentOperation @Inject constructor(
         }
 
         val fileInfo = accessScope.async {
-            headRequest(client, url)
+            HeadResponse.fromUrl(client, url)
         }.await()
         logger.fine("Received file info: $fileInfo")
 
@@ -119,9 +116,6 @@ class OpenDocumentOperation @Inject constructor(
                 fd.upload()
         }
     }
-
-    private suspend fun headRequest(@WillNotClose client: HttpClient, url: Url): HeadResponse =
-        HeadResponse.fromUrl(client, url)
 
 
     companion object {
