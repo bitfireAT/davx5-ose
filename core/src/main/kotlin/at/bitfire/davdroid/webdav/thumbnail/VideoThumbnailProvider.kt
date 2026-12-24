@@ -121,8 +121,13 @@ class VideoThumbnailProvider @Inject constructor(
         val retriever = MediaMetadataRetriever()
         try {
             retriever.setDataSource(fd.fileDescriptor)
+
+            // 10 % of the duration to skip intros; -1 lets Android choose
+            val durationMs = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()
+            val timeUs = durationMs?.times(1000 / 10) ?: -1
+
             return retriever.getScaledFrameAtTime(
-                -1,     // let Android choose
+                timeUs,
                 MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
                 sizeHint.x,
                 sizeHint.y

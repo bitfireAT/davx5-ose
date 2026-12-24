@@ -85,15 +85,15 @@ class OpenDocumentThumbnailOperation internal constructor(
 
     private suspend fun createThumbnail(doc: WebDavDocument, sizeHint: Point, signal: CancellationSignal): ByteArray? {
         // data saver only applies to metered networks
-        val isMetered = connectivityManager.isActiveNetworkMetered
-        if (isMetered && connectivityManager.restrictBackgroundStatus == ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED)
+        val isUnmetered = !connectivityManager.isActiveNetworkMetered
+        if (!isUnmetered && connectivityManager.restrictBackgroundStatus == ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED)
             return null
 
         return try {
             withTimeout(THUMBNAIL_TIMEOUT_MS.milliseconds) {
                 val thumbnail = async {
                     // ask supporting providers in order of preference; a failing provider doesn't stop the others
-                    for (provider in providers.filterNot { isMetered && it.requiresUnmeteredNetwork })
+                    for (provider in providers.filter { isUnmetered || !it.requiresUnmeteredNetwork })
                         try {
                             if (provider.supports(doc))
                                 provider.getThumbnail(doc, sizeHint)?.let { thumbnail ->
