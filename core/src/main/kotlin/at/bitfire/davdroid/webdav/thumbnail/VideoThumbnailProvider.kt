@@ -131,7 +131,7 @@ class VideoThumbnailProvider @Inject constructor(
     ): MediaSource.Factory {
         val dataSourceFactory = KtorDataSource.Factory(httpClient)
             .setDefaultRequestProperties(headers.toMap().mapValues { (_, values) -> values.first() })
-        val httpFactory = ProgressiveMediaSource.Factory(dataSourceFactory)
+        val httpFactory = ProgressiveMediaSource.Factory { BufferedDataSource(dataSourceFactory.createDataSource()) }
             .setLoadErrorHandlingPolicy(FailFastPolicy)
 
         return object : ForwardingMediaSourceFactory(httpFactory) {
