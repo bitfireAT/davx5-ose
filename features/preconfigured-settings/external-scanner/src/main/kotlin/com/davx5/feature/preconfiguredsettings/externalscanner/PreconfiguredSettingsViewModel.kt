@@ -11,7 +11,7 @@ import at.bitfire.davdroid.ui.setup.LoginInfo
 import com.davx5.feature.preconfiguredsettings.shared.InvalidPreconfiguredSettingsException
 import com.davx5.feature.preconfiguredsettings.shared.LocalizedException
 import com.davx5.feature.preconfiguredsettings.shared.PreconfigurationRepository
-import com.davx5.feature.preconfiguredsettings.ui.PreconfiguredSettingsViewModelBase
+import com.davx5.feature.preconfiguredsettings.shared.ui.PreconfiguredSettingsViewModelBase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import jakarta.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher

@@ -10,7 +10,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.runtime.Composable
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import at.bitfire.davdroid.ui.setup.LoginInfo
-import com.davx5.feature.preconfiguredsettings.ui.PreconfiguredSettingsLoginBase
+import com.davx5.feature.preconfiguredsettings.shared.ui.PreconfiguredSettingsLoginBase
 
 object PreconfiguredSettingsLogin : PreconfiguredSettingsLoginBase<PreconfiguredSettingsViewModel, ManagedActivityResultLauncher<Unit, String?>>(
     vmProvider = { hiltViewModel<PreconfiguredSettingsViewModel>() },

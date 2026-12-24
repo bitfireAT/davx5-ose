@@ -30,7 +30,6 @@ dependencies {
     implementation(project(":core"))
     api(project(":features:preconfigured-settings:api"))
     implementation(project(":features:preconfigured-settings:shared"))
-    implementation(project(":features:preconfigured-settings:ui"))
 
 
     implementation(libs.hilt.android.base)

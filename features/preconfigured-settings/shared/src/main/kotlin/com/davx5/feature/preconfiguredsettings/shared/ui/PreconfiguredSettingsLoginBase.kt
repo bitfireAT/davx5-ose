@@ -2,7 +2,7 @@
  * Copyright © All Contributors. See LICENSE and AUTHORS in the root directory for details.
  */
 
-package com.davx5.feature.preconfiguredsettings.ui
+package com.davx5.feature.preconfiguredsettings.shared.ui
 
 import android.net.Uri
 import androidx.activity.compose.LocalActivity

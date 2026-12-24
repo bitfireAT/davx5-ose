@@ -23,6 +23,12 @@ dependencies {
     implementation(project(":core"))
     implementation(project(":synctools"))
 
+    coreLibraryDesugaring(libs.android.desugaring)
+
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.activityCompose)
+    implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.materialIconsExtended)
 
     implementation(libs.androidx.annotation)
     implementation(libs.ktor.serialization.kotlinx.json)
