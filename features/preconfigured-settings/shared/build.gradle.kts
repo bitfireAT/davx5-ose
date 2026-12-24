@@ -4,6 +4,7 @@
 
 plugins {
     alias(libs.plugins.android.library)
+    alias(libs.plugins.compose.compiler)
     alias(libs.plugins.kotlin.serialization)
     id("davx5.common-buildconfig")
 }
@@ -11,6 +12,10 @@ plugins {
 android {
     namespace = "com.davx5.feature.preconfiguredsettings.shared"
     resourcePrefix = "preconfigured_settings_"
+
+    buildFeatures {
+        compose = true
+    }
 
     sourceSets {
         getByName("main") {
@@ -32,8 +37,16 @@ dependencies {
     // Avoids an erroneous IDE warning. See https://youtrack.jetbrains.com/projects/KTIJ/issues/KTIJ-31549
     implementation(libs.androidx.annotation.experimental)
 
+    // Jetpack Compose
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.materialIconsExtended)
+    debugImplementation(libs.androidx.compose.ui.tooling)
+    implementation(libs.androidx.compose.ui.toolingPreview)
+
     testImplementation(kotlin("test"))
     testImplementation(libs.junit)
+    testImplementation(libs.kotest.assertions.core)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.ktor.client.mock)
     testImplementation(libs.mockk)
