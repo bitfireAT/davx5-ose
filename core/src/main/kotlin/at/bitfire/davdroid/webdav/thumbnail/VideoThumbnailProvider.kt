@@ -141,7 +141,7 @@ class VideoThumbnailProvider @Inject constructor(
     companion object {
 
         /** Big enough for the many scattered reads in MKV files, small enough to limit traffic. */
-        const val PAGE_SIZE = 256 * 1024
+        const val PAGE_SIZE = 512 * 1024
 
         /** [MediaMetadataRetriever.getScaledFrameAtTime] exists since Android 8.1. */
         @ChecksSdkIntAtLeast(api = 27)
