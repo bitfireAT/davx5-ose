@@ -4,6 +4,7 @@
 
 plugins {
     alias(libs.plugins.android.library)
+    alias(libs.plugins.compose.compiler)
     alias(libs.plugins.kotlin.serialization)
     id("davx5.common-buildconfig")
 }
@@ -11,6 +12,10 @@ plugins {
 android {
     namespace = "com.davx5.feature.preconfiguredsettings.shared"
     resourcePrefix = "preconfigured_settings_"
+
+    buildFeatures {
+        compose = true
+    }
 
     sourceSets {
         getByName("main") {
@@ -23,6 +28,12 @@ dependencies {
     implementation(project(":core"))
     implementation(project(":synctools"))
 
+    coreLibraryDesugaring(libs.android.desugaring)
+
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.activityCompose)
+    implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.materialIconsExtended)
 
     implementation(libs.androidx.annotation)
     implementation(libs.ktor.serialization.kotlinx.json)
