@@ -29,14 +29,17 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import org.junit.Before
 import org.junit.Test
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.util.logging.Logger
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.milliseconds
 
 @HiltAndroidTest
 @UninstallModules(ConnectivityManagerModule::class)
@@ -254,10 +257,42 @@ class OpenDocumentThumbnailOperationTest : WebDavOperationTest() {
     }
 
     @Test
+    fun openDocumentThumbnail_continuesToNextProvider_onProviderTimeout() = runTest {
+        val doc = insertDocumentWithMetadata()
+        val slowProvider = mockProvider {
+            coEvery { getThumbnail(any(), any()) } coAnswers {
+                withTimeout(1.milliseconds) { awaitCancellation() }
+            }
+        }
+        val succeedingProvider = mockProvider {
+            coEvery { getThumbnail(any(), any()) } returns createTestJpeg(96, 96)
+        }
+        val operation = OpenDocumentThumbnailOperation(
+            connectivityManager,
+            db,
+            listOf(slowProvider, succeedingProvider),
+            logger,
+            thumbnailCache
+        )
+
+        val result = operation(doc.id.toString(), Point(96, 96), CancellationSignal())
+
+        result.shouldNotBeNull()
+    }
+
+    @Test
     fun openDocumentThumbnail_stopsProviderChain_onCancellation() = runTest {
         val doc = insertDocumentWithMetadata()
-        val cancellingProvider = mockProvider {
-            coEvery { getThumbnail(any(), any()) } throws CancellationException()
+        val signal = CancellationSignal()
+        val cancelledProvider = mockProvider {
+            coEvery { getThumbnail(any(), any()) } coAnswers {
+                signal.cancel()
+                try {
+                    awaitCancellation()
+                } catch (e: CancellationException) {
+                    throw IOException("Read failed", e)     // like a blocking API
+                }
+            }
         }
         val downloadProvider = mockProvider {
             coEvery { getThumbnail(any(), any()) } returns createTestJpeg(96, 96)
@@ -265,12 +300,12 @@ class OpenDocumentThumbnailOperationTest : WebDavOperationTest() {
         val operation = OpenDocumentThumbnailOperation(
             connectivityManager,
             db,
-            listOf(cancellingProvider, downloadProvider),
+            listOf(cancelledProvider, downloadProvider),
             logger,
             thumbnailCache
         )
 
-        val result = operation(doc.id.toString(), Point(96, 96), CancellationSignal())
+        val result = operation(doc.id.toString(), Point(96, 96), signal)
 
         result.shouldBeNull()
         coVerify(exactly = 0) { downloadProvider.getThumbnail(any(), any()) }
