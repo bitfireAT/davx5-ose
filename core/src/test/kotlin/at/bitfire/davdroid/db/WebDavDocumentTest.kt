@@ -5,8 +5,9 @@
 package at.bitfire.davdroid.db
 
 import android.provider.DocumentsContract.Document
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
+import io.ktor.http.ContentType
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -26,36 +27,36 @@ class WebDavDocumentTest {
     fun `toBundle() uses displayName as display name`() {
         val doc = WebDavDocument(mountId = 1, parentId = null, name = "g5d5q4edj00n", displayName = "Upload")
 
-        val bundle = doc.toBundle(null)
+        val bundle = doc.toBundle(null, supportsThumbnail = false)
 
-        assertEquals("Upload", bundle.getString(Document.COLUMN_DISPLAY_NAME))
+        bundle.getString(Document.COLUMN_DISPLAY_NAME) shouldBe "Upload"
     }
 
     @Test
     fun `toBundle() without displayName uses name as display name`() {
         val doc = WebDavDocument(mountId = 1, parentId = null, name = "file.txt")
 
-        val bundle = doc.toBundle(null)
+        val bundle = doc.toBundle(null, supportsThumbnail = false)
 
-        assertEquals("file.txt", bundle.getString(Document.COLUMN_DISPLAY_NAME))
+        bundle.getString(Document.COLUMN_DISPLAY_NAME) shouldBe "file.txt"
     }
 
     @Test
     fun `toBundle() doesn't set summary`() {
         val doc = WebDavDocument(mountId = 1, parentId = null, name = "g5d5q4edj00n", displayName = "Upload")
 
-        val bundle = doc.toBundle(null)
+        val bundle = doc.toBundle(null, supportsThumbnail = false)
 
-        assertNull(bundle.getString(Document.COLUMN_SUMMARY))
+        bundle.getString(Document.COLUMN_SUMMARY).shouldBeNull()
     }
 
     @Test
     fun `toBundle() for root document offers copy and create, but not delete, move and rename`() {
         val root = rootDirectory()
 
-        val flags = root.toBundle(null).getInt(Document.COLUMN_FLAGS)
+        val flags = root.toBundle(null, supportsThumbnail = false).getInt(Document.COLUMN_FLAGS)
 
-        assertEquals(Document.FLAG_SUPPORTS_COPY or Document.FLAG_DIR_SUPPORTS_CREATE, flags)
+        flags shouldBe (Document.FLAG_SUPPORTS_COPY or Document.FLAG_DIR_SUPPORTS_CREATE)
     }
 
     @Test
@@ -69,16 +70,13 @@ class WebDavDocumentTest {
             isDirectory = false
         )
 
-        val flags = doc.toBundle(parent).getInt(Document.COLUMN_FLAGS)
+        val flags = doc.toBundle(parent, supportsThumbnail = false).getInt(Document.COLUMN_FLAGS)
 
-        assertEquals(
-            Document.FLAG_SUPPORTS_COPY or
-                    Document.FLAG_SUPPORTS_WRITE or
-                    Document.FLAG_SUPPORTS_DELETE or
-                    Document.FLAG_SUPPORTS_MOVE or
-                    Document.FLAG_SUPPORTS_RENAME,
-            flags
-        )
+        flags shouldBe (Document.FLAG_SUPPORTS_COPY or
+                Document.FLAG_SUPPORTS_WRITE or
+                Document.FLAG_SUPPORTS_DELETE or
+                Document.FLAG_SUPPORTS_MOVE or
+                Document.FLAG_SUPPORTS_RENAME)
     }
 
     @Test
@@ -86,10 +84,10 @@ class WebDavDocumentTest {
         val parent = WebDavDocument(id = 1, mountId = 1, parentId = null, name = "", isDirectory = true, mayUnbind = false)
         val doc = WebDavDocument(mountId = 1, parentId = 1, name = "file.txt", mayWriteContent = true)
 
-        val flags = doc.toBundle(parent).getInt(Document.COLUMN_FLAGS)
+        val flags = doc.toBundle(parent, supportsThumbnail = false).getInt(Document.COLUMN_FLAGS)
 
-        assertEquals(Document.FLAG_SUPPORTS_RENAME, flags and Document.FLAG_SUPPORTS_RENAME)
-        assertEquals(0, flags and Document.FLAG_SUPPORTS_DELETE)
+        (flags and Document.FLAG_SUPPORTS_RENAME) shouldBe Document.FLAG_SUPPORTS_RENAME
+        (flags and Document.FLAG_SUPPORTS_DELETE) shouldBe 0
     }
 
     @Test
@@ -97,9 +95,46 @@ class WebDavDocumentTest {
         val parent = WebDavDocument(id = 1, mountId = 1, parentId = null, name = "", isDirectory = true, mayUnbind = false)
         val doc = WebDavDocument(mountId = 1, parentId = 1, name = "file.txt", mayWriteContent = false)
 
-        val flags = doc.toBundle(parent).getInt(Document.COLUMN_FLAGS)
+        val flags = doc.toBundle(parent, supportsThumbnail = false).getInt(Document.COLUMN_FLAGS)
 
-        assertEquals(0, flags and Document.FLAG_SUPPORTS_RENAME)
+        (flags and Document.FLAG_SUPPORTS_RENAME) shouldBe 0
+    }
+
+    @Test
+    fun `toBundle() with supportsThumbnail adds thumbnail flag for non-directory`() {
+        val doc = WebDavDocument(
+            mountId = 1,
+            parentId = null,
+            name = "image.jpg",
+            mimeType = ContentType.Image.JPEG
+        )
+
+        val flags = doc.toBundle(null, supportsThumbnail = true).getInt(Document.COLUMN_FLAGS)
+
+        (flags and Document.FLAG_SUPPORTS_THUMBNAIL) shouldBe Document.FLAG_SUPPORTS_THUMBNAIL
+    }
+
+    @Test
+    fun `toBundle() without supportsThumbnail omits thumbnail flag even for image MIME`() {
+        val doc = WebDavDocument(
+            mountId = 1,
+            parentId = null,
+            name = "image.jpg",
+            mimeType = ContentType.Image.JPEG
+        )
+
+        val flags = doc.toBundle(null, supportsThumbnail = false).getInt(Document.COLUMN_FLAGS)
+
+        (flags and Document.FLAG_SUPPORTS_THUMBNAIL) shouldBe 0
+    }
+
+    @Test
+    fun `toBundle() with supportsThumbnail never adds thumbnail flag for directory`() {
+        val doc = rootDirectory().copy(mimeType = ContentType.Image.JPEG)
+
+        val flags = doc.toBundle(null, supportsThumbnail = true).getInt(Document.COLUMN_FLAGS)
+
+        (flags and Document.FLAG_SUPPORTS_THUMBNAIL) shouldBe 0
     }
 
 }
