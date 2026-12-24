@@ -25,9 +25,9 @@ data class HeadResponse(
 
     /** Whether the resource can be read with [RandomAccessCallback]. */
     val supportsRandomAccess: Boolean
-        get() = size != null &&                         // file descriptor must return a useful value on getFileSize()
-            (eTag != null || lastModified != null) &&   // required to detect when the document changes during access
-            supportsPartial == true                     // server must advertise random access
+        get() = size != null &&             // file descriptor must return a useful value on getFileSize()
+            toDocumentState() != null &&    // required to detect when the document changes during access
+            supportsPartial == true         // server must advertise random access
 
     companion object {
 

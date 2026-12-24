@@ -48,6 +48,8 @@ class VideoThumbnailProvider @Inject constructor(
     override val supportedMimeTypes: Set<ContentType> =
         if (canScaleFrames) MIME_TYPES else emptySet()
 
+    override val requiresUnmeteredNetwork = true
+
     override suspend fun getThumbnail(doc: WebDavDocument, sizeHint: Point): ByteArray? {
         if (!canScaleFrames)
             return null
@@ -85,9 +87,10 @@ class VideoThumbnailProvider @Inject constructor(
         val httpClient = davClientBuilder.build(doc.mountId, logBody = false)
 
         var callback: RandomAccessCallbackWrapper? = null
+        var fd: ParcelFileDescriptor? = null
         try {
             val headResponse = HeadResponse.fromUrl(httpClient, url)
-            if (headResponse.supportsRandomAccess)
+            if (headResponse.supportsRandomAccess) {
                 callback = randomAccessCallbackWrapperFactory.create(
                     httpClient = httpClient,
                     url = url,
@@ -96,17 +99,13 @@ class VideoThumbnailProvider @Inject constructor(
                     pageSize = PAGE_SIZE,
                     externalScope = accessScope
                 )
+                fd = callback.fileDescriptor()
+            }
+            return fd
         } finally {
-            // otherwise closed by the callback
-            if (callback == null)
-                httpClient.close()
-        }
-
-        return try {
-            callback?.fileDescriptor()
-        } catch (e: Exception) {
-            callback?.onRelease()
-            throw e
+            // the callback also closes the HTTP client
+            if (fd == null)
+                callback?.onRelease() ?: httpClient.close()
         }
     }
 
