@@ -42,12 +42,18 @@ import java.io.InterruptedIOException
 import java.util.logging.Logger
 import javax.annotation.WillClose
 
+/**
+ * Provides random read access to a WebDAV resource, which is downloaded in pages.
+ *
+ * @param pageSize  size of the pages (the last one may be smaller)
+ */
 @RequiresApi(26)
 class RandomAccessCallback @AssistedInject constructor(
     @Assisted @WillClose private val httpClient: HttpClient,
     @Assisted private val url: Url,
     @Assisted private val mimeType: ContentType?,
     @Assisted headResponse: HeadResponse,
+    @Assisted pageSize: Int,
     @Assisted private val externalScope: CoroutineScope,
     @ApplicationContext private val context: Context,
     private val logger: Logger
@@ -55,16 +61,21 @@ class RandomAccessCallback @AssistedInject constructor(
 
     companion object {
 
-        /**
-         * WebDAV resources will be read in chunks of this size (or less at the end of the file).
-         */
-        const val MAX_PAGE_SIZE = 2 * 1024*1024     // 2 MB
+        /** Page size for normal file access. */
+        const val DEFAULT_PAGE_SIZE = 2 * 1024*1024     // 2 MB
 
     }
 
     @AssistedFactory
     interface Factory {
-        fun create(httpClient: HttpClient, url: Url, mimeType: ContentType?, headResponse: HeadResponse, externalScope: CoroutineScope): RandomAccessCallback
+        fun create(
+            httpClient: HttpClient,
+            url: Url,
+            mimeType: ContentType?,
+            headResponse: HeadResponse,
+            pageSize: Int,
+            externalScope: CoroutineScope
+        ): RandomAccessCallback
     }
 
     data class PageIdentifier(
@@ -79,7 +90,7 @@ class RandomAccessCallback @AssistedInject constructor(
 
     private val pageLoader = PageLoader(externalScope)
     private val pageCache: LoadingCache<PageIdentifier, Deferred<ByteArray>> = CacheBuilder.newBuilder()
-        .maximumSize(10)    // don't cache more than 10 entries (MAX_PAGE_SIZE each)
+        .maximumSize(10)    // don't cache more than 10 entries (pageSize each)
         .softValues()       // use SoftReference for the page contents so they will be garbage-collected if memory is needed
         .build(pageLoader)  // fetch actual content using pageLoader
 
@@ -88,7 +99,7 @@ class RandomAccessCallback @AssistedInject constructor(
         start()
     }
 
-    private val pagingReader = PagingReader(fileSize, MAX_PAGE_SIZE, pageCache)
+    private val pagingReader = PagingReader(fileSize, pageSize, pageCache)
 
 
     // file descriptor

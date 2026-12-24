@@ -29,6 +29,7 @@ import kotlinx.coroutines.CoroutineScope
  * Otherwise they will leak memory.
  *
  * @param httpClient    HTTP client (closed by [RandomAccessCallback] in its [RandomAccessCallback.onRelease])
+ * @param pageSize      see [RandomAccessCallback]
  */
 @RequiresApi(26)
 class RandomAccessCallbackWrapper @AssistedInject constructor(
@@ -36,6 +37,7 @@ class RandomAccessCallbackWrapper @AssistedInject constructor(
     @Assisted url: Url,
     @Assisted mimeType: ContentType?,
     @Assisted headResponse: HeadResponse,
+    @Assisted pageSize: Int,
     @Assisted externalScope: CoroutineScope,
     callbackFactory: RandomAccessCallback.Factory
 ): ProxyFileDescriptorCallback() {
@@ -47,6 +49,7 @@ class RandomAccessCallbackWrapper @AssistedInject constructor(
             url: Url,
             mimeType: ContentType?,
             headResponse: HeadResponse,
+            pageSize: Int,
             externalScope: CoroutineScope
         ): RandomAccessCallbackWrapper
     }
@@ -59,7 +62,7 @@ class RandomAccessCallbackWrapper @AssistedInject constructor(
      * [onRelease] is called so that the garbage collector can remove the actual [RandomAccessCallback].
      */
     private var callbackRef: RandomAccessCallback? =
-        callbackFactory.create(httpClient, url, mimeType, headResponse, externalScope)
+        callbackFactory.create(httpClient, url, mimeType, headResponse, pageSize, externalScope)
 
     private fun requireCallback(functionName: String): RandomAccessCallback =
         callbackRef ?: throw ErrnoException(functionName, OsConstants.EBADF)

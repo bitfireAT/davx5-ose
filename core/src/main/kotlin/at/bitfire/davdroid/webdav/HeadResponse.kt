@@ -23,6 +23,12 @@ data class HeadResponse(
     val supportsPartial: Boolean? = null
 ) {
 
+    /** Whether the resource can be read with [RandomAccessCallback]. */
+    val supportsRandomAccess: Boolean
+        get() = size != null &&                         // file descriptor must return a useful value on getFileSize()
+            (eTag != null || lastModified != null) &&   // required to detect when the document changes during access
+            supportsPartial == true                     // server must advertise random access
+
     companion object {
 
         suspend fun fromUrl(@WillNotClose client: HttpClient, url: Url): HeadResponse {
