@@ -13,6 +13,7 @@ import at.bitfire.davdroid.db.AppDatabase
 import at.bitfire.davdroid.webdav.DavHttpClientBuilder
 import at.bitfire.davdroid.webdav.DocumentProviderUtils
 import at.bitfire.davdroid.webdav.HeadResponse
+import at.bitfire.davdroid.webdav.RandomAccessCallback
 import at.bitfire.davdroid.webdav.RandomAccessCallbackWrapper
 import at.bitfire.davdroid.webdav.StreamingFileDescriptor
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -68,12 +69,17 @@ class OpenDocumentOperation @Inject constructor(
         return if (
             androidSupportsRandomAccess &&
             readOnlyMode &&                     // WebDAV doesn't support random write access (natively)
-            fileInfo.size != null &&            // file descriptor must return a useful value on getFileSize()
-            (fileInfo.eTag != null || fileInfo.lastModified != null) &&     // we need a method to determine when the document changes during access
-            fileInfo.supportsPartial == true    // WebDAV server must advertise random access
+            fileInfo.supportsRandomAccess
         ) {
             logger.fine("Creating RandomAccessCallback for $url")
-            val accessor = randomAccessCallbackWrapperFactory.create(client, url, contentType, fileInfo, accessScope)
+            val accessor = randomAccessCallbackWrapperFactory.create(
+                httpClient = client,
+                url = url,
+                mimeType = contentType,
+                headResponse = fileInfo,
+                pageSize = RandomAccessCallback.DEFAULT_PAGE_SIZE,
+                externalScope = accessScope
+            )
             accessor.fileDescriptor()
 
         } else {

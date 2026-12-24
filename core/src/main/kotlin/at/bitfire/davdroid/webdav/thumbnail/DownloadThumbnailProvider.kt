@@ -32,7 +32,6 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.utils.io.readBuffer
 import kotlinx.io.readByteArray
 import java.io.ByteArrayInputStream
-import java.io.ByteArrayOutputStream
 import java.time.Instant
 import java.util.logging.Level
 import java.util.logging.Logger
@@ -75,7 +74,7 @@ class DownloadThumbnailProvider @Inject constructor(
                         extractThumbnail(beginning, sizeHint)
 
                     // encode as JPEG
-                    bitmap?.let { toJpeg(it) }
+                    bitmap?.toJpeg()
                 }
             } catch (e: HttpException) {
                 when (e.statusCode) {
@@ -146,12 +145,6 @@ class DownloadThumbnailProvider @Inject constructor(
                 .build()
         )
         return (result as? SuccessResult)?.image?.toBitmap()
-    }
-
-    private fun toJpeg(bitmap: Bitmap): ByteArray {
-        val baos = ByteArrayOutputStream()
-        bitmap.compress(Bitmap.CompressFormat.JPEG, 95, baos)
-        return baos.toByteArray()
     }
 
 
