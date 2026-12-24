@@ -15,11 +15,11 @@ class ThumbnailProviderRegistry internal constructor(
     @Inject
     constructor(
         downloadThumbnailProvider: DownloadThumbnailProvider,
-        simpleVideoThumbnailProvider: SimpleVideoThumbnailProvider
+        videoThumbnailProvider: VideoThumbnailProvider
     ) : this(
         listOf(
             downloadThumbnailProvider,
-            simpleVideoThumbnailProvider
+            videoThumbnailProvider
         )
     )
 
