@@ -9,6 +9,7 @@ import android.provider.ContactsContract.CommonDataKinds.Im
 import at.bitfire.synctools.mapping.contacts.Contact
 import at.bitfire.synctools.storage.BatchOperation
 import ezvcard.parameter.ImppType
+import ezvcard.property.Impp
 import java.util.LinkedList
 
 class ImBuilder(dataRowUri: Uri, rawContactId: Long?, contact: Contact, readOnly: Boolean)
@@ -45,7 +46,7 @@ class ImBuilder(dataRowUri: Uri, rawContactId: Long?, contact: Contact, readOnly
 
             // save as IM address
             result += newDataRow()
-                .withValue(Im.DATA, impp.handle)
+                .withValue(Im.DATA, handle(impp))
                 .withValue(Im.TYPE, typeCode)
                 .withValue(Im.LABEL, typeLabel)
                 .withValue(Im.PROTOCOL, Im.PROTOCOL_CUSTOM)
@@ -53,6 +54,15 @@ class ImBuilder(dataRowUri: Uri, rawContactId: Long?, contact: Contact, readOnly
         }
         return result
     }
+
+    /**
+     * Links like `https://signal.me/#eu/…` are taken as they are, because [Impp.getHandle] drops the part after the `#`.
+     */
+    private fun handle(impp: Impp): String? =
+        if (impp.uri.rawSchemeSpecificPart.startsWith("//"))
+            impp.uri.toString().substringAfter(':')
+        else
+            impp.handle
 
 
     object Factory: DataRowBuilder.Factory<ImBuilder> {
