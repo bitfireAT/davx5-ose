@@ -149,7 +149,7 @@ class ContactWriter(
             // use display name, if available
             contact.displayName.trimToNull() ?:
             // no display name, try organization
-            contact.organization?.values?.joinToString(" / ") ?:
+            contact.organization?.values?.filterNot { it.isNullOrEmpty() }?.joinToString(" / ").trimToNull() ?:
             // otherwise, try nickname
             contact.nickName?.property?.values?.firstOrNull() ?:
             // otherwise, try email address

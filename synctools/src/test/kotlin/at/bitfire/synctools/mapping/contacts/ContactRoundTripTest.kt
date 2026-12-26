@@ -10,9 +10,11 @@ import android.provider.ContactsContract.CommonDataKinds.Im
 import android.provider.ContactsContract.CommonDataKinds.Phone
 import at.bitfire.synctools.mapping.contacts.builder.DataRowBuilder
 import at.bitfire.synctools.mapping.contacts.builder.ImBuilder
+import at.bitfire.synctools.mapping.contacts.builder.OrganizationBuilder
 import at.bitfire.synctools.mapping.contacts.builder.PhoneBuilder
 import at.bitfire.synctools.mapping.contacts.handler.DataRowHandler
 import at.bitfire.synctools.mapping.contacts.handler.ImHandler
+import at.bitfire.synctools.mapping.contacts.handler.OrganizationHandler
 import at.bitfire.synctools.mapping.contacts.handler.PhoneHandler
 import at.bitfire.synctools.vcard.VCardParser
 import ezvcard.VCardVersion
@@ -68,6 +70,32 @@ class ContactRoundTripTest {
     }
 
 
+    // ORG
+
+    @Test
+    fun `ORG keeps a department with a slash`() = runTest {
+        roundTrip("ORG:Company;Sales / Marketing") shouldContainExactly listOf("ORG:Company;Sales / Marketing")
+    }
+
+    @Test
+    fun `ORG department doesn't become the company`() = runTest {
+        roundTrip("ORG:;Department") shouldContainExactly listOf("ORG:;Department")
+    }
+
+    @Test
+    fun `ORG without company as display name`() {
+        val contact = Contact().apply {
+            organization = ezvcard.property.Organization().apply { values += listOf("", "Department") }
+        }
+        ContactWriter(contact, VCardVersion.V4_0, "Test").vCard.formattedName.value shouldBe "Department"
+
+        val empty = Contact(uid = "1").apply {
+            organization = ezvcard.property.Organization().apply { values += "" }
+        }
+        ContactWriter(empty, VCardVersion.V4_0, "Test").vCard.formattedName.value shouldBe "1"
+    }
+
+
     // TEL
 
     @Test
@@ -92,6 +120,7 @@ class ContactRoundTripTest {
 
     private val mappings: List<Pair<DataRowBuilder.Factory<*>, DataRowHandler>> = listOf(
         ImBuilder.Factory to ImHandler,
+        OrganizationBuilder.Factory to OrganizationHandler,
         PhoneBuilder.Factory to PhoneHandler
     )
 

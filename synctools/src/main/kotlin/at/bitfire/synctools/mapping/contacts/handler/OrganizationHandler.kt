@@ -19,7 +19,8 @@ object OrganizationHandler: DataRowHandler() {
         val department = values.getAsString(Organization.DEPARTMENT)
         if (company != null || department != null) {
             val org = ezvcard.property.Organization()
-            company?.let { org.values += it }
+            // the first value is always the company, even if there's only a department
+            org.values += company.orEmpty()
             department?.let { org.values += it }
             contact.organization = org
         }
