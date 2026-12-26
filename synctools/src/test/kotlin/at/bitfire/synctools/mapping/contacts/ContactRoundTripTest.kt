@@ -7,13 +7,17 @@ package at.bitfire.synctools.mapping.contacts
 import android.content.ContentValues
 import android.net.Uri
 import android.provider.ContactsContract.CommonDataKinds.Im
+import android.provider.ContactsContract.CommonDataKinds.Phone
 import at.bitfire.synctools.mapping.contacts.builder.DataRowBuilder
 import at.bitfire.synctools.mapping.contacts.builder.ImBuilder
+import at.bitfire.synctools.mapping.contacts.builder.PhoneBuilder
 import at.bitfire.synctools.mapping.contacts.handler.DataRowHandler
 import at.bitfire.synctools.mapping.contacts.handler.ImHandler
+import at.bitfire.synctools.mapping.contacts.handler.PhoneHandler
 import at.bitfire.synctools.vcard.VCardParser
 import ezvcard.VCardVersion
 import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -64,10 +68,31 @@ class ContactRoundTripTest {
     }
 
 
+    // TEL
+
+    @Test
+    fun `TEL keeps the type textphone`() = runTest {
+        roundTrip("TEL;TYPE=textphone:+15550100") shouldContainExactly listOf("TEL;TYPE=textphone:+15550100")
+    }
+
+    @Test
+    fun `TEL types of the device`() = runTest {
+        for ((type, expected) in listOf(Phone.TYPE_TTY_TDD to "textphone", Phone.TYPE_TELEX to "x-telex")) {
+            val fromDevice = roundTrip("TEL:+15550100") { values -> values.put(Phone.TYPE, type) }
+            fromDevice shouldContainExactly listOf("TEL;TYPE=$expected:+15550100")
+
+            var typeOnDevice: Int? = null
+            roundTrip(fromDevice.single()) { values -> typeOnDevice = values.getAsInteger(Phone.TYPE) }
+            typeOnDevice shouldBe type
+        }
+    }
+
+
     // helpers
 
     private val mappings: List<Pair<DataRowBuilder.Factory<*>, DataRowHandler>> = listOf(
-        ImBuilder.Factory to ImHandler
+        ImBuilder.Factory to ImHandler,
+        PhoneBuilder.Factory to PhoneHandler
     )
 
     /**

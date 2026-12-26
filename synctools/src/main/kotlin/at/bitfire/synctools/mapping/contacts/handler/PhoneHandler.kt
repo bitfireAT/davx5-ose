@@ -55,9 +55,9 @@ object PhoneHandler: DataRowHandler() {
             Phone.TYPE_RADIO ->
                 tel.types += CustomType.Phone.RADIO
             Phone.TYPE_TELEX ->
-                tel.types += TelephoneType.TEXTPHONE
+                tel.types += CustomType.Phone.TELEX
             Phone.TYPE_TTY_TDD ->
-                tel.types += TelephoneType.TEXT
+                tel.types += TelephoneType.TEXTPHONE
             Phone.TYPE_WORK_MOBILE -> {
                 tel.types += TelephoneType.CELL
                 tel.types += TelephoneType.WORK
