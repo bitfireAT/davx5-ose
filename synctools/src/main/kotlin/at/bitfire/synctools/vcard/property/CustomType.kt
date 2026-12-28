@@ -32,6 +32,7 @@ object CustomType {
         val COMPANY_MAIN = TelephoneType.get("x-company_main")!!
         val MMS = TelephoneType.get("x-mms")!!
         val RADIO = TelephoneType.get("x-radio")!!
+        val TELEX = TelephoneType.get("x-telex")!!
     }
 
     object Related {
