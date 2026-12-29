@@ -7,17 +7,15 @@ package at.bitfire.synctools.vcard.property
 import ezvcard.parameter.EmailType
 import ezvcard.parameter.RelatedType
 import ezvcard.parameter.TelephoneType
+import ezvcard.parameter.UrlType
 
 /**
  * Custom TYPE parameter definitions
  */
 object CustomType {
 
-    const val HOME = "home"
-    const val WORK = "work"
-
     object Email {
-        val MOBILE = EmailType.get("x-mobile")
+        val MOBILE: EmailType = EmailType.get("x-mobile")
     }
 
     object Nickname {
@@ -27,33 +25,33 @@ object CustomType {
     }
 
     object Phone {
-        val ASSISTANT = TelephoneType.get("x-assistant")!!
-        val CALLBACK = TelephoneType.get("x-callback")!!
-        val COMPANY_MAIN = TelephoneType.get("x-company_main")!!
-        val MMS = TelephoneType.get("x-mms")!!
-        val RADIO = TelephoneType.get("x-radio")!!
-        val TELEX = TelephoneType.get("x-telex")!!
+        val ASSISTANT: TelephoneType = TelephoneType.get("x-assistant")
+        val CALLBACK: TelephoneType = TelephoneType.get("x-callback")
+        val COMPANY_MAIN: TelephoneType = TelephoneType.get("x-company_main")
+        val MMS: TelephoneType = TelephoneType.get("x-mms")
+        val RADIO: TelephoneType = TelephoneType.get("x-radio")
+        val TELEX: TelephoneType = TelephoneType.get("x-telex")
     }
 
     object Related {
-        val ASSISTANT = RelatedType.get("assistant")
-        val BROTHER = RelatedType.get("brother")
-        val DOMESTIC_PARTNER = RelatedType.get("domestic-partner")
-        val FATHER = RelatedType.get("father")
-        val MANAGER = RelatedType.get("manager")
-        val MOTHER = RelatedType.get("mother")
-        val PARTNER = RelatedType.get("partner")
-        val REFERRED_BY = RelatedType.get("referred-by")
-        val SISTER = RelatedType.get("sister")
+        val ASSISTANT: RelatedType = RelatedType.get("assistant")
+        val BROTHER: RelatedType = RelatedType.get("brother")
+        val DOMESTIC_PARTNER: RelatedType = RelatedType.get("domestic-partner")
+        val FATHER: RelatedType = RelatedType.get("father")
+        val MANAGER: RelatedType = RelatedType.get("manager")
+        val MOTHER: RelatedType = RelatedType.get("mother")
+        val PARTNER: RelatedType = RelatedType.get("partner")
+        val REFERRED_BY: RelatedType = RelatedType.get("referred-by")
+        val SISTER: RelatedType = RelatedType.get("sister")
 
-        val OTHER = RelatedType.get("other")
+        val OTHER: RelatedType = RelatedType.get("other")
     }
 
     object Url {
-        const val TYPE_HOMEPAGE = "x-homepage"
-        const val TYPE_BLOG = "x-blog"
-        const val TYPE_PROFILE = "x-profile"
-        const val TYPE_FTP = "x-ftp"
+        val TYPE_HOMEPAGE: UrlType = UrlType.get("x-homepage")
+        val TYPE_BLOG: UrlType = UrlType.get("x-blog")
+        val TYPE_PROFILE: UrlType = UrlType.get("x-profile")
+        val TYPE_FTP: UrlType = UrlType.get("x-ftp")
     }
 
 }
