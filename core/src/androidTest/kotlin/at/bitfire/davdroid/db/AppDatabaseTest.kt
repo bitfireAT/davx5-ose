@@ -11,11 +11,13 @@ import androidx.room.migration.Migration
 import androidx.room.useWriterConnection
 import at.bitfire.davdroid.db.migration.DatabaseMigrationTest
 import at.bitfire.davdroid.db.migration.migrationTestHelper
+import at.bitfire.synctools.util.SensitiveString.Companion.toSensitiveString
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldMatch
+import io.kotest.matchers.string.shouldNotContain
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Rule
@@ -53,6 +55,7 @@ class AppDatabaseTest {
      */
     @Test
     fun testAllMigrations() = runTest {
+        // Arrange
         migrationTestHelper(context, emptyList()).createDatabase(8).close()     // no auto-migrations up to v8
         val migratedDb = Room.databaseBuilder(context, AppDatabase::class.java, DatabaseMigrationTest.DB_NAME)
             .addMigrations(*manualMigrations.toTypedArray())
@@ -62,6 +65,7 @@ class AppDatabaseTest {
             }
             .build()
 
+        // Act & Assert
         try {
             migratedDb.useWriterConnection { }      // opening runs all migrations and throws if one fails
         } finally {
@@ -71,38 +75,66 @@ class AppDatabaseTest {
 
     @Test
     fun testSqliteVersion() = runTest {
-        // e.g. "3.22.0" or "3.46.1"
-        db.sqliteVersion() shouldMatch Regex("""\d+\.\d+\.\d+(\.\d+)?""")
+        // Act
+        val version = db.sqliteVersion()
+
+        // Assert: e.g. "3.22.0" or "3.46.1"
+        version shouldMatch Regex("""\d+\.\d+\.\d+(\.\d+)?""")
     }
 
     @Test
     fun testDump_ListsRows() = runTest {
+        // Arrange
         db.serviceDao().insertOrReplaceBlocking(Service(id = 0, accountName = "test", type = Service.TYPE_CALDAV))
 
+        // Act
         val dump = db.dumpToString()
 
+        // Assert
         dump shouldContain "service\n"
         dump shouldContain "test"
     }
 
     @Test
     fun testDump_IgnoredTable() = runTest {
+        // Arrange
         db.serviceDao().insertOrReplaceBlocking(Service(id = 0, accountName = "test1", type = Service.TYPE_CALDAV))
         db.serviceDao().insertOrReplaceBlocking(Service(id = 0, accountName = "test2", type = Service.TYPE_CALDAV))
 
+        // Act
         val dump = db.dumpToString("service")
 
+        // Assert
         dump shouldContain "service: 2 row(s), data not listed here"
     }
 
     @Test
     fun testDump_NullValue() = runTest {
+        // Arrange
         db.serviceDao().insertOrReplaceBlocking(Service(id = 0, accountName = "test", type = Service.TYPE_CALDAV, principal = null))
 
+        // Act
         val dump = db.dumpToString()
 
-        // NULL columns are rendered by TextTable as "—"
+        // Assert: NULL columns are rendered by TextTable as "—"
         dump shouldContain "—"
+    }
+
+    @Test
+    fun testDump_RedactsSensitiveColumns() = runTest {
+        // Arrange
+        val accountId = db.dbAccountDao().insert(DbAccount(name = "test", systemAccountId = "test-id"))
+        db.accountSettingDao().insert(
+            AccountSetting(accountId = accountId, key = "password", sensitiveValue = "top-secret".toSensitiveString())
+        )
+
+        // Act
+        val dump = db.dumpToString()
+
+        // Assert
+        dump shouldContain "password"
+        dump shouldContain "██"
+        dump shouldNotContain "top-secret"
     }
 
 
