@@ -176,7 +176,12 @@ abstract class AppDatabase: RoomDatabase() {
                             val cols = stmt.getColumnCount()
                             // print rows
                             while (stmt.step()) {
-                                val values = Array(cols) { idx -> stmt.getTextOrNull(idx) }
+                                val values = Array(cols) { idx ->
+                                    val name = stmt.getColumnName(idx)
+                                    // Redact columns which contain "sensitive" such as sensitiveValue in AccountSetting
+                                    if (name.contains("sensitive", true)) "██"
+                                    else stmt.getTextOrNull(idx)
+                                }
                                 table.addLine(*values)
                             }
                             writer.append(table.toString())
