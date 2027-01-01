@@ -5,7 +5,9 @@
 package at.bitfire.davdroid.webdav.thumbnail
 
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import io.ktor.http.ContentType
+import io.mockk.mockk
 import org.junit.Test
 
 class ThumbnailProviderRegistryTest {
@@ -19,6 +21,19 @@ class ThumbnailProviderRegistryTest {
         val result = registry.providers
 
         result shouldBe listOf(first, second)
+    }
+
+    @Test
+    fun `inject constructor orders Embedded then Rescale then Video`() {
+        val registry = ThumbnailProviderRegistry(
+            embeddedThumbnailProvider = mockk(),
+            rescaleThumbnailProvider = mockk(),
+            videoThumbnailProvider = mockk()
+        )
+
+        registry.providers[0].shouldBeInstanceOf<EmbeddedThumbnailProvider>()
+        registry.providers[1].shouldBeInstanceOf<RescaleThumbnailProvider>()
+        registry.providers[2].shouldBeInstanceOf<VideoThumbnailProvider>()
     }
 
     @Test
