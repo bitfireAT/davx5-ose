@@ -101,6 +101,10 @@ class PhoneBuilder(dataRowUri: Uri, rawContactId: Long?, contact: Contact, readO
                         typeCode = Phone.TYPE_ASSISTANT
                     types.contains(CustomType.Phone.MMS) ->
                         typeCode = Phone.TYPE_MMS
+                    types.contains(CustomType.Phone.TELEX) ->
+                        typeCode = Phone.TYPE_TELEX
+                    types.contains(TelephoneType.TEXTPHONE) ->
+                        typeCode = Phone.TYPE_TTY_TDD
                 }
             }
 

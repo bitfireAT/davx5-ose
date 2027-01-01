@@ -36,10 +36,7 @@ dependencies {
     ksp(libs.androidx.hilt.compiler)
     ksp(libs.hilt.android.compiler)
 
-    implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activityCompose)
-    implementation(libs.androidx.compose.material3)
-    implementation(libs.androidx.compose.materialIconsExtended)
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
 
     implementation(libs.ktor.client.core)

@@ -47,7 +47,7 @@ object ImHandler: DataRowHandler() {
                 impp = Impp("netmeeting", handle)
             Im.PROTOCOL_CUSTOM ->
                 try {
-                    impp = Impp(protocolToUriScheme(values.getAsString(Im.CUSTOM_PROTOCOL)), handle)
+                    impp = customImpp(protocolToUriScheme(values.getAsString(Im.CUSTOM_PROTOCOL)), handle)
                 } catch(e: IllegalArgumentException) {
                     logger.warning("Messenger type/value can't be expressed as URI; ignoring")
                 }
@@ -69,6 +69,17 @@ object ImHandler: DataRowHandler() {
         }
 
         contact.impps += labeledImpp
+    }
+
+    private fun customImpp(scheme: String?, handle: String): Impp {
+        if (scheme != null && handle.startsWith("//"))
+            try {
+                // link like https://signal.me/#eu/…, see ImBuilder
+                return Impp("$scheme:$handle")
+            } catch (_: IllegalArgumentException) {
+                // not a valid URI, characters have to be encoded
+            }
+        return Impp(scheme, handle)
     }
 
     fun protocolToUriScheme(s: String?) =

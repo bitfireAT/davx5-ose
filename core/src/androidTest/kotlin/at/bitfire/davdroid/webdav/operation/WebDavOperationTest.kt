@@ -20,6 +20,7 @@ import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
+import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.Url
 import io.mockk.coEvery
@@ -79,6 +80,28 @@ abstract class WebDavOperationTest {
     suspend fun insertDocument(parent: WebDavDocument, name: String, isDirectory: Boolean, displayName: String? = null): WebDavDocument {
         val id = documentDao.insert(
             WebDavDocument(mountId = parent.mountId, parentId = parent.id, name = name, isDirectory = isDirectory, displayName = displayName)
+        )
+        return documentDao.get(id)!!
+    }
+
+    suspend fun insertDocumentWithMetadata(
+        name: String = "image.jpg",
+        size: Long? = 1,
+        mimeType: ContentType? = null,
+        eTag: String? = "test-etag-${System.nanoTime()}",
+        lastModified: Long? = System.currentTimeMillis()
+    ): WebDavDocument {
+        val id = documentDao.insert(
+            WebDavDocument(
+                mountId = root.mountId,
+                parentId = root.id,
+                name = name,
+                isDirectory = false,
+                size = size,
+                mimeType = mimeType,
+                eTag = eTag,
+                lastModified = lastModified
+            )
         )
         return documentDao.get(id)!!
     }

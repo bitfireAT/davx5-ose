@@ -29,6 +29,7 @@ import at.bitfire.davdroid.webdav.DocumentProviderUtils
 import at.bitfire.davdroid.webdav.DocumentSortByMapper
 import at.bitfire.davdroid.webdav.DocumentsCursor
 import at.bitfire.davdroid.webdav.FolderRefreshTracker
+import at.bitfire.davdroid.webdav.thumbnail.ThumbnailProviderRegistry
 import at.bitfire.synctools.util.trimToNull
 import dagger.Lazy
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -46,11 +47,20 @@ class QueryChildDocumentsOperation @Inject constructor(
     private val db: AppDatabase,
     private val documentSortByMapper: Lazy<DocumentSortByMapper>,
     private val logger: Logger,
-    private val refreshTracker: FolderRefreshTracker
+    private val refreshTracker: FolderRefreshTracker,
+    private val thumbnailProviderRegistry: ThumbnailProviderRegistry
 ) {
 
     private val documentDao = db.webDavDocumentDao()
 
+    /**
+     * Queries cached children and refreshes them if needed.
+     *
+     * @param parentDocumentId ID of the parent document
+     * @param projection       requested columns, or null for the default columns
+     * @param sortOrder        SAF sort order, or null for the default order
+     * @return cursor containing the cached children
+     */
     suspend operator fun invoke(
         parentDocumentId: String,
         projection: Array<out String>?,
@@ -104,7 +114,7 @@ class QueryChildDocumentsOperation @Inject constructor(
         // Regardless of whether the worker is done, return the children we already have
         val children = documentDao.getChildren(parentId, sqlSortBy)
         for (child in children) {
-            val bundle = child.toBundle(parent)
+            val bundle = child.toBundle(parent, supportsThumbnail = thumbnailProviderRegistry.supportsAny(child))
             result.addRow(bundle)
         }
 
@@ -165,7 +175,7 @@ class QueryChildDocumentsOperation @Inject constructor(
                         mayUnbind = response[CurrentUserPrivilegeSet::class.java]?.mayUnbind,
                         mayWriteContent = response[CurrentUserPrivilegeSet::class.java]?.mayWriteContent,
                         quotaAvailable = response[QuotaAvailableBytes::class.java]?.quotaAvailableBytes,
-                        quotaUsed = response[QuotaUsedBytes::class.java]?.quotaUsedBytes,
+                        quotaUsed = response[QuotaUsedBytes::class.java]?.quotaUsedBytes
                     )
 
                     if (resource == parent)
@@ -197,7 +207,7 @@ class QueryChildDocumentsOperation @Inject constructor(
             WebDAV.GetContentLength,
             WebDAV.GetLastModified,
             WebDAV.QuotaAvailableBytes,
-            WebDAV.QuotaUsedBytes,
+            WebDAV.QuotaUsedBytes
         )
 
     }
