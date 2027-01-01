@@ -53,18 +53,17 @@ data class DocumentState(
             else
                 null
 
-        /**
-         * Takes the validators from HTTP response headers. Weak ETags are ignored.
-         *
-         * @param response  HTTP response
-         * @return state from `ETag` and `Last-Modified`, or null if the response has neither
-         */
-        fun fromHttpResponse(response: HttpResponse): DocumentState? {
-            val eTag = GetETag.fromHttpResponse(response)?.takeIf { !it.weak }?.eTag
-            val lastModified = response.headers[HttpHeaders.LastModified]?.let { HttpUtils.parseDate(it) }
-            return ofOrNull(eTag = eTag, lastModified = lastModified)
-        }
-
     }
 
+}
+
+/**
+ * Takes the validators from HTTP response headers. Weak ETags are ignored.
+ *
+ * @return state from `ETag` and `Last-Modified`, or null if the response has neither
+ */
+fun HttpResponse.toDocumentState(): DocumentState? {
+    val eTag = GetETag.fromHttpResponse(this)?.takeIf { !it.weak }?.eTag
+    val lastModified = headers[HttpHeaders.LastModified]?.let { HttpUtils.parseDate(it) }
+    return DocumentState.ofOrNull(eTag = eTag, lastModified = lastModified)
 }

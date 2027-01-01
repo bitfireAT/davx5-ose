@@ -141,7 +141,7 @@ class StreamingFileDescriptor @AssistedInject constructor(
         )
         return dav.put(body) { response ->
             UploadResult(
-                documentState = DocumentState.fromHttpResponse(response),
+                documentState = response.toDocumentState(),
                 serverDate = response.headers[HttpHeaders.Date]?.let { HttpUtils.parseDate(it) }
             )
         }
