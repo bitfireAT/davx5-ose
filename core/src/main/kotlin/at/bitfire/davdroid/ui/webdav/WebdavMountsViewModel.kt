@@ -76,11 +76,10 @@ class WebdavMountsViewModel @Inject constructor(
         awaitClose { connectivityManager.unregisterNetworkCallback(callback) }
     }.distinctUntilChanged()
 
-    // flow order must match of(isMetered, dataSaverEnabled) — both are Boolean, so the compiler can't catch a swap
     val thumbnailNetworkStatus: StateFlow<ThumbnailNetworkStatus> = combine(
         activeNetworkMetered,
         dataSaverEnabled,
-        transform = ThumbnailNetworkStatus::of
+        ThumbnailNetworkStatus::of  // take two Booleans, be aware of argument order
     ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ThumbnailNetworkStatus.UNRESTRICTED)
 
     init {
