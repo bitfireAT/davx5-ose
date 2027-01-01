@@ -121,7 +121,11 @@ fun WebdavMountsScreen(
     onNavUp: () -> Unit = {}
 ) {
     val uriHandler = LocalUriHandler.current
-
+    val thumbnailNote = when (thumbnailNetworkStatus) {
+        ThumbnailNetworkStatus.DATA_SAVER_BLOCKED -> stringResource(R.string.webdav_mounts_thumbnails_data_saver)
+        ThumbnailNetworkStatus.METERED_REDUCED -> stringResource(R.string.webdav_mounts_thumbnails_metered)
+        ThumbnailNetworkStatus.UNRESTRICTED -> null
+    }
 
     var isRefreshing by remember { mutableStateOf(false) }
     @SuppressLint("LocalContextGetResourceValueCall")
@@ -207,23 +211,13 @@ fun WebdavMountsScreen(
                         }
 
                         // note as last list item, so it scrolls with the list
-                        when (thumbnailNetworkStatus) {
-                            ThumbnailNetworkStatus.DATA_SAVER_BLOCKED ->
-                                item(contentType = "note") {
-                                    NoteRow(
-                                        text = stringResource(R.string.webdav_mounts_thumbnails_data_saver),
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
-                                    )
-                                }
-                            ThumbnailNetworkStatus.METERED_REDUCED ->
-                                item(contentType = "note") {
-                                    NoteRow(
-                                        text = stringResource(R.string.webdav_mounts_thumbnails_metered),
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
-                                    )
-                                }
-                            ThumbnailNetworkStatus.UNRESTRICTED -> {}
-                        }
+                        if (thumbnailNote != null)
+                            item(contentType = "note") {
+                                NoteRow(
+                                    text = thumbnailNote,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
+                                )
+                            }
                     }
                 }
             }

@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -67,13 +68,14 @@ class WebdavMountsViewModel @Inject constructor(
     private val activeNetworkMetered = callbackFlow {
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
-                trySend(connectivityManager.isActiveNetworkMetered)
+                trySend(!capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED))
             }
         }
         connectivityManager.registerDefaultNetworkCallback(callback)
+        // initial value, also emitted when there's no default network (callback never fires then)
         trySend(connectivityManager.isActiveNetworkMetered)
         awaitClose { connectivityManager.unregisterNetworkCallback(callback) }
-    }
+    }.distinctUntilChanged()
 
     val thumbnailNetworkStatus: StateFlow<ThumbnailNetworkStatus> = combine(
         dataSaverEnabled,
@@ -84,7 +86,7 @@ class WebdavMountsViewModel @Inject constructor(
             isMetered -> ThumbnailNetworkStatus.METERED_REDUCED
             else -> ThumbnailNetworkStatus.UNRESTRICTED
         }
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, ThumbnailNetworkStatus.UNRESTRICTED)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ThumbnailNetworkStatus.UNRESTRICTED)
 
     init {
         // refresh quota as soon as mounts are available
