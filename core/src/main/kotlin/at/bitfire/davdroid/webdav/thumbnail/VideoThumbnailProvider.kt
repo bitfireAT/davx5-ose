@@ -69,9 +69,10 @@ class VideoThumbnailProvider @Inject constructor(
         val url = doc.toKtorUrl(db)
         return davClientBuilder.build(doc.mountId, logBody = false).use { httpClient ->
             try {
+                val headers = doc.toDocumentState()?.conditionalHeaders() ?: Headers.Empty
                 // without random access, Media3 would download everything before the requested position
                 if (HeadResponse.fromUrl(httpClient, url).supportsRandomAccess)
-                    extractFrame(httpClient, url, doc.conditionalHeaders(), sizeHint).toJpeg()
+                    extractFrame(httpClient, url, headers, sizeHint).toJpeg()
                 else
                     null
             } catch (e: Exception) {

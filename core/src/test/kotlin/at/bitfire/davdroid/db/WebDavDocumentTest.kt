@@ -5,12 +5,14 @@
 package at.bitfire.davdroid.db
 
 import android.provider.DocumentsContract.Document
+import at.bitfire.davdroid.webdav.DocumentState
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.ktor.http.ContentType
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.time.Instant
 
 @RunWith(RobolectricTestRunner::class)
 class WebDavDocumentTest {
@@ -22,6 +24,42 @@ class WebDavDocumentTest {
         name = "",
         isDirectory = true
     )
+
+    @Test
+    fun `toDocumentState() without ETag and lastModified returns null`() {
+        val doc = WebDavDocument(mountId = 1, parentId = null, name = "file.txt")
+
+        val result = doc.toDocumentState()
+
+        result.shouldBeNull()
+    }
+
+    @Test
+    fun `toDocumentState() with ETag returns state with ETag`() {
+        val doc = WebDavDocument(mountId = 1, parentId = null, name = "file.txt", eTag = "etag")
+
+        val result = doc.toDocumentState()
+
+        result shouldBe DocumentState(eTag = "etag")
+    }
+
+    @Test
+    fun `toDocumentState() with lastModified converts epoch milliseconds to Instant`() {
+        val doc = WebDavDocument(mountId = 1, parentId = null, name = "file.txt", lastModified = 1234)
+
+        val result = doc.toDocumentState()
+
+        result shouldBe DocumentState(lastModified = Instant.ofEpochMilli(1234))
+    }
+
+    @Test
+    fun `toDocumentState() with ETag and lastModified returns state with both`() {
+        val doc = WebDavDocument(mountId = 1, parentId = null, name = "file.txt", eTag = "etag", lastModified = 1234)
+
+        val result = doc.toDocumentState()
+
+        result shouldBe DocumentState(eTag = "etag", lastModified = Instant.ofEpochMilli(1234))
+    }
 
     @Test
     fun `toBundle() uses displayName as display name`() {
@@ -43,7 +81,7 @@ class WebDavDocumentTest {
 
     @Test
     fun `toBundle() doesn't set summary`() {
-        val doc = WebDavDocument(mountId = 1, parentId = null, name = "g5d5q4edj00n", displayName = "Upload")
+        val doc = WebDavDocument(mountId = 1, parentId = null, name = "g5d5q4edj00n")
 
         val bundle = doc.toBundle(null, supportsThumbnail = false)
 

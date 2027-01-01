@@ -25,6 +25,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.ContentType
+import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.utils.io.readBuffer
@@ -59,7 +60,8 @@ class DownloadThumbnailProvider @Inject constructor(
         val url = doc.toKtorUrl(db)
         return davClientBuilder.build(doc.mountId, logBody = false).use { httpClient ->
             try {
-                DavResource(httpClient, url).getRange(0, MAX_FETCH_SIZE, doc.conditionalHeaders()) { response ->
+                val headers = doc.toDocumentState()?.conditionalHeaders() ?: Headers.Empty
+                DavResource(httpClient, url).getRange(0, MAX_FETCH_SIZE, headers) { response ->
                     // 206 as requested, or 200 when the server ignores Range: read at most the window, never more
                     val beginning = response.bodyAsChannel().readBuffer(MAX_FETCH_SIZE.toLong()).readByteArray()
                     val fileComplete = isCompleteFile(response, beginning.size, doc.size)

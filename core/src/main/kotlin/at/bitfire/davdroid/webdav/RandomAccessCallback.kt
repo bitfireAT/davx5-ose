@@ -14,7 +14,6 @@ import android.system.ErrnoException
 import android.system.OsConstants
 import androidx.annotation.RequiresApi
 import androidx.core.content.getSystemService
-import at.bitfire.dav4jvm.HttpUtils
 import at.bitfire.dav4jvm.ktor.DavResource
 import at.bitfire.dav4jvm.ktor.exception.DavException
 import at.bitfire.dav4jvm.ktor.exception.HttpException
@@ -75,7 +74,7 @@ class RandomAccessCallback @AssistedInject constructor(
     private val dav = DavResource(httpClient, url)
 
     private val fileSize = headResponse.size ?: throw IllegalArgumentException("Can only be used with given file size")
-    private val documentState = headResponse.toDocumentState() ?: throw IllegalArgumentException("Can only be used with ETag/Last-Modified")
+    private val documentState = headResponse.state ?: throw IllegalArgumentException("Can only be used with ETag/Last-Modified")
 
     private val pageLoader = PageLoader(externalScope)
     private val pageCache: LoadingCache<PageIdentifier, Deferred<ByteArray>> = CacheBuilder.newBuilder()
@@ -191,11 +190,7 @@ class RandomAccessCallback @AssistedInject constructor(
 
             val headers = Headers.build {
                 append(HttpHeaders.Accept, DavUtils.acceptAnything(preferred = mimeType))
-                documentState.eTag?.let { eTag ->
-                    append(HttpHeaders.IfMatch, "\"$eTag\"")
-                } ?: documentState.lastModified?.let { lastModified ->
-                    append(HttpHeaders.IfUnmodifiedSince, HttpUtils.formatDate(lastModified))
-                } ?: throw DavException("ETag/Last-Modified required for random access")
+                appendAll(documentState.conditionalHeaders())
             }
 
             var result: ByteArray? = null

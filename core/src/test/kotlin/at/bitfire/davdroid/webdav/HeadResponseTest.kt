@@ -12,14 +12,13 @@ class HeadResponseTest {
 
     private val complete = HeadResponse(
         size = 1,
-        eTag = "etag",
-        lastModified = Instant.EPOCH,
+        state = DocumentState(eTag = "etag", lastModified = Instant.EPOCH),
         supportsPartial = true
     )
 
     @Test
     fun `supportsRandomAccess is true with ETag only`() {
-        val response = complete.copy(lastModified = null)
+        val response = complete.copy(state = DocumentState(eTag = "etag"))
 
         val result = response.supportsRandomAccess
 
@@ -28,7 +27,7 @@ class HeadResponseTest {
 
     @Test
     fun `supportsRandomAccess is true with Last-Modified only`() {
-        val response = complete.copy(eTag = null)
+        val response = complete.copy(state = DocumentState(lastModified = Instant.EPOCH))
 
         val result = response.supportsRandomAccess
 
@@ -46,7 +45,7 @@ class HeadResponseTest {
 
     @Test
     fun `supportsRandomAccess is false without validator`() {
-        val response = complete.copy(eTag = null, lastModified = null)
+        val response = complete.copy(state = null)
 
         val result = response.supportsRandomAccess
 
