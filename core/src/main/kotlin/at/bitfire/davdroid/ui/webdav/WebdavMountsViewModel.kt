@@ -21,7 +21,7 @@ import at.bitfire.davdroid.ui.hasHandler
 import at.bitfire.davdroid.util.broadcastReceiverFlow
 import at.bitfire.davdroid.webdav.DocumentProviderUtils
 import at.bitfire.davdroid.webdav.WebDavMountRepository
-import at.bitfire.davdroid.webdav.thumbnail.ThumbnailNetworkStatus
+import at.bitfire.davdroid.webdav.thumbnail.ThumbnailNetworkPolicy
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.channels.awaitClose
@@ -76,11 +76,11 @@ class WebdavMountsViewModel @Inject constructor(
         awaitClose { connectivityManager.unregisterNetworkCallback(callback) }
     }.distinctUntilChanged()
 
-    val thumbnailNetworkStatus: StateFlow<ThumbnailNetworkStatus> = combine(
+    val thumbnailNetworkPolicy: StateFlow<ThumbnailNetworkPolicy> = combine(
         activeNetworkMetered,
         dataSaverActive,
-        ThumbnailNetworkStatus::of  // take two Booleans, be aware of argument order
-    ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ThumbnailNetworkStatus.UNRESTRICTED)
+        ThumbnailNetworkPolicy::of  // take two Booleans, be aware of argument order
+    ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ThumbnailNetworkPolicy.UNRESTRICTED)
 
     init {
         // refresh quota as soon as mounts are available

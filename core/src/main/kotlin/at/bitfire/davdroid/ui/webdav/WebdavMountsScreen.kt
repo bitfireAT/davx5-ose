@@ -75,7 +75,7 @@ import at.bitfire.davdroid.ui.tryLaunch
 import at.bitfire.davdroid.util.DavUtils
 import at.bitfire.davdroid.util.DavUtils.toUrl
 import at.bitfire.davdroid.webdav.DocumentProviderUtils
-import at.bitfire.davdroid.webdav.thumbnail.ThumbnailNetworkStatus
+import at.bitfire.davdroid.webdav.thumbnail.ThumbnailNetworkPolicy
 import kotlinx.coroutines.delay
 
 @Composable
@@ -85,14 +85,14 @@ fun WebdavMountsScreen(
     model: WebdavMountsViewModel = viewModel()
 ) {
     val mountInfos by model.mountInfos.collectAsStateWithLifecycle(emptyList())
-    val thumbnailNetworkStatus by model.thumbnailNetworkStatus.collectAsStateWithLifecycle()
+    val thumbnailNetworkPolicy by model.thumbnailNetworkPolicy.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
     AppTheme {
         WebdavMountsScreen(
             mountInfos = mountInfos,
             refreshingQuota = model.refreshingQuota,
-            thumbnailNetworkStatus = thumbnailNetworkStatus,
+            thumbnailNetworkPolicy = thumbnailNetworkPolicy,
             onRefreshQuota = {
                 model.refreshQuota()
             },
@@ -114,7 +114,7 @@ fun WebdavMountsScreen(
 fun WebdavMountsScreen(
     mountInfos: List<WebDavMountWithQuota>,
     refreshingQuota: Boolean = false,
-    thumbnailNetworkStatus: ThumbnailNetworkStatus = ThumbnailNetworkStatus.UNRESTRICTED,
+    thumbnailNetworkPolicy: ThumbnailNetworkPolicy = ThumbnailNetworkPolicy.UNRESTRICTED,
     onRefreshQuota: () -> Unit = {},
     onBrowseMount: ((WebDavMount) -> Unit)? = null,
     onAddMount: () -> Unit = {},
@@ -122,10 +122,10 @@ fun WebdavMountsScreen(
     onNavUp: () -> Unit = {}
 ) {
     val uriHandler = LocalUriHandler.current
-    val thumbnailNote = when (thumbnailNetworkStatus) {
-        ThumbnailNetworkStatus.DATA_SAVER_BLOCKED -> stringResource(R.string.webdav_mounts_thumbnails_data_saver)
-        ThumbnailNetworkStatus.METERED_REDUCED -> stringResource(R.string.webdav_mounts_thumbnails_metered)
-        ThumbnailNetworkStatus.UNRESTRICTED -> null
+    val thumbnailNote = when (thumbnailNetworkPolicy) {
+        ThumbnailNetworkPolicy.DATA_SAVER_BLOCKED -> stringResource(R.string.webdav_mounts_thumbnails_data_saver)
+        ThumbnailNetworkPolicy.METERED_REDUCED -> stringResource(R.string.webdav_mounts_thumbnails_metered)
+        ThumbnailNetworkPolicy.UNRESTRICTED -> null
     }
 
     var isRefreshing by remember { mutableStateOf(false) }
@@ -459,7 +459,7 @@ fun WebdavMountsScreen_Preview_MeteredNetwork() {
                     quotaUsed = 512 * 1024 * 1024
                 )
             ),
-            thumbnailNetworkStatus = ThumbnailNetworkStatus.METERED_REDUCED
+            thumbnailNetworkPolicy = ThumbnailNetworkPolicy.METERED_REDUCED
         )
     }
 }

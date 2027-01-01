@@ -5,7 +5,7 @@
 package at.bitfire.davdroid.webdav.thumbnail
 
 /** How network conditions restrict thumbnail generation. */
-enum class ThumbnailNetworkStatus {
+enum class ThumbnailNetworkPolicy {
 
     /** no restrictions, full thumbnails */
     UNRESTRICTED,
@@ -27,7 +27,7 @@ enum class ThumbnailNetworkStatus {
          * @return [DATA_SAVER_BLOCKED] if metered and data saver active, [METERED_REDUCED] if metered
          *         without data saver, [UNRESTRICTED] if unmetered
          */
-        fun of(isMetered: Boolean, dataSaverActive: Boolean): ThumbnailNetworkStatus = when {
+        fun of(isMetered: Boolean, dataSaverActive: Boolean): ThumbnailNetworkPolicy = when {
             isMetered && dataSaverActive -> DATA_SAVER_BLOCKED
             isMetered -> METERED_REDUCED
             else -> UNRESTRICTED

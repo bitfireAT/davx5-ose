@@ -7,7 +7,7 @@ package at.bitfire.davdroid.ui.webdav
 import android.net.ConnectivityManager
 import android.net.NetworkInfo
 import at.bitfire.davdroid.webdav.WebDavMountRepository
-import at.bitfire.davdroid.webdav.thumbnail.ThumbnailNetworkStatus
+import at.bitfire.davdroid.webdav.thumbnail.ThumbnailNetworkPolicy
 import io.kotest.matchers.shouldBe
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
@@ -28,7 +28,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowNetworkInfo
 
-// wiring test: catches swapped combine arguments (both Boolean); the mapping itself is tested in ThumbnailNetworkStatusTest
+// wiring test: catches swapped combine arguments (both Boolean); the mapping itself is tested in ThumbnailNetworkPolicyTest
 @RunWith(RobolectricTestRunner::class)
 @OptIn(ExperimentalCoroutinesApi::class)
 class WebdavMountsViewModelTest {
@@ -49,27 +49,27 @@ class WebdavMountsViewModelTest {
     }
 
     @Test
-    fun `thumbnailNetworkStatus is METERED_REDUCED on metered network without data saver`() = runTest(testDispatcher) {
-        statusFor(metered = true, restrictBackgroundStatus = ConnectivityManager.RESTRICT_BACKGROUND_STATUS_DISABLED) shouldBe ThumbnailNetworkStatus.METERED_REDUCED
+    fun `thumbnailNetworkPolicy is METERED_REDUCED on metered network without data saver`() = runTest(testDispatcher) {
+        statusFor(metered = true, restrictBackgroundStatus = ConnectivityManager.RESTRICT_BACKGROUND_STATUS_DISABLED) shouldBe ThumbnailNetworkPolicy.METERED_REDUCED
     }
 
     @Test
-    fun `thumbnailNetworkStatus is UNRESTRICTED on unmetered network with data saver`() = runTest(testDispatcher) {
-        statusFor(metered = false, restrictBackgroundStatus = ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED) shouldBe ThumbnailNetworkStatus.UNRESTRICTED
+    fun `thumbnailNetworkPolicy is UNRESTRICTED on unmetered network with data saver`() = runTest(testDispatcher) {
+        statusFor(metered = false, restrictBackgroundStatus = ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED) shouldBe ThumbnailNetworkPolicy.UNRESTRICTED
     }
 
     @Test
-    fun `thumbnailNetworkStatus is DATA_SAVER_BLOCKED on metered network when data saver whitelists the app`() = runTest(testDispatcher) {
-        statusFor(metered = true, restrictBackgroundStatus = ConnectivityManager.RESTRICT_BACKGROUND_STATUS_WHITELISTED) shouldBe ThumbnailNetworkStatus.DATA_SAVER_BLOCKED
+    fun `thumbnailNetworkPolicy is DATA_SAVER_BLOCKED on metered network when data saver whitelists the app`() = runTest(testDispatcher) {
+        statusFor(metered = true, restrictBackgroundStatus = ConnectivityManager.RESTRICT_BACKGROUND_STATUS_WHITELISTED) shouldBe ThumbnailNetworkPolicy.DATA_SAVER_BLOCKED
     }
 
-    private suspend fun TestScope.statusFor(metered: Boolean, restrictBackgroundStatus: Int): ThumbnailNetworkStatus {
+    private suspend fun TestScope.statusFor(metered: Boolean, restrictBackgroundStatus: Int): ThumbnailNetworkPolicy {
         setActiveNetwork(metered)
         shadowConnectivityManager.setRestrictBackgroundStatus(restrictBackgroundStatus)
         val viewModel = WebdavMountsViewModel(context, connectivityManager, mockk<WebDavMountRepository>(relaxed = true))
-        backgroundScope.launch { viewModel.thumbnailNetworkStatus.collect { } }
+        backgroundScope.launch { viewModel.thumbnailNetworkPolicy.collect { } }
         advanceUntilIdle()
-        return viewModel.thumbnailNetworkStatus.value
+        return viewModel.thumbnailNetworkPolicy.value
     }
 
     @Suppress("DEPRECATION") // Robolectric's shadow only supports NetworkInfo-based network control
