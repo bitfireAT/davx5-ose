@@ -50,22 +50,22 @@ class WebdavMountsViewModelTest {
 
     @Test
     fun `thumbnailNetworkStatus is METERED_REDUCED on metered network without data saver`() = runTest(testDispatcher) {
-        statusFor(metered = true, dataSaver = false) shouldBe ThumbnailNetworkStatus.METERED_REDUCED
+        statusFor(metered = true, restrictBackgroundStatus = ConnectivityManager.RESTRICT_BACKGROUND_STATUS_DISABLED) shouldBe ThumbnailNetworkStatus.METERED_REDUCED
     }
 
     @Test
     fun `thumbnailNetworkStatus is UNRESTRICTED on unmetered network with data saver`() = runTest(testDispatcher) {
-        statusFor(metered = false, dataSaver = true) shouldBe ThumbnailNetworkStatus.UNRESTRICTED
+        statusFor(metered = false, restrictBackgroundStatus = ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED) shouldBe ThumbnailNetworkStatus.UNRESTRICTED
     }
 
-    private suspend fun TestScope.statusFor(metered: Boolean, dataSaver: Boolean): ThumbnailNetworkStatus {
+    @Test
+    fun `thumbnailNetworkStatus is DATA_SAVER_BLOCKED on metered network when data saver whitelists the app`() = runTest(testDispatcher) {
+        statusFor(metered = true, restrictBackgroundStatus = ConnectivityManager.RESTRICT_BACKGROUND_STATUS_WHITELISTED) shouldBe ThumbnailNetworkStatus.DATA_SAVER_BLOCKED
+    }
+
+    private suspend fun TestScope.statusFor(metered: Boolean, restrictBackgroundStatus: Int): ThumbnailNetworkStatus {
         setActiveNetwork(metered)
-        shadowConnectivityManager.setRestrictBackgroundStatus(
-            if (dataSaver)
-                ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED
-            else
-                ConnectivityManager.RESTRICT_BACKGROUND_STATUS_DISABLED
-        )
+        shadowConnectivityManager.setRestrictBackgroundStatus(restrictBackgroundStatus)
         val viewModel = WebdavMountsViewModel(context, connectivityManager, mockk<WebDavMountRepository>(relaxed = true))
         backgroundScope.launch { viewModel.thumbnailNetworkStatus.collect { } }
         advanceUntilIdle()

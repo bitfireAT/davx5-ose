@@ -133,6 +133,23 @@ class OpenDocumentThumbnailOperationTest : WebDavOperationTest() {
     }
 
     @Test
+    fun openDocumentThumbnail_returnsNull_whenMeteredAndDataSaverWhitelisted() = runTest {
+        every { connectivityManager.isActiveNetworkMetered } returns true
+        every { connectivityManager.restrictBackgroundStatus } returns ConnectivityManager.RESTRICT_BACKGROUND_STATUS_WHITELISTED
+        val doc = insertDocumentWithMetadata()
+        val provider = mockProvider {
+            coEvery { getThumbnail(any(), any()) } returns createTestJpeg(96, 96)
+        }
+        val operation = OpenDocumentThumbnailOperation(connectivityManager, db, listOf(provider), logger, thumbnailCache)
+
+        val result = operation(doc.id.toString(), Point(96, 96), CancellationSignal())
+
+        result.shouldBeNull()
+        verify(exactly = 0) { provider.supports(any()) }
+        coVerify(exactly = 0) { provider.getThumbnail(any(), any()) }
+    }
+
+    @Test
     fun openDocumentThumbnail_skipsProvidersRequiringUnmeteredNetwork_whenMetered() = runTest {
         every { connectivityManager.isActiveNetworkMetered } returns true
         val doc = insertDocumentWithMetadata()

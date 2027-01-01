@@ -29,6 +29,8 @@ Apply the [Android Kotlin style guide](https://developer.android.com/kotlin/styl
 
 Put an empty line before the first member and after the last member of classes — except for very short classes (e.g. inline or nested classes).
 
+Give non-trivial methods proper KDoc, with `@param` tags covering non-trivial arguments. Very short methods can have one-line KDoc.
+
 ## Tests
 
 Normally, test only our own behavior. When we explicitly want to test certain Android or library behavior, put such tests in a dedicated behavior test class.

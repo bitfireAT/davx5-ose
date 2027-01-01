@@ -88,7 +88,7 @@ class OpenDocumentThumbnailOperation internal constructor(
         // data saver only applies to metered networks
         val status = ThumbnailNetworkStatus.of(
             isMetered = connectivityManager.isActiveNetworkMetered,
-            dataSaverEnabled = connectivityManager.restrictBackgroundStatus == ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED
+            dataSaverActive = connectivityManager.restrictBackgroundStatus != ConnectivityManager.RESTRICT_BACKGROUND_STATUS_DISABLED
         )
         if (status == ThumbnailNetworkStatus.DATA_SAVER_BLOCKED)
             return null

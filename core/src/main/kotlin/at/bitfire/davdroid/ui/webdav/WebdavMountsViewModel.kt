@@ -53,14 +53,14 @@ class WebdavMountsViewModel @Inject constructor(
     // root ID doesn't matter for intent-filter matching, but the intent shape must match browseFiles()
     val canBrowseFiles = browseFilesIntent(0).hasHandler(context)
 
-    /** whether data saver is restricting background data ([ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED]) */
-    private val dataSaverEnabled =
+    /** whether data saver is active (enabled or app whitelisted: restrictBackgroundStatus != DISABLED) */
+    private val dataSaverActive =
         broadcastReceiverFlow(
             context = context,
             filter = IntentFilter(ConnectivityManager.ACTION_RESTRICT_BACKGROUND_CHANGED),
             immediate = true
         ).map {
-            connectivityManager.restrictBackgroundStatus == ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED
+            connectivityManager.restrictBackgroundStatus != ConnectivityManager.RESTRICT_BACKGROUND_STATUS_DISABLED
         }
 
     /** whether the active network is metered */
@@ -78,7 +78,7 @@ class WebdavMountsViewModel @Inject constructor(
 
     val thumbnailNetworkStatus: StateFlow<ThumbnailNetworkStatus> = combine(
         activeNetworkMetered,
-        dataSaverEnabled,
+        dataSaverActive,
         ThumbnailNetworkStatus::of  // take two Booleans, be aware of argument order
     ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ThumbnailNetworkStatus.UNRESTRICTED)
 

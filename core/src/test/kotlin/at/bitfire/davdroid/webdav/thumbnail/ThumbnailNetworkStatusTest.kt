@@ -11,28 +11,28 @@ class ThumbnailNetworkStatusTest {
 
     @Test
     fun `of returns DATA_SAVER_BLOCKED when metered with data saver`() {
-        val status = ThumbnailNetworkStatus.of(isMetered = true, dataSaverEnabled = true)
+        val status = ThumbnailNetworkStatus.of(isMetered = true, dataSaverActive = true)
 
         status shouldBe ThumbnailNetworkStatus.DATA_SAVER_BLOCKED
     }
 
     @Test
     fun `of returns METERED_REDUCED when metered without data saver`() {
-        val status = ThumbnailNetworkStatus.of(isMetered = true, dataSaverEnabled = false)
+        val status = ThumbnailNetworkStatus.of(isMetered = true, dataSaverActive = false)
 
         status shouldBe ThumbnailNetworkStatus.METERED_REDUCED
     }
 
     @Test
     fun `of returns UNRESTRICTED when unmetered without data saver`() {
-        val status = ThumbnailNetworkStatus.of(isMetered = false, dataSaverEnabled = false)
+        val status = ThumbnailNetworkStatus.of(isMetered = false, dataSaverActive = false)
 
         status shouldBe ThumbnailNetworkStatus.UNRESTRICTED
     }
 
     @Test
     fun `of returns UNRESTRICTED when unmetered with data saver`() {
-        val status = ThumbnailNetworkStatus.of(isMetered = false, dataSaverEnabled = true)
+        val status = ThumbnailNetworkStatus.of(isMetered = false, dataSaverActive = true)
 
         status shouldBe ThumbnailNetworkStatus.UNRESTRICTED
     }
