@@ -23,6 +23,12 @@ Temporary files (design docs, plans, superpowers artefacts, etc.) go into @scrat
 
 Verify non-trivial assumptions about protocol behavior against the respective RFC (texts in `doc/`). Reference the RFC in code only for really non-trivial findings (e.g. `// RFC 9110 §9.3.4`) — sparingly, not for obvious things.
 
+## Code style
+
+Apply the [Android Kotlin style guide](https://developer.android.com/kotlin/style-guide).
+
+Put an empty line before the first member and after the last member of classes — except for very short classes (e.g. inline or nested classes).
+
 ## Tests
 
 Normally, test only our own behavior. When we explicitly want to test certain Android or library behavior, put such tests in a dedicated behavior test class.

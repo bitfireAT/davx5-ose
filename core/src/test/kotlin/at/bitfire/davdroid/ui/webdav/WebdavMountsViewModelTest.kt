@@ -7,6 +7,7 @@ package at.bitfire.davdroid.ui.webdav
 import android.net.ConnectivityManager
 import android.net.NetworkInfo
 import at.bitfire.davdroid.webdav.WebDavMountRepository
+import at.bitfire.davdroid.webdav.thumbnail.ThumbnailNetworkStatus
 import io.kotest.matchers.shouldBe
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
@@ -27,6 +28,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowNetworkInfo
 
+// wiring test: catches swapped combine arguments (both Boolean); the mapping itself is tested in ThumbnailNetworkStatusTest
 @RunWith(RobolectricTestRunner::class)
 @OptIn(ExperimentalCoroutinesApi::class)
 class WebdavMountsViewModelTest {
@@ -47,8 +49,8 @@ class WebdavMountsViewModelTest {
     }
 
     @Test
-    fun `thumbnailNetworkStatus is UNRESTRICTED on unmetered network without data saver`() = runTest(testDispatcher) {
-        statusFor(metered = false, dataSaver = false) shouldBe ThumbnailNetworkStatus.UNRESTRICTED
+    fun `thumbnailNetworkStatus is METERED_REDUCED on metered network without data saver`() = runTest(testDispatcher) {
+        statusFor(metered = true, dataSaver = false) shouldBe ThumbnailNetworkStatus.METERED_REDUCED
     }
 
     @Test
@@ -56,21 +58,13 @@ class WebdavMountsViewModelTest {
         statusFor(metered = false, dataSaver = true) shouldBe ThumbnailNetworkStatus.UNRESTRICTED
     }
 
-    @Test
-    fun `thumbnailNetworkStatus is METERED_REDUCED on metered network without data saver`() = runTest(testDispatcher) {
-        statusFor(metered = true, dataSaver = false) shouldBe ThumbnailNetworkStatus.METERED_REDUCED
-    }
-
-    @Test
-    fun `thumbnailNetworkStatus is DATA_SAVER_BLOCKED on metered network with data saver`() = runTest(testDispatcher) {
-        statusFor(metered = true, dataSaver = true) shouldBe ThumbnailNetworkStatus.DATA_SAVER_BLOCKED
-    }
-
     private suspend fun TestScope.statusFor(metered: Boolean, dataSaver: Boolean): ThumbnailNetworkStatus {
         setActiveNetwork(metered)
         shadowConnectivityManager.setRestrictBackgroundStatus(
-            if (dataSaver) ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED
-            else ConnectivityManager.RESTRICT_BACKGROUND_STATUS_DISABLED
+            if (dataSaver)
+                ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED
+            else
+                ConnectivityManager.RESTRICT_BACKGROUND_STATUS_DISABLED
         )
         val viewModel = WebdavMountsViewModel(context, connectivityManager, mockk<WebDavMountRepository>(relaxed = true))
         backgroundScope.launch { viewModel.thumbnailNetworkStatus.collect { } }
@@ -90,4 +84,5 @@ class WebdavMountsViewModelTest {
             )
         )
     }
+
 }

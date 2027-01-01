@@ -75,6 +75,7 @@ import at.bitfire.davdroid.ui.tryLaunch
 import at.bitfire.davdroid.util.DavUtils
 import at.bitfire.davdroid.util.DavUtils.toUrl
 import at.bitfire.davdroid.webdav.DocumentProviderUtils
+import at.bitfire.davdroid.webdav.thumbnail.ThumbnailNetworkStatus
 import kotlinx.coroutines.delay
 
 @Composable
