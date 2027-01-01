@@ -5,21 +5,17 @@
 package at.bitfire.davdroid.webdav.thumbnail
 
 import android.graphics.Point
-import at.bitfire.davdroid.webdav.DavHttpClientBuilder
 import at.bitfire.davdroid.webdav.operation.WebDavOperationTest
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidTest
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
-import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
-import io.mockk.coEvery
-import io.mockk.mockk
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
@@ -31,13 +27,9 @@ class VideoThumbnailProviderTest : WebDavOperationTest() {
     @Inject
     lateinit var provider: VideoThumbnailProvider
 
-    private val httpClient = HttpClient(mockEngine)
-
     @BindValue
     @JvmField
-    val httpClientBuilder: DavHttpClientBuilder = mockk {
-        coEvery { build(any(), any()) } returns httpClient
-    }
+    val httpClientBuilder = mockHttpClientBuilder()
 
     private val sizeHint = Point(96, 96)
 
@@ -70,7 +62,7 @@ class VideoThumbnailProviderTest : WebDavOperationTest() {
         val thumbnail = provider.getThumbnail(doc, sizeHint)
 
         thumbnail.shouldBeNull()
-        httpClient.isActive shouldBe false
+        createdHttpClients.single().isActive shouldBe false
     }
 
 }

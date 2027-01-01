@@ -51,17 +51,9 @@ class VideoThumbnailProvider @Inject constructor(
     private val logger: Logger
 ) : ThumbnailProvider {
 
-    override val supportedFileExtensions = setOf(".mp4", ".m4v", ".mov", ".3gp", ".mkv", ".webm")
+    override val supportedFileExtensions: Set<String> = FORMATS.map { it.extension }.toSet()
 
-    override val supportedMimeTypes = setOf(
-        ContentType.Video.MP4,
-        ContentType.parse("video/x-m4v"),
-        ContentType.Video.QuickTime,
-        ContentType.parse("video/3gpp"),
-        ContentType.parse("video/x-matroska"),
-        ContentType.parse("video/matroska"),
-        ContentType.parse("video/webm")
-    )
+    override val supportedMimeTypes: Set<ContentType> = FORMATS.flatMap { it.mimeTypes }.toSet()
 
     override val requiresUnmeteredNetwork = true
 
@@ -151,6 +143,20 @@ class VideoThumbnailProvider @Inject constructor(
 
         /** Late enough to skip studio logos. For shorter videos, Media3 uses the last keyframe. */
         private const val POSITION_MS = 2 * 60 * 1000L
+
+        private data class Format(
+            val extension: String,
+            val mimeTypes: Set<ContentType>
+        )
+
+        private val FORMATS = listOf(
+            Format(".mp4", setOf(ContentType.Video.MP4)),
+            Format(".m4v", setOf(ContentType.parse("video/x-m4v"))),
+            Format(".mov", setOf(ContentType.Video.QuickTime)),
+            Format(".3gp", setOf(ContentType.parse("video/3gpp"))),
+            Format(".mkv", setOf(ContentType.parse("video/x-matroska"), ContentType.parse("video/matroska"))),
+            Format(".webm", setOf(ContentType.parse("video/webm")))
+        )
 
     }
 
