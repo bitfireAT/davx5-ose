@@ -142,7 +142,7 @@ class VideoThumbnailProvider @Inject constructor(
     companion object {
 
         /** Late enough to skip studio logos. For shorter videos, Media3 uses the last keyframe. */
-        private const val POSITION_MS = 2 * 60 * 1000L
+        private const val POSITION_MS = 4 * 60 * 1000L
 
         private data class Format(
             val extension: String,
