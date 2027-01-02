@@ -11,11 +11,13 @@ import androidx.room.migration.Migration
 import androidx.room.useWriterConnection
 import at.bitfire.davdroid.db.migration.DatabaseMigrationTest
 import at.bitfire.davdroid.db.migration.migrationTestHelper
+import at.bitfire.synctools.util.SensitiveString.Companion.toSensitiveString
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldMatch
+import io.kotest.matchers.string.shouldNotContain
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Rule
@@ -103,6 +105,20 @@ class AppDatabaseTest {
 
         // NULL columns are rendered by TextTable as "—"
         dump shouldContain "—"
+    }
+
+    @Test
+    fun testDump_RedactsSensitiveColumns() = runTest {
+        val accountId = db.dbAccountDao().insert(DbAccount(name = "test", systemAccountId = "test-id"))
+        db.accountSettingDao().insert(
+            AccountSetting(accountId = accountId, key = "password", sensitiveValue = "top-secret".toSensitiveString())
+        )
+
+        val dump = db.dumpToString()
+
+        dump shouldContain "password"
+        dump shouldContain "██"
+        dump shouldNotContain "top-secret"
     }
 
 

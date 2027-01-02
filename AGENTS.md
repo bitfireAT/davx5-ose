@@ -33,6 +33,8 @@ Use Kotest for assertions only (`shouldBe`, `assertSoftly`, …); tests stay JUn
 
 Whenever a test file is changed, rewrite the whole file: Kotest assertions, Arrange-Act-Assert structure, and backtick-quoted test names (JVM unit tests only, not instrumented tests).
 
+Arrange-Act-Assert describes how a test is laid out (separate the phases with blank lines), not something to label. Never add `// Arrange`, `// Act`, `// Assert` or combined/suffixed variants (`// Act & Assert`, `// Assert: …`) to tests, neither in new code nor when rewriting a file.
+
 ## Gradle modules
 
 Dependency direction: `:app-ose` uses `:core` uses `:synctools`
