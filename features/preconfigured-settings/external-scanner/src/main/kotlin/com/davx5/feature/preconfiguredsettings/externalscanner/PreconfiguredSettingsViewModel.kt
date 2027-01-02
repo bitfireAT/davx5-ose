@@ -38,18 +38,16 @@ class PreconfiguredSettingsViewModel @Inject constructor(
 
     /**
      * Handles the result of a QR code scan: extracts the config URL and fetches the settings from it.
-     *
-     * @param onConfigUrl  called with the extracted config URL before fetching, so that the caller can
-     *                     keep it for retries (for instance after the user has entered missing credentials)
      */
-    fun handleScanResult(scanResult: String, onConfigUrl: (String) -> Unit, onLogin: (LoginInfo) -> Unit) {
+    fun handleScanResult(scanResult: String, onLogin: (LoginInfo) -> Unit) {
         val configUrl = extractConfigUrl(scanResult.toUri())
         if (configUrl == null) {
             setError(LocalizedException(sharedR.string.preconfigured_settings_error_no_config_url))
             return
         }
 
-        onConfigUrl(configUrl)
+        // keep the scanned URL in the field, so that the Login button works for credential retries
+        updateUrl(configUrl)
         fetchPreconfiguredSettings(configUrl, onLogin)
     }
 

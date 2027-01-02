@@ -25,12 +25,11 @@ object PreconfiguredSettingsLogin : PreconfiguredSettingsLoginBase<Preconfigured
     @Composable
     override fun scannerAllocation(
         viewModel: PreconfiguredSettingsViewModel,
-        onConfigUrl: (String) -> Unit,
         onLogin: (LoginInfo) -> Unit
     ): ManagedActivityResultLauncher<Unit, String?> {
         return rememberLauncherForActivityResult(ScanQrCode()) { result ->
             if (result != null) {
-                viewModel.handleScanResult(result, onConfigUrl = onConfigUrl, onLogin = onLogin)
+                viewModel.handleScanResult(result, onLogin)
             }
         }
     }

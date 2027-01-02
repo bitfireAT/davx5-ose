@@ -26,9 +26,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -60,16 +57,9 @@ abstract class PreconfiguredSettingsLoginBase<VM: PreconfiguredSettingsViewModel
     /**
      * Allows to prepare some data which will then be passed to [onScanRequested].
      * Can be used to initialize intent launchers, or whatever data that may be required.
-     *
-     * @param onConfigUrl  to be called with a scanned config URL, so that it's kept in the URL field
-     *                     for retries (for instance after the user has entered missing credentials)
      */
     @Composable
-    abstract fun scannerAllocation(
-        viewModel: VM,
-        onConfigUrl: (String) -> Unit,
-        onLogin: (LoginInfo) -> Unit
-    ): ScannerContext
+    abstract fun scannerAllocation(viewModel: VM, onLogin: (LoginInfo) -> Unit): ScannerContext
 
     @Composable
     override fun LoginScreen(
@@ -89,8 +79,7 @@ abstract class PreconfiguredSettingsLoginBase<VM: PreconfiguredSettingsViewModel
         onLogin: (LoginInfo) -> Unit,
         viewModel: VM = vmProvider()
     ) {
-        var url by remember { mutableStateOf("") }
-        val scannerContext = scannerAllocation(viewModel, onConfigUrl = { url = it }, onLogin = onLogin)
+        val scannerContext = scannerAllocation(viewModel, onLogin)
 
         val uiState by viewModel.uiState.collectAsState()
         val errorState = uiState.error
@@ -100,20 +89,18 @@ abstract class PreconfiguredSettingsLoginBase<VM: PreconfiguredSettingsViewModel
         val activity = LocalActivity.current
         LaunchedEffect(Unit) {
             val intentUri = activity?.intent?.data
-            if (intentUri != null) {
+            // handle only once (not again after navigating back or on recomposition)
+            if (intentUri != null && viewModel.markIntentHandled()) {
+                if (intentUri.scheme == "davx5") {
+                    val configUrl = intentUri.getQueryParameter("config")
+                    if (!configUrl.isNullOrEmpty())
+                        viewModel.updateUrl(configUrl)
+                }
+
+                // start fetching automatically if the URL is valid
                 val configUrl = viewModel.extractConfigUrl(intentUri)
-
-                // start fetching automatically, but only once (not again after navigating back or on recomposition)
-                if (configUrl != null && viewModel.markIntentHandled()) {
+                if (configUrl != null)
                     viewModel.fetchPreconfiguredSettings(configUrl, onLogin)
-                }
-            }
-
-            if (intentUri?.scheme == "davx5") {
-                val configUrl = intentUri.getQueryParameter("config")
-                if (!configUrl.isNullOrEmpty()) {
-                    url = configUrl
-                }
             }
         }
 
@@ -131,20 +118,20 @@ abstract class PreconfiguredSettingsLoginBase<VM: PreconfiguredSettingsViewModel
             }
         }
 
-        val isUrlValid = parseUrl(url) != null
+        val isUrlValid = parseUrl(uiState.url) != null
         Assistant(
             nextLabel = stringResource(oseR.string.login_login),
             nextEnabled = isUrlValid,
             onNext = {
-                viewModel.fetchPreconfiguredSettings(url, onLogin)
+                viewModel.fetchPreconfiguredSettings(uiState.url, onLogin)
             }
         ) {
             Column(Modifier.padding(12.dp)) {
-                val urlError = url.isNotBlank() && !isUrlValid
+                val urlError = uiState.url.isNotBlank() && !isUrlValid
 
                 OutlinedTextField(
-                    value = url,
-                    onValueChange = { url = it },
+                    value = uiState.url,
+                    onValueChange = viewModel::updateUrl,
                     modifier = Modifier.fillMaxWidth(),
                     leadingIcon = {
                         Icon(

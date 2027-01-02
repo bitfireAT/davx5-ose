@@ -7,6 +7,7 @@ package com.davx5.feature.preconfiguredsettings.shared.ui
 import com.davx5.feature.preconfiguredsettings.shared.PreconfiguredSettings
 
 data class PreconfigurationUiState(
+    val url: String = "",
     val askingForUsername: Boolean = false,
     val overrideUsername: String? = null,
     val askingForPassword: Boolean = false,

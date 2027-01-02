@@ -30,6 +30,10 @@ abstract class PreconfiguredSettingsViewModelBase : ViewModel() {
         updateUiState { it.copy(error = null) }
     }
 
+    fun updateUrl(url: String) {
+        updateUiState { it.copy(url = url) }
+    }
+
     fun setUsername(username: String?) {
         updateUiState { it.copy(overrideUsername = username) }
     }
