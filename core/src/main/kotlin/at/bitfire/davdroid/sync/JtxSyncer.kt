@@ -32,7 +32,7 @@ class JtxSyncer @AssistedInject constructor(
     localJtxCollectionStore: LocalJtxCollectionStore,
     private val jtxSyncManagerFactory: JtxSyncManager.Factory,
     private val tasksAppManager: dagger.Lazy<TasksAppManager>
-) : Syncer<LocalJtxCollectionStore, LocalJtxCollection>(accountId, systemAccount, resync, syncResult, settings) {
+) : Syncer<LocalJtxCollectionStore, LocalJtxCollection, Account>(accountId, systemAccount, resync, syncResult, settings) {
 
     @AssistedFactory
     interface Factory {
@@ -46,6 +46,9 @@ class JtxSyncer @AssistedInject constructor(
     }
 
     override val dataStore = localJtxCollectionStore
+
+    override val dataStoreOwner: Account
+        get() = systemAccount
 
     override val serviceType: String
         get() = Service.TYPE_CALDAV

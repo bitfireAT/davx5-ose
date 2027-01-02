@@ -5,6 +5,7 @@
 package at.bitfire.davdroid.resource.local
 
 import at.bitfire.davdroid.accounts.AccountId
+import at.bitfire.davdroid.accounts.AndroidAccountManager
 import at.bitfire.davdroid.db.Collection
 import at.bitfire.davdroid.di.qualifier.IoDispatcher
 import at.bitfire.davdroid.sync.TasksAppManager
@@ -19,6 +20,7 @@ import javax.inject.Inject
  * Counts local changes of a collection that haven't been uploaded to the server yet.
  */
 class LocalChangesCounter @Inject constructor(
+    private val androidAccountManager: AndroidAccountManager,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     private val localAddressBookStore: Lazy<LocalAddressBookStore>,
     private val localCalendarStore: Lazy<LocalCalendarStore>,
@@ -36,7 +38,7 @@ class LocalChangesCounter @Inject constructor(
     @CheckReturnValue
     suspend fun countUnsyncedChanges(accountId: AccountId, collection: Collection): Int =
         withContext(ioDispatcher) {
-            val dataStores: List<LocalDataStore<*>> = when (collection.type) {
+            val dataStores: List<LocalDataStore<*, *>> = when (collection.type) {
                 Collection.TYPE_ADDRESSBOOK -> listOf(localAddressBookStore.get())
                 Collection.TYPE_CALENDAR -> listOfNotNull(
                     localCalendarStore.get(),
@@ -50,7 +52,7 @@ class LocalChangesCounter @Inject constructor(
             }
         }
 
-    private fun countUnsyncedChanges(accountId: AccountId, collectionId: Long, dataStore: LocalDataStore<*>): Int {
+    private fun countUnsyncedChanges(accountId: AccountId, collectionId: Long, dataStore: LocalDataStore<*, *>): Int {
         val client = dataStore.acquireLocalStorageClient()
         if (client == null) {
             logger.fine("Can't access ${dataStore.authority}, not counting unsynced changes")
@@ -58,7 +60,15 @@ class LocalChangesCounter @Inject constructor(
         }
 
         return client.use {
-            dataStore.getByDbCollectionId(accountId, client, collectionId)?.let { localCollection ->
+            val localCollection = when (dataStore) {
+                is AppAccountDataStore ->
+                    dataStore.getByDbCollectionId(accountId, client, collectionId)
+                is SystemAccountDataStore ->
+                    androidAccountManager.getAndroidAccount(accountId)?.let { systemAccount ->
+                        dataStore.getByDbCollectionId(systemAccount, client, collectionId)
+                    }
+            }
+            localCollection?.let {
                 localCollection.countModified() + localCollection.countDeleted()
             } ?: 0
         }

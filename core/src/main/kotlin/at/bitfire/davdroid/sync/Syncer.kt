@@ -39,7 +39,7 @@ import kotlin.jvm.optionals.getOrNull
  * @param syncResult    synchronization result, to be modified during sync
  * @param settings      snapshot of the account settings relevant for this sync run
  */
-abstract class Syncer<StoreType: LocalDataStore<CollectionType>, CollectionType: LocalCollection<*>>(
+abstract class Syncer<StoreType: LocalDataStore<CollectionType, OwnerT>, CollectionType: LocalCollection<*>, OwnerT: Any>(
     protected val accountId: AccountId,
     protected val systemAccount: Account,
     protected val resync: ResyncType?,
@@ -48,6 +48,9 @@ abstract class Syncer<StoreType: LocalDataStore<CollectionType>, CollectionType:
 ): Closeable {
 
     abstract val dataStore: StoreType
+
+    /** owner of the local collections, as required by [dataStore] */
+    protected abstract val dataStoreOwner: OwnerT
 
     @Inject @ApplicationContext
     lateinit var context: Context
@@ -100,7 +103,7 @@ abstract class Syncer<StoreType: LocalDataStore<CollectionType>, CollectionType:
 
         // Find collections in database and provider which should be synced (are sync-enabled)
         val dbCollections = getSyncEnabledCollections()
-        val localCollections = dataStore.getAll(accountId, client)
+        val localCollections = dataStore.getAll(dataStoreOwner, client)
 
         // Create/update/delete local collections according to DB
         val updatedLocalCollections = updateCollections(client, localCollections, dbCollections)
@@ -198,7 +201,7 @@ abstract class Syncer<StoreType: LocalDataStore<CollectionType>, CollectionType:
         dbCollections: List<Collection>
     ): List<CollectionType> =
         dbCollections.map { collection ->
-            dataStore.create(client, collection)
+            dataStore.create(dataStoreOwner, client, collection)
                 ?: throw IllegalStateException("Couldn't create local collection for $collection")
         }
 

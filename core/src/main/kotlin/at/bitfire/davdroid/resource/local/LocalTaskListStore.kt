@@ -11,10 +11,7 @@ import android.content.Context
 import androidx.core.content.contentValuesOf
 import at.bitfire.davdroid.Constants
 import at.bitfire.davdroid.accounts.AccountId
-import at.bitfire.davdroid.accounts.AndroidAccountManager
-import at.bitfire.davdroid.db.AppDatabase
 import at.bitfire.davdroid.db.Collection
-import at.bitfire.davdroid.repository.AccountRepository
 import at.bitfire.davdroid.settings.AccountSettingsFactory
 import at.bitfire.davdroid.util.DavUtils.extractCollectionName
 import at.bitfire.synctools.storage.LocalStorageClient
@@ -34,20 +31,15 @@ import javax.annotation.WillNotClose
 
 class LocalTaskListStore @AssistedInject constructor(
     @Assisted private val providerName: TaskProvider.ProviderName,
-    val accountRepository: AccountRepository,
     val accountSettingsFactory: AccountSettingsFactory,
-    val androidAccountManager: AndroidAccountManager,
     @ApplicationContext val context: Context,
-    val db: AppDatabase,
     val logger: Logger
-): LocalDataStore<LocalTaskList> {
+): SystemAccountDataStore<LocalTaskList> {
 
     @AssistedFactory
     interface Factory {
         fun create(providerName: TaskProvider.ProviderName): LocalTaskListStore
     }
-
-    private val serviceDao = db.serviceDao()
 
     override val authority: String
         get() = providerName.authority
@@ -68,14 +60,9 @@ class LocalTaskListStore @AssistedInject constructor(
         }
     }
 
-    override suspend fun create(client: LocalStorageClient, fromCollection: Collection): LocalTaskList {
-        val service = serviceDao.get(fromCollection.serviceId)
-            ?: throw IllegalArgumentException("Couldn't fetch DB service from collection")
-        val accountId = accountRepository.getAccountIdFromService(service)
-        val account = androidAccountManager.getAndroidAccountOrThrow(accountId)
-
+    override suspend fun create(owner: Account, client: LocalStorageClient, fromCollection: Collection): LocalTaskList {
         logger.info("Adding local task list: $fromCollection")
-        val dmfsTaskList = create(account, client, providerName, fromCollection)
+        val dmfsTaskList = create(owner, client, providerName, fromCollection)
         return LocalTaskList(dmfsTaskList)
     }
 
@@ -121,19 +108,17 @@ class LocalTaskListStore @AssistedInject constructor(
         return values
     }
 
-    override fun getAll(accountId: AccountId, client: LocalStorageClient): List<LocalTaskList> {
-        val account = androidAccountManager.getAndroidAccountOrThrow(accountId)
-        return DmfsTaskListProvider(account, client, providerName).findTaskLists()
+    override fun getAll(owner: Account, client: LocalStorageClient): List<LocalTaskList> {
+        return DmfsTaskListProvider(owner, client, providerName).findTaskLists()
             .map { taskList -> LocalTaskList(taskList) }
     }
 
     override fun getByDbCollectionId(
-        accountId: AccountId,
+        owner: Account,
         client: LocalStorageClient,
         dbCollectionId: Long
     ): LocalTaskList? {
-        val account = androidAccountManager.getAndroidAccount(accountId) ?: return null
-        return DmfsTaskListProvider(account, client, providerName)
+        return DmfsTaskListProvider(owner, client, providerName)
             .findFirstTaskList("${TaskLists._SYNC_ID}=?", arrayOf(dbCollectionId.toString()))
             ?.let { taskList -> LocalTaskList(taskList) }
     }
@@ -157,15 +142,15 @@ class LocalTaskListStore @AssistedInject constructor(
         return accountSettings.getManageCalendarColors()
     }
 
-    override fun updateAccount(oldAccount: Account, newAccount: Account, @WillNotClose client: LocalStorageClient?) {
+    override fun updateAccount(oldOwner: Account, newOwner: Account, @WillNotClose client: LocalStorageClient?) {
         if (client == null)
             return
         val values = contentValuesOf(
-            Tasks.ACCOUNT_NAME to newAccount.name,
-            Tasks.ACCOUNT_TYPE to newAccount.type,
+            Tasks.ACCOUNT_NAME to newOwner.name,
+            Tasks.ACCOUNT_TYPE to newOwner.type
         )
         val uri = Tasks.getContentUri(providerName.authority)
-        client.update(uri, values, "${Tasks.ACCOUNT_NAME}=?", arrayOf(oldAccount.name))
+        client.update(uri, values, "${Tasks.ACCOUNT_NAME}=?", arrayOf(oldOwner.name))
     }
 
     override fun delete(localCollection: LocalTaskList) {

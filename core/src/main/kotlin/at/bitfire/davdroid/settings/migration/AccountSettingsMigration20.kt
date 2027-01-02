@@ -57,7 +57,7 @@ class AccountSettingsMigration20 @Inject constructor(
 
         serviceRepository.getByAccountIdAndTypeBlocking(accountId, Service.TYPE_CALDAV)?.let { calDavService ->
             migrateCalendars(account, calDavService.id)
-            migrateTaskLists(accountId, calDavService.id)
+            migrateTaskLists(account, calDavService.id)
         }
     }
 
@@ -93,10 +93,10 @@ class AccountSettingsMigration20 @Inject constructor(
     }
 
     @OpenForTesting
-    internal fun migrateTaskLists(accountId: AccountId, calDavServiceId: Long) {
+    internal fun migrateTaskLists(account: Account, calDavServiceId: Long) {
         val taskListStore = tasksAppManager.getDataStore() ?: /* no tasks app */ return
         taskListStore.acquireLocalStorageClient()?.use { client ->
-            for (taskList in taskListStore.getAll(accountId, client)) {
+            for (taskList in taskListStore.getAll(account, client)) {
                 when (taskList) {
                     is LocalTaskList -> {       // tasks.org, OpenTasks
                         val url = taskList.dmfsTaskList.syncId ?: continue

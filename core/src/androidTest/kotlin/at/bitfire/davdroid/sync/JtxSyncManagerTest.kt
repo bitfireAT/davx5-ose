@@ -96,7 +96,7 @@ class JtxSyncManagerTest {
             type = Collection.TYPE_CALENDAR,
             url = "https://example.com".toUrl()
         )
-        localJtxCollection = runBlocking { localJtxCollectionStore.create(client, dbCollection) }
+        localJtxCollection = runBlocking { localJtxCollectionStore.create(accountId.androidAccount, client, dbCollection) }
         val httpClient = httpClientBuilder.build()
         syncManager = jtxSyncManagerFactory.jtxSyncManager(
             accountId = accountId,

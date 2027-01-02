@@ -9,7 +9,7 @@ import android.os.DeadObjectException
 import at.bitfire.davdroid.accounts.AccountId
 import at.bitfire.davdroid.accounts.LegacyAccount
 import at.bitfire.davdroid.db.Collection
-import at.bitfire.davdroid.resource.local.LocalDataStore
+import at.bitfire.davdroid.resource.local.SystemAccountDataStore
 import at.bitfire.synctools.storage.LocalStorageClient
 import at.bitfire.synctools.storage.LocalStorageException
 import io.kotest.assertions.throwables.shouldThrow
@@ -142,7 +142,7 @@ class SyncerTest {
     fun testCreateLocalCollections() = runTest {
         val localCollection = mockk<LocalTestCollection>()
         val dbCollection = mockk<Collection>()
-        coEvery { dataStore.create(client, dbCollection) } returns localCollection
+        coEvery { dataStore.create(systemAccount, client, dbCollection) } returns localCollection
 
         // Should return list of newly created local collections
         val result = syncer.createLocalCollections(client, listOf(dbCollection))
@@ -235,10 +235,13 @@ class SyncerTest {
         syncResult: SyncResult,
         settings: SyncSettings,
         theDataStore: LocalTestStore
-    ) : Syncer<LocalTestStore, LocalTestCollection>(accountId, systemAccount, resyncType, syncResult, settings) {
+    ) : Syncer<LocalTestStore, LocalTestCollection, Account>(accountId, systemAccount, resyncType, syncResult, settings) {
 
         override val dataStore: LocalTestStore =
             theDataStore
+
+        override val dataStoreOwner: Account
+            get() = systemAccount
 
         override val serviceType: String
             get() = throw NotImplementedError()
@@ -259,7 +262,7 @@ class SyncerTest {
 
     }
 
-    class LocalTestStore : LocalDataStore<LocalTestCollection> {
+    class LocalTestStore : SystemAccountDataStore<LocalTestCollection> {
 
         override val authority: String
             get() = throw NotImplementedError()
@@ -269,6 +272,7 @@ class SyncerTest {
         }
 
         override suspend fun create(
+            owner: Account,
             client: LocalStorageClient,
             fromCollection: Collection
         ): LocalTestCollection? {
@@ -276,14 +280,14 @@ class SyncerTest {
         }
 
         override fun getAll(
-            accountId: AccountId,
+            owner: Account,
             client: LocalStorageClient
         ): List<LocalTestCollection> {
             throw NotImplementedError()
         }
 
         override fun getByDbCollectionId(
-            accountId: AccountId,
+            owner: Account,
             client: LocalStorageClient,
             dbCollectionId: Long
         ): LocalTestCollection? {
@@ -303,7 +307,7 @@ class SyncerTest {
             throw NotImplementedError()
         }
 
-        override fun updateAccount(oldAccount: Account, newAccount: Account, client: LocalStorageClient?) {
+        override fun updateAccount(oldOwner: Account, newOwner: Account, client: LocalStorageClient?) {
             throw NotImplementedError()
         }
 

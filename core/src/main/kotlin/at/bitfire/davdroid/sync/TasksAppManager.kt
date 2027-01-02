@@ -15,9 +15,9 @@ import at.bitfire.davdroid.R
 import at.bitfire.davdroid.permissions.PermissionUtils
 import at.bitfire.davdroid.permissions.PermissionUtils.requiredPermissions
 import at.bitfire.davdroid.repository.AccountRepository
-import at.bitfire.davdroid.resource.local.LocalDataStore
 import at.bitfire.davdroid.resource.local.LocalJtxCollectionStore
 import at.bitfire.davdroid.resource.local.LocalTaskListStore
+import at.bitfire.davdroid.resource.local.SystemAccountDataStore
 import at.bitfire.davdroid.settings.Settings
 import at.bitfire.davdroid.settings.SettingsManager
 import at.bitfire.davdroid.ui.NotificationRegistry
@@ -135,7 +135,7 @@ class TasksAppManager @Inject constructor(
         }
     }
 
-    fun getDataStore(): LocalDataStore<*>? {
+    fun getDataStore(): SystemAccountDataStore<*>? {
         val provider = currentProvider() ?: return null
         return when (provider) {
             ProviderName.TasksOrg, ProviderName.OpenTasks -> localTaskListStoreFactory.create(provider)

@@ -12,9 +12,7 @@ import androidx.annotation.VisibleForTesting
 import androidx.annotation.WorkerThread
 import androidx.core.content.contentValuesOf
 import at.bitfire.davdroid.accounts.AccountId
-import at.bitfire.davdroid.accounts.AndroidAccountManager
 import at.bitfire.davdroid.db.Collection
-import at.bitfire.davdroid.di.qualifier.IoDispatcher
 import at.bitfire.davdroid.repository.AccountRepository
 import at.bitfire.davdroid.repository.DavServiceRepository
 import at.bitfire.davdroid.settings.AccountSettingsFactory
@@ -24,9 +22,7 @@ import at.bitfire.davdroid.util.DavUtils.extractCollectionName
 import at.bitfire.synctools.storage.LocalStorageClient
 import com.google.common.base.CharMatcher
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.runBlocking
 import java.util.logging.Logger
 import javax.inject.Inject
 
@@ -34,14 +30,12 @@ class LocalAddressBookStore @Inject constructor(
     private val accountRepository: AccountRepository,
     private val accountSettingsFactory: AccountSettingsFactory,
     private val addressBookAccountManager: AddressBookAccountManager,
-    private val androidAccountManager: AndroidAccountManager,
     @ApplicationContext private val context: Context,
     private val localAddressBookFactory: LocalAddressBook.Factory,
     private val logger: Logger,
     private val serviceRepository: DavServiceRepository,
-    private val settings: SettingsManager,
-    @IoDispatcher private val ioDispatcher: CoroutineDispatcher
-): LocalDataStore<LocalAddressBook> {
+    private val settings: SettingsManager
+): AppAccountDataStore<LocalAddressBook> {
 
     override val authority: String
         get() = ContactsContract.AUTHORITY
@@ -100,23 +94,19 @@ class LocalAddressBookStore @Inject constructor(
         }
     }
 
-    override suspend fun create(client: LocalStorageClient, fromCollection: Collection): LocalAddressBook? {
-        val service = serviceRepository.get(fromCollection.serviceId)
-            ?: throw IllegalArgumentException("Couldn't fetch DB service from collection")
-        val accountId = accountRepository.getAccountIdFromService(service)
-
+    override suspend fun create(owner: AccountId, client: LocalStorageClient, fromCollection: Collection): LocalAddressBook? {
         // before creating the address book account, so that failure/cancellation doesn't leave it half-configured
-        val accountSettings = accountSettingsFactory.create(accountId)
+        val accountSettings = accountSettingsFactory.create(owner)
 
         val name = accountName(fromCollection)
         val addressBookAccount = addressBookAccountManager.create(
-            accountId = accountId,
+            accountId = owner,
             name = name,
             collectionId = fromCollection.id
         ) ?: return null
 
         val addressBook = localAddressBookFactory.create(
-            accountId = accountId,
+            accountId = owner,
             addressBookAccount = addressBookAccount,
             client = client,
             groupMethod = accountSettings.getGroupMethod()
@@ -130,20 +120,20 @@ class LocalAddressBookStore @Inject constructor(
         return addressBook
     }
 
-    override fun getAll(accountId: AccountId, client: LocalStorageClient): List<LocalAddressBook> {
-        val accountSettings = accountSettingsFactory.createBlocking(accountId)
+    override fun getAll(owner: AccountId, client: LocalStorageClient): List<LocalAddressBook> {
+        val accountSettings = accountSettingsFactory.createBlocking(owner)
         val groupMethod = accountSettings.getGroupMethod()
-        return getAddressBookAccounts(accountId).map { addressBookAccount ->
-            localAddressBookFactory.create(accountId, addressBookAccount, client, groupMethod)
+        return getAddressBookAccounts(owner).map { addressBookAccount ->
+            localAddressBookFactory.create(owner, addressBookAccount, client, groupMethod)
         }
     }
 
     override fun getByDbCollectionId(
-        accountId: AccountId,
+        owner: AccountId,
         client: LocalStorageClient,
         dbCollectionId: Long
     ): LocalAddressBook? {
-        return getAll(accountId, client).firstOrNull { it.dbCollectionId == dbCollectionId }
+        return getAll(owner, client).firstOrNull { it.dbCollectionId == dbCollectionId }
     }
 
     override fun update(
@@ -181,20 +171,14 @@ class LocalAddressBookStore @Inject constructor(
     }
 
     /**
-     * Updates address books which are assigned to [oldAccount] so that they're assigned to [newAccount] instead.
+     * Updates address books which are assigned to [oldOwner] so that they're assigned to [newOwner] instead.
      *
-     * @param oldAccount    The old account
-     * @param newAccount    The new account
-     * @param client        content provider client (not needed/does not exist for address books)
+     * @param oldOwner  ID of the old account
+     * @param newOwner  ID of the new account
+     * @param client    content provider client (not needed/does not exist for address books)
      */
-    override fun updateAccount(oldAccount: Account, newAccount: Account, client: LocalStorageClient?) {
-        val oldAccountId = runBlocking(ioDispatcher) { androidAccountManager.getAccountId(oldAccount) }
-        val newAccountId = runBlocking(ioDispatcher) { androidAccountManager.getAccountId(newAccount) }
-
-        checkNotNull(oldAccountId) { "Could not find id for old account ($oldAccount)" }
-        checkNotNull(newAccountId) { "Could not find id for new account ($newAccount)" }
-
-        addressBookAccountManager.updateAppAccount(oldAccountId, newAccountId)
+    override fun updateAccount(oldOwner: AccountId, newOwner: AccountId, client: LocalStorageClient?) {
+        addressBookAccountManager.updateAppAccount(oldOwner, newOwner)
     }
 
     override fun delete(localCollection: LocalAddressBook) {

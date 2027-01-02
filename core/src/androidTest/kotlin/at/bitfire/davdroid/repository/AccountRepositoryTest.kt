@@ -20,7 +20,7 @@ import at.bitfire.davdroid.db.AppDatabase
 import at.bitfire.davdroid.db.DbAccount
 import at.bitfire.davdroid.resource.local.LocalAddressBookStore
 import at.bitfire.davdroid.resource.local.LocalCalendarStore
-import at.bitfire.davdroid.resource.local.LocalDataStore
+import at.bitfire.davdroid.resource.local.SystemAccountDataStore
 import at.bitfire.davdroid.servicedetection.DavResourceFinder
 import at.bitfire.davdroid.sync.AutomaticSyncManager
 import at.bitfire.davdroid.sync.SyncDataType
@@ -253,7 +253,7 @@ class AccountRepositoryTest {
         accountRepository.rename(accountId, newName)
 
         val newAccount = accountRepository.legacyAccountFromName(newName)
-        coVerify { localAddressBookStore.updateAccount(accountId.androidAccount, newAccount, any()) }
+        coVerify { localAddressBookStore.updateAccount(accountId, LegacyAccount(newAccount), any()) }
     }
 
     @Test
@@ -266,7 +266,7 @@ class AccountRepositoryTest {
 
     @Test
     fun testRename_updatesAccountNameOfLocalTasks() = runTest {
-        val mockDataStore = mockk<LocalDataStore<*>>(relaxed = true)
+        val mockDataStore = mockk<SystemAccountDataStore<*>>(relaxed = true)
         every { tasksAppManager.getDataStore() } returns mockDataStore
         accountRepository.rename(accountId, newName)
 

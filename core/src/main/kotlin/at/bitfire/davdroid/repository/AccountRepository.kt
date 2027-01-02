@@ -293,7 +293,11 @@ class AccountRepository @Inject internal constructor(
 
                 try {
                     // update address books
-                    localAddressBookStore.get().updateAccount(oldAccount, newAccount, null)
+                    localAddressBookStore.get().updateAccount(
+                        oldOwner = LegacyAccount(oldAccount),
+                        newOwner = LegacyAccount(newAccount),
+                        client = null   // not needed for address books
+                    )
                 } catch (e: Exception) {
                     logger.log(Level.WARNING, "Couldn't change address books to renamed account", e)
                 }

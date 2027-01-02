@@ -11,10 +11,7 @@ import android.content.Context
 import androidx.core.content.contentValuesOf
 import at.bitfire.davdroid.Constants
 import at.bitfire.davdroid.accounts.AccountId
-import at.bitfire.davdroid.accounts.AndroidAccountManager
-import at.bitfire.davdroid.db.AppDatabase
 import at.bitfire.davdroid.db.Collection
-import at.bitfire.davdroid.repository.AccountRepository
 import at.bitfire.davdroid.repository.PrincipalRepository
 import at.bitfire.davdroid.settings.AccountSettingsFactory
 import at.bitfire.davdroid.util.DavUtils.extractCollectionName
@@ -29,14 +26,9 @@ import javax.inject.Inject
 
 class LocalJtxCollectionStore @Inject constructor(
     @ApplicationContext val context: Context,
-    val accountRepository: AccountRepository,
     val accountSettingsFactory: AccountSettingsFactory,
-    val androidAccountManager: AndroidAccountManager,
-    db: AppDatabase,
     val principalRepository: PrincipalRepository
-): LocalDataStore<LocalJtxCollection> {
-
-    private val serviceDao = db.serviceDao()
+): SystemAccountDataStore<LocalJtxCollection> {
 
     override val authority: String
         get() = JtxContract.AUTHORITY
@@ -57,12 +49,7 @@ class LocalJtxCollectionStore @Inject constructor(
         }
     }
 
-    override suspend fun create(client: LocalStorageClient, fromCollection: Collection): LocalJtxCollection {
-        val service = serviceDao.get(fromCollection.serviceId)
-            ?: throw IllegalArgumentException("Couldn't fetch DB service from collection")
-        val accountId = accountRepository.getAccountIdFromService(service)
-        val account = androidAccountManager.getAndroidAccountOrThrow(accountId)
-
+    override suspend fun create(owner: Account, client: LocalStorageClient, fromCollection: Collection): LocalJtxCollection {
         // If the collection doesn't have a color, use a default color.
         val collectionWithColor =
             if (fromCollection.color != null)
@@ -72,11 +59,11 @@ class LocalJtxCollectionStore @Inject constructor(
 
         val values = valuesFromCollection(
             info = collectionWithColor,
-            account = account,
+            account = owner,
             withColor = true
         )
 
-        val jtxCollection = JtxCollectionProvider(account, client).createAndGetCollection(values)
+        val jtxCollection = JtxCollectionProvider(owner, client).createAndGetCollection(values)
         return LocalJtxCollection(jtxCollection)
     }
 
@@ -107,20 +94,18 @@ class LocalJtxCollectionStore @Inject constructor(
         }
     }
 
-    override fun getAll(accountId: AccountId, client: LocalStorageClient): List<LocalJtxCollection> {
-        val account = androidAccountManager.getAndroidAccountOrThrow(accountId)
-        return JtxCollectionProvider(account, client).findCollections().map { jtxCollection ->
+    override fun getAll(owner: Account, client: LocalStorageClient): List<LocalJtxCollection> {
+        return JtxCollectionProvider(owner, client).findCollections().map { jtxCollection ->
             LocalJtxCollection(jtxCollection)
         }
     }
 
     override fun getByDbCollectionId(
-        accountId: AccountId,
+        owner: Account,
         client: LocalStorageClient,
         dbCollectionId: Long
     ): LocalJtxCollection? {
-        val account = androidAccountManager.getAndroidAccount(accountId) ?: return null
-        return JtxCollectionProvider(account, client).findFirstCollection(
+        return JtxCollectionProvider(owner, client).findFirstCollection(
             "${JtxContract.JtxCollection.SYNC_ID}=?", arrayOf(dbCollectionId.toString())
         )?.let { jtxCollection -> LocalJtxCollection(jtxCollection) }
     }
@@ -144,15 +129,15 @@ class LocalJtxCollectionStore @Inject constructor(
         return accountSettings.getManageCalendarColors()
     }
 
-    override fun updateAccount(oldAccount: Account, newAccount: Account, @WillNotClose client: LocalStorageClient?) {
+    override fun updateAccount(oldOwner: Account, newOwner: Account, @WillNotClose client: LocalStorageClient?) {
         if (client == null)
             return
         val values = contentValuesOf(
-            JtxContract.JtxCollection.ACCOUNT_NAME to newAccount.name,
-            JtxContract.JtxCollection.ACCOUNT_TYPE to newAccount.type,
+            JtxContract.JtxCollection.ACCOUNT_NAME to newOwner.name,
+            JtxContract.JtxCollection.ACCOUNT_TYPE to newOwner.type
         )
-        val uri = JtxContract.JtxCollection.CONTENT_URI.asSyncAdapter(oldAccount)
-        client.update(uri, values, "${JtxContract.JtxCollection.ACCOUNT_NAME}=?", arrayOf(oldAccount.name))
+        val uri = JtxContract.JtxCollection.CONTENT_URI.asSyncAdapter(oldOwner)
+        client.update(uri, values, "${JtxContract.JtxCollection.ACCOUNT_NAME}=?", arrayOf(oldOwner.name))
     }
 
     override fun delete(localCollection: LocalJtxCollection) {
