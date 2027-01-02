@@ -73,9 +73,8 @@ class AppDatabaseTest {
 
     @Test
     fun testSqliteVersion() = runTest {
-        val version = db.sqliteVersion()
-
-        version shouldMatch Regex("""\d+\.\d+\.\d+(\.\d+)?""")
+        // e.g. "3.22.0" or "3.46.1"
+        db.sqliteVersion() shouldMatch Regex("""\d+\.\d+\.\d+(\.\d+)?""")
     }
 
     @Test
