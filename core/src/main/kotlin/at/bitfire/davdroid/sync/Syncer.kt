@@ -15,6 +15,7 @@ import at.bitfire.davdroid.repository.DavCollectionRepository
 import at.bitfire.davdroid.repository.DavServiceRepository
 import at.bitfire.davdroid.resource.local.LocalCollection
 import at.bitfire.davdroid.resource.local.LocalDataStore
+import at.bitfire.davdroid.settings.AccountSettingsFactory
 import at.bitfire.davdroid.sync.account.InvalidAccountException
 import at.bitfire.synctools.storage.LocalStorageClient
 import at.bitfire.synctools.storage.LocalStorageException
@@ -51,6 +52,9 @@ abstract class Syncer<StoreType: LocalDataStore<CollectionType, OwnerT>, Collect
 
     /** owner of the local collections, as required by [dataStore] */
     protected abstract val dataStoreOwner: OwnerT
+
+    @Inject
+    lateinit var accountSettingsFactory: AccountSettingsFactory
 
     @Inject @ApplicationContext
     lateinit var context: Context
@@ -148,6 +152,9 @@ abstract class Syncer<StoreType: LocalDataStore<CollectionType, OwnerT>, Collect
         localCollections: List<CollectionType>,
         dbCollections: Map<Long, Collection>
     ): List<CollectionType> {
+        // load settings first, so that nothing is changed when the account doesn't exist anymore
+        val accountSettings = accountSettingsFactory.create(accountId)
+
         // create mutable copies of input
         val updatedLocalCollections = localCollections.toMutableList()
         val newDbCollections = dbCollections.toMutableMap()
@@ -170,7 +177,7 @@ abstract class Syncer<StoreType: LocalDataStore<CollectionType, OwnerT>, Collect
                     "Updating local collection {0} with {1}",
                     arrayOf(localCollection.dbCollectionId, dbCollection)
                 )
-                dataStore.update(accountId, client, localCollection, dbCollection)
+                dataStore.update(accountSettings, client, localCollection, dbCollection)
                 newDbCollections -= dbCollection.id
             }
         }

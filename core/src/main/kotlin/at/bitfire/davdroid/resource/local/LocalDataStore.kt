@@ -8,6 +8,7 @@ import android.accounts.Account
 import androidx.annotation.WorkerThread
 import at.bitfire.davdroid.accounts.AccountId
 import at.bitfire.davdroid.db.Collection
+import at.bitfire.davdroid.settings.AccountSettings
 import at.bitfire.synctools.storage.LocalStorageClient
 import javax.annotation.WillNotClose
 
@@ -78,12 +79,12 @@ sealed interface LocalDataStore<T: LocalCollection<*>, OwnerT: Any> {
     /**
      * Updates the local collection with the data from the given (remote) collection info.
      *
-     * @param accountId       [AccountId] of the account the collection belongs to
+     * @param accountSettings settings of the account the collection belongs to
      * @param client          the [LocalStorageClient]
      * @param localCollection the local collection to update
      * @param fromCollection  collection info
      */
-    fun update(accountId: AccountId, client: LocalStorageClient, localCollection: T, fromCollection: Collection)
+    fun update(accountSettings: AccountSettings, client: LocalStorageClient, localCollection: T, fromCollection: Collection)
 
     /**
      * Deletes the local collection.

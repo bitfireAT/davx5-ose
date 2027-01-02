@@ -10,10 +10,9 @@ import android.content.ContentValues
 import android.content.Context
 import androidx.core.content.contentValuesOf
 import at.bitfire.davdroid.Constants
-import at.bitfire.davdroid.accounts.AccountId
 import at.bitfire.davdroid.db.Collection
 import at.bitfire.davdroid.repository.PrincipalRepository
-import at.bitfire.davdroid.settings.AccountSettingsFactory
+import at.bitfire.davdroid.settings.AccountSettings
 import at.bitfire.davdroid.util.DavUtils.extractCollectionName
 import at.bitfire.synctools.storage.LocalStorageClient
 import at.bitfire.synctools.storage.jtx.JtxCollectionProvider
@@ -26,7 +25,6 @@ import javax.inject.Inject
 
 class LocalJtxCollectionStore @Inject constructor(
     @ApplicationContext val context: Context,
-    val accountSettingsFactory: AccountSettingsFactory,
     val principalRepository: PrincipalRepository
 ): SystemAccountDataStore<LocalJtxCollection> {
 
@@ -111,7 +109,7 @@ class LocalJtxCollectionStore @Inject constructor(
     }
 
     override fun update(
-        accountId: AccountId,
+        accountSettings: AccountSettings,
         client: LocalStorageClient,
         localCollection: LocalJtxCollection,
         fromCollection: Collection
@@ -119,14 +117,9 @@ class LocalJtxCollectionStore @Inject constructor(
         val values = valuesFromCollection(
             info = fromCollection,
             account = localCollection.jtxCollection.account,
-            withColor = useManagedCalendarColors(accountId)
+            withColor = accountSettings.getManageCalendarColors()
         )
         localCollection.jtxCollection.update(values)
-    }
-
-    private fun useManagedCalendarColors(accountId: AccountId): Boolean {
-        val accountSettings = accountSettingsFactory.createBlocking(accountId)
-        return accountSettings.getManageCalendarColors()
     }
 
     override fun updateAccount(oldOwner: Account, newOwner: Account, @WillNotClose client: LocalStorageClient?) {

@@ -15,6 +15,7 @@ import at.bitfire.davdroid.accounts.AccountId
 import at.bitfire.davdroid.db.Collection
 import at.bitfire.davdroid.repository.AccountRepository
 import at.bitfire.davdroid.repository.DavServiceRepository
+import at.bitfire.davdroid.settings.AccountSettings
 import at.bitfire.davdroid.settings.AccountSettingsFactory
 import at.bitfire.davdroid.settings.Settings
 import at.bitfire.davdroid.settings.SettingsManager
@@ -137,7 +138,7 @@ class LocalAddressBookStore @Inject constructor(
     }
 
     override fun update(
-        accountId: AccountId,
+        accountSettings: AccountSettings,
         client: LocalStorageClient,
         localCollection: LocalAddressBook,
         fromCollection: Collection
@@ -154,7 +155,7 @@ class LocalAddressBookStore @Inject constructor(
         }
 
         // Update the account user data
-        addressBookAccountManager.updateProperties(currentAccount, accountId, fromCollection.id)
+        addressBookAccountManager.updateProperties(currentAccount, accountSettings.accountId, fromCollection.id)
 
         // Set contacts provider settings
         localCollection.settings = contactsProviderSettings

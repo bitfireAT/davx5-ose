@@ -10,9 +10,8 @@ import android.content.ContentValues
 import android.content.Context
 import androidx.core.content.contentValuesOf
 import at.bitfire.davdroid.Constants
-import at.bitfire.davdroid.accounts.AccountId
 import at.bitfire.davdroid.db.Collection
-import at.bitfire.davdroid.settings.AccountSettingsFactory
+import at.bitfire.davdroid.settings.AccountSettings
 import at.bitfire.davdroid.util.DavUtils.extractCollectionName
 import at.bitfire.synctools.storage.LocalStorageClient
 import at.bitfire.synctools.storage.TaskProvider
@@ -31,7 +30,6 @@ import javax.annotation.WillNotClose
 
 class LocalTaskListStore @AssistedInject constructor(
     @Assisted private val providerName: TaskProvider.ProviderName,
-    val accountSettingsFactory: AccountSettingsFactory,
     @ApplicationContext val context: Context,
     val logger: Logger
 ): SystemAccountDataStore<LocalTaskList> {
@@ -124,7 +122,7 @@ class LocalTaskListStore @AssistedInject constructor(
     }
 
     override fun update(
-        accountId: AccountId,
+        accountSettings: AccountSettings,
         client: LocalStorageClient,
         localCollection: LocalTaskList,
         fromCollection: Collection
@@ -132,14 +130,9 @@ class LocalTaskListStore @AssistedInject constructor(
         logger.log(Level.FINE, "Updating local task list {0}: {1}", arrayOf(fromCollection.url, fromCollection))
         val values = valuesFromCollectionInfo(
             info = fromCollection,
-            withColor = useManagedCalendarColors(accountId)
+            withColor = accountSettings.getManageCalendarColors()
         )
         localCollection.dmfsTaskList.update(values)
-    }
-
-    private fun useManagedCalendarColors(accountId: AccountId): Boolean {
-        val accountSettings = accountSettingsFactory.createBlocking(accountId)
-        return accountSettings.getManageCalendarColors()
     }
 
     override fun updateAccount(oldOwner: Account, newOwner: Account, @WillNotClose client: LocalStorageClient?) {

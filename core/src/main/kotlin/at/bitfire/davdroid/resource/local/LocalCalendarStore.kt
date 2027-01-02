@@ -15,9 +15,8 @@ import android.provider.CalendarContract.Events
 import android.provider.CalendarContract.Reminders
 import androidx.core.content.contentValuesOf
 import at.bitfire.davdroid.Constants
-import at.bitfire.davdroid.accounts.AccountId
 import at.bitfire.davdroid.db.Collection
-import at.bitfire.davdroid.settings.AccountSettingsFactory
+import at.bitfire.davdroid.settings.AccountSettings
 import at.bitfire.davdroid.util.DavUtils.extractCollectionName
 import at.bitfire.synctools.storage.LocalStorageClient
 import at.bitfire.synctools.storage.calendar.AndroidCalendarProvider
@@ -31,7 +30,6 @@ import javax.inject.Inject
 
 class LocalCalendarStore @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val accountSettingsFactory: AccountSettingsFactory,
     private val logger: Logger
 ): SystemAccountDataStore<LocalCalendar> {
 
@@ -101,14 +99,14 @@ class LocalCalendarStore @Inject constructor(
     }
 
     override fun update(
-        accountId: AccountId,
+        accountSettings: AccountSettings,
         client: LocalStorageClient,
         localCollection: LocalCalendar,
         fromCollection: Collection
     ) {
         val values = valuesFromCollectionInfo(
             info = fromCollection,
-            withColor = useManagedCalendarColors(accountId)
+            withColor = accountSettings.getManageCalendarColors()
         )
 
         logger.log(Level.FINE, "Updating local calendar {0}: {1}", arrayOf(fromCollection.url, values))
@@ -116,11 +114,6 @@ class LocalCalendarStore @Inject constructor(
         val provider = AndroidCalendarProvider(androidCalendar.account, client)
 
         provider.updateCalendar(androidCalendar.id, values)
-    }
-
-    private fun useManagedCalendarColors(accountId: AccountId): Boolean {
-        val accountSettings = accountSettingsFactory.createBlocking(accountId)
-        return accountSettings.getManageCalendarColors()
     }
 
     private fun valuesFromCollectionInfo(info: Collection, withColor: Boolean): ContentValues {
