@@ -12,6 +12,7 @@ import android.os.ParcelFileDescriptor
 import at.bitfire.davdroid.db.AppDatabase
 import at.bitfire.davdroid.db.WebDavDocument
 import at.bitfire.davdroid.webdav.cache.ThumbnailCache
+import at.bitfire.davdroid.webdav.thumbnail.ThumbnailNetworkPolicy
 import at.bitfire.davdroid.webdav.thumbnail.ThumbnailProvider
 import at.bitfire.davdroid.webdav.thumbnail.ThumbnailProviderRegistry
 import kotlinx.coroutines.async
@@ -85,15 +86,18 @@ class OpenDocumentThumbnailOperation internal constructor(
 
     private suspend fun createThumbnail(doc: WebDavDocument, sizeHint: Point, signal: CancellationSignal): ByteArray? {
         // data saver only applies to metered networks
-        val isUnmetered = !connectivityManager.isActiveNetworkMetered
-        if (!isUnmetered && connectivityManager.restrictBackgroundStatus == ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED)
+        val status = ThumbnailNetworkPolicy.of(
+            isMetered = connectivityManager.isActiveNetworkMetered,
+            dataSaverActive = connectivityManager.restrictBackgroundStatus != ConnectivityManager.RESTRICT_BACKGROUND_STATUS_DISABLED
+        )
+        if (status == ThumbnailNetworkPolicy.DATA_SAVER_BLOCKED)
             return null
 
         return try {
             withTimeout(THUMBNAIL_TIMEOUT_MS.milliseconds) {
                 val thumbnail = async {
                     // ask supporting providers in order of preference; a failing provider doesn't stop the others
-                    for (provider in providers.filter { isUnmetered || !it.requiresUnmeteredNetwork })
+                    for (provider in providers.filter { status == ThumbnailNetworkPolicy.UNRESTRICTED || !it.requiresUnmeteredNetwork })
                         try {
                             if (provider.supports(doc))
                                 provider.getThumbnail(doc, sizeHint)?.let { thumbnail ->

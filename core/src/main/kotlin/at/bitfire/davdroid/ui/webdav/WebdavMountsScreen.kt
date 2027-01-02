@@ -69,11 +69,13 @@ import at.bitfire.davdroid.ui.ActivityUtils
 import at.bitfire.davdroid.ui.ExternalUris
 import at.bitfire.davdroid.ui.UiUtils.toAnnotatedString
 import at.bitfire.davdroid.ui.composable.AppTheme
+import at.bitfire.davdroid.ui.composable.NoteRow
 import at.bitfire.davdroid.ui.composable.ProgressBar
 import at.bitfire.davdroid.ui.tryLaunch
 import at.bitfire.davdroid.util.DavUtils
 import at.bitfire.davdroid.util.DavUtils.toUrl
 import at.bitfire.davdroid.webdav.DocumentProviderUtils
+import at.bitfire.davdroid.webdav.thumbnail.ThumbnailNetworkPolicy
 import kotlinx.coroutines.delay
 
 @Composable
@@ -83,12 +85,14 @@ fun WebdavMountsScreen(
     model: WebdavMountsViewModel = viewModel()
 ) {
     val mountInfos by model.mountInfos.collectAsStateWithLifecycle(emptyList())
+    val thumbnailNetworkPolicy by model.thumbnailNetworkPolicy.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
     AppTheme {
         WebdavMountsScreen(
             mountInfos = mountInfos,
             refreshingQuota = model.refreshingQuota,
+            thumbnailNetworkPolicy = thumbnailNetworkPolicy,
             onRefreshQuota = {
                 model.refreshQuota()
             },
@@ -110,6 +114,7 @@ fun WebdavMountsScreen(
 fun WebdavMountsScreen(
     mountInfos: List<WebDavMountWithQuota>,
     refreshingQuota: Boolean = false,
+    thumbnailNetworkPolicy: ThumbnailNetworkPolicy = ThumbnailNetworkPolicy.UNRESTRICTED,
     onRefreshQuota: () -> Unit = {},
     onBrowseMount: ((WebDavMount) -> Unit)? = null,
     onAddMount: () -> Unit = {},
@@ -117,6 +122,11 @@ fun WebdavMountsScreen(
     onNavUp: () -> Unit = {}
 ) {
     val uriHandler = LocalUriHandler.current
+    val thumbnailNote = when (thumbnailNetworkPolicy) {
+        ThumbnailNetworkPolicy.DATA_SAVER_BLOCKED -> stringResource(R.string.webdav_mounts_thumbnails_data_saver)
+        ThumbnailNetworkPolicy.METERED_REDUCED -> stringResource(R.string.webdav_mounts_thumbnails_metered)
+        ThumbnailNetworkPolicy.UNRESTRICTED -> null
+    }
 
     var isRefreshing by remember { mutableStateOf(false) }
     @SuppressLint("LocalContextGetResourceValueCall")
@@ -200,6 +210,15 @@ fun WebdavMountsScreen(
                                 onRemoveMount = onRemoveMount
                             )
                         }
+
+                        // note as last list item, so it scrolls with the list
+                        if (thumbnailNote != null)
+                            item(contentType = "note") {
+                                NoteRow(
+                                    text = thumbnailNote,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
+                                )
+                            }
                     }
                 }
             }
@@ -242,7 +261,7 @@ fun HintText() {
 fun WebdavMountsItem(
     info: WebDavMountWithQuota,
     onBrowseMount: ((WebDavMount) -> Unit)? = null,
-    onRemoveMount: (WebDavMount) -> Unit = {},
+    onRemoveMount: (WebDavMount) -> Unit = {}
 ) {
     var showingDialog by remember { mutableStateOf(false) }
     if (showingDialog) {
@@ -303,7 +322,7 @@ fun WebdavMountsItem(
                     progress = { progress },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 8.dp),
+                        .padding(vertical = 8.dp)
                 )
                 val context = LocalContext.current
                 Text(
@@ -420,6 +439,27 @@ fun WebdavMountsScreen_Preview_TwoMounts() {
                 )
             ),
             refreshingQuota = true
+        )
+    }
+}
+
+@Composable
+@Preview
+fun WebdavMountsScreen_Preview_MeteredNetwork() {
+    AppTheme {
+        WebdavMountsScreen(
+            mountInfos = listOf(
+                WebDavMountWithQuota(
+                    mount = WebDavMount(
+                        id = 0,
+                        name = "Preview Webdav Mount",
+                        url = "https://example.com".toUrl()
+                    ),
+                    quotaAvailable = 1024 * 1024 * 1024,
+                    quotaUsed = 512 * 1024 * 1024
+                )
+            ),
+            thumbnailNetworkPolicy = ThumbnailNetworkPolicy.METERED_REDUCED
         )
     }
 }

@@ -6,6 +6,10 @@ package at.bitfire.davdroid.ui.webdav
 
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import android.provider.DocumentsContract
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -14,16 +18,27 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import at.bitfire.davdroid.db.WebDavMount
 import at.bitfire.davdroid.ui.hasHandler
+import at.bitfire.davdroid.util.broadcastReceiverFlow
 import at.bitfire.davdroid.webdav.DocumentProviderUtils
 import at.bitfire.davdroid.webdav.WebDavMountRepository
+import at.bitfire.davdroid.webdav.thumbnail.ThumbnailNetworkPolicy
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
 class WebdavMountsViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val connectivityManager: ConnectivityManager,
     private val mountRepository: WebDavMountRepository
 ): ViewModel() {
 
@@ -37,6 +52,35 @@ class WebdavMountsViewModel @Inject constructor(
     /** Whether the device has a file manager that can browse our document roots (independent of the mount). */
     // root ID doesn't matter for intent-filter matching, but the intent shape must match browseFiles()
     val canBrowseFiles = browseFilesIntent(0).hasHandler(context)
+
+    /** whether data saver is active (enabled or app whitelisted: restrictBackgroundStatus != DISABLED) */
+    private val dataSaverActive =
+        broadcastReceiverFlow(
+            context = context,
+            filter = IntentFilter(ConnectivityManager.ACTION_RESTRICT_BACKGROUND_CHANGED),
+            immediate = true
+        ).map {
+            connectivityManager.restrictBackgroundStatus != ConnectivityManager.RESTRICT_BACKGROUND_STATUS_DISABLED
+        }
+
+    /** whether the active network is metered */
+    private val activeNetworkMetered = callbackFlow {
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
+                trySend(!capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED))
+            }
+        }
+        connectivityManager.registerDefaultNetworkCallback(callback)
+        // initial value, also emitted when there's no default network (callback never fires then)
+        trySend(connectivityManager.isActiveNetworkMetered)
+        awaitClose { connectivityManager.unregisterNetworkCallback(callback) }
+    }.distinctUntilChanged()
+
+    val thumbnailNetworkPolicy: StateFlow<ThumbnailNetworkPolicy> = combine(
+        activeNetworkMetered,
+        dataSaverActive,
+        ThumbnailNetworkPolicy::of  // take two Booleans, be aware of argument order
+    ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ThumbnailNetworkPolicy.UNRESTRICTED)
 
     init {
         // refresh quota as soon as mounts are available
