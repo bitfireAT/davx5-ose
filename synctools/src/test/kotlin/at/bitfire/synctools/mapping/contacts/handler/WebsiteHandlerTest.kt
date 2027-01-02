@@ -8,9 +8,10 @@ import android.content.ContentValues
 import android.provider.ContactsContract.CommonDataKinds.Website
 import at.bitfire.synctools.mapping.contacts.Contact
 import at.bitfire.synctools.vcard.property.CustomType
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
+import ezvcard.parameter.UrlType
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -19,104 +20,123 @@ import org.robolectric.RobolectricTestRunner
 class WebsiteHandlerTest {
 
     @Test
-    fun testUrl_Empty() {
+    fun `handle() without URL does not add a URL`() {
         val contact = Contact()
+
         WebsiteHandler.handle(ContentValues().apply {
             putNull(Website.URL)
         }, contact)
-        assertTrue(contact.urls.isEmpty())
+
+        contact.urls.shouldBeEmpty()
     }
 
     @Test
-    fun testUrl_Value() {
+    fun `handle() sets URL value`() {
         val contact = Contact()
+
         WebsiteHandler.handle(ContentValues().apply {
             put(Website.URL, "https://example.com")
         }, contact)
-        assertEquals("https://example.com", contact.urls[0].property.value)
+
+        contact.urls[0].property.value shouldBe "https://example.com"
     }
 
-
     @Test
-    fun testType_Blog() {
+    fun `handle() maps type blog`() {
         val contact = Contact()
+
         WebsiteHandler.handle(ContentValues().apply {
             put(Website.URL, "https://example.com")
             put(Website.TYPE, Website.TYPE_BLOG)
         }, contact)
-        assertEquals(CustomType.Url.TYPE_BLOG, contact.urls[0].property.type)
+
+        contact.urls[0].property.type shouldBe CustomType.Url.TYPE_BLOG
     }
 
     @Test
-    fun testType_Custom_Label() {
+    fun `handle() with custom type and label sets label only`() {
         val contact = Contact()
+
         WebsiteHandler.handle(ContentValues().apply {
             put(Website.URL, "https://example.com")
             put(Website.TYPE, Website.TYPE_CUSTOM)
             put(Website.LABEL, "Label")
         }, contact)
-        assertNull(contact.urls[0].property.type)
-        assertEquals("Label", contact.urls[0].label)
+
+        contact.urls[0].property.type.shouldBeNull()
+        contact.urls[0].label shouldBe "Label"
     }
 
     @Test
-    fun testType_Custom_NoLabel() {
+    fun `handle() with custom type and without label sets nothing`() {
         val contact = Contact()
+
         WebsiteHandler.handle(ContentValues().apply {
             put(Website.URL, "https://example.com")
             put(Website.TYPE, Website.TYPE_CUSTOM)
         }, contact)
-        assertNull(contact.urls[0].property.type)
+
+        contact.urls[0].property.type.shouldBeNull()
     }
 
     @Test
-    fun testType_Ftp() {
+    fun `handle() maps type ftp`() {
         val contact = Contact()
+
         WebsiteHandler.handle(ContentValues().apply {
             put(Website.URL, "https://example.com")
             put(Website.TYPE, Website.TYPE_FTP)
         }, contact)
-        assertEquals(CustomType.Url.TYPE_FTP, contact.urls[0].property.type)
+
+        contact.urls[0].property.type shouldBe CustomType.Url.TYPE_FTP
     }
 
     @Test
-    fun testType_Home() {
+    fun `handle() maps type home`() {
         val contact = Contact()
+
         WebsiteHandler.handle(ContentValues().apply {
             put(Website.URL, "https://example.com")
             put(Website.TYPE, Website.TYPE_HOME)
         }, contact)
-        assertEquals(CustomType.HOME, contact.urls[0].property.type)
+
+        contact.urls[0].property.type shouldBe UrlType.HOME
     }
 
     @Test
-    fun testType_Homepage() {
+    fun `handle() maps type homepage`() {
         val contact = Contact()
+
         WebsiteHandler.handle(ContentValues().apply {
             put(Website.URL, "https://example.com")
             put(Website.TYPE, Website.TYPE_HOMEPAGE)
         }, contact)
-        assertEquals(CustomType.Url.TYPE_HOMEPAGE, contact.urls[0].property.type)
+
+        contact.urls[0].property.type shouldBe CustomType.Url.TYPE_HOMEPAGE
     }
 
     @Test
-    fun testType_Profile() {
+    fun `handle() maps type profile`() {
         val contact = Contact()
+
         WebsiteHandler.handle(ContentValues().apply {
             put(Website.URL, "https://example.com")
             put(Website.TYPE, Website.TYPE_PROFILE)
         }, contact)
-        assertEquals(CustomType.Url.TYPE_PROFILE, contact.urls[0].property.type)
+
+        contact.urls[0].property.type shouldBe CustomType.Url.TYPE_PROFILE
     }
 
     @Test
-    fun testType_Work() {
+    fun `handle() maps type work`() {
         val contact = Contact()
+
         WebsiteHandler.handle(ContentValues().apply {
             put(Website.URL, "https://example.com")
             put(Website.TYPE, Website.TYPE_WORK)
         }, contact)
-        assertEquals(CustomType.WORK, contact.urls[0].property.type)
+
+        contact.urls[0].property.type shouldBe UrlType.WORK
     }
 
 }

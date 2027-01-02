@@ -5,12 +5,13 @@
 package at.bitfire.synctools.mapping.contacts.builder
 
 import android.net.Uri
-import android.provider.ContactsContract.CommonDataKinds
+import android.provider.ContactsContract.CommonDataKinds.Website
 import at.bitfire.synctools.mapping.contacts.Contact
 import at.bitfire.synctools.mapping.contacts.LabeledProperty
 import at.bitfire.synctools.vcard.property.CustomType
+import ezvcard.parameter.UrlType
 import ezvcard.property.Url
-import org.junit.Assert.assertEquals
+import io.kotest.matchers.shouldBe
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -19,126 +20,146 @@ import org.robolectric.RobolectricTestRunner
 class WebsiteBuilderTest {
 
     @Test
-    fun testEmpty() {
-        WebsiteBuilder(Uri.EMPTY, null, Contact(), false).build().also { result ->
-            assertEquals(0, result.size)
-        }
+    fun `build() without URLs does not add data rows`() {
+        val contact = Contact()
+
+        val result = WebsiteBuilder(Uri.EMPTY, null, contact, false).build()
+
+        result.size shouldBe 0
     }
 
-
     @Test
-    fun testUrl_Empty() {
-        WebsiteBuilder(Uri.EMPTY, null, Contact().apply {
+    fun `build() with empty URL does not add a data row`() {
+        val contact = Contact().apply {
             urls += LabeledProperty(Url(""))
-        }, false).build().also { result ->
-            assertEquals(0, result.size)
         }
+
+        val result = WebsiteBuilder(Uri.EMPTY, null, contact, false).build()
+
+        result.size shouldBe 0
     }
 
     @Test
-    fun testUrl_Value() {
-        WebsiteBuilder(Uri.EMPTY, null, Contact().apply {
+    fun `build() sets URL value`() {
+        val contact = Contact().apply {
             urls += LabeledProperty(Url("https://example.com"))
-        }, false).build().also { result ->
-            assertEquals("https://example.com", result[0].values[CommonDataKinds.Website.URL])
         }
+
+        val result = WebsiteBuilder(Uri.EMPTY, null, contact, false).build()
+
+        result[0].values[Website.URL] shouldBe "https://example.com"
     }
 
-
     @Test
-    fun testLabel() {
-        WebsiteBuilder(Uri.EMPTY, null, Contact().apply {
+    fun `build() with label sets custom type and label`() {
+        val contact = Contact().apply {
             urls += LabeledProperty(Url("https://example.com"), "Label")
-        }, false).build().also { result ->
-            assertEquals(CommonDataKinds.Im.TYPE_CUSTOM, result[0].values[CommonDataKinds.Website.TYPE])
-            assertEquals("Label", result[0].values[CommonDataKinds.Website.LABEL])
         }
+
+        val result = WebsiteBuilder(Uri.EMPTY, null, contact, false).build()
+
+        result[0].values[Website.TYPE] shouldBe Website.TYPE_CUSTOM
+        result[0].values[Website.LABEL] shouldBe "Label"
     }
 
-
     @Test
-    fun testMimeType() {
-        WebsiteBuilder(Uri.EMPTY, null, Contact().apply {
+    fun `build() sets MIME type`() {
+        val contact = Contact().apply {
             urls += LabeledProperty(Url("https://example.com"))
-        }, false).build().also { result ->
-            assertEquals(CommonDataKinds.Website.CONTENT_ITEM_TYPE, result[0].values[CommonDataKinds.Website.MIMETYPE])
         }
+
+        val result = WebsiteBuilder(Uri.EMPTY, null, contact, false).build()
+
+        result[0].values[Website.MIMETYPE] shouldBe Website.CONTENT_ITEM_TYPE
     }
 
-
     @Test
-    fun testType_Blog() {
-        WebsiteBuilder(Uri.EMPTY, null, Contact().apply {
+    fun `build() maps type blog`() {
+        val contact = Contact().apply {
             urls += LabeledProperty(Url("https://example.com").apply {
                 type = CustomType.Url.TYPE_BLOG
             })
-        }, false).build().also { result ->
-            assertEquals(CommonDataKinds.Website.TYPE_BLOG, result[0].values[CommonDataKinds.Im.TYPE])
         }
+
+        val result = WebsiteBuilder(Uri.EMPTY, null, contact, false).build()
+
+        result[0].values[Website.TYPE] shouldBe Website.TYPE_BLOG
     }
 
     @Test
-    fun testType_Ftp() {
-        WebsiteBuilder(Uri.EMPTY, null, Contact().apply {
+    fun `build() maps type ftp`() {
+        val contact = Contact().apply {
             urls += LabeledProperty(Url("ftps://example.com").apply {
                 type = CustomType.Url.TYPE_FTP
             })
-        }, false).build().also { result ->
-            assertEquals(CommonDataKinds.Website.TYPE_FTP, result[0].values[CommonDataKinds.Im.TYPE])
         }
+
+        val result = WebsiteBuilder(Uri.EMPTY, null, contact, false).build()
+
+        result[0].values[Website.TYPE] shouldBe Website.TYPE_FTP
     }
 
     @Test
-    fun testType_Home() {
-        WebsiteBuilder(Uri.EMPTY, null, Contact().apply {
+    fun `build() maps type home`() {
+        val contact = Contact().apply {
             urls += LabeledProperty(Url("https://example.com").apply {
-                type = CustomType.HOME
+                type = UrlType.HOME
             })
-        }, false).build().also { result ->
-            assertEquals(CommonDataKinds.Website.TYPE_HOME, result[0].values[CommonDataKinds.Im.TYPE])
         }
+
+        val result = WebsiteBuilder(Uri.EMPTY, null, contact, false).build()
+
+        result[0].values[Website.TYPE] shouldBe Website.TYPE_HOME
     }
 
     @Test
-    fun testType_Homepage() {
-        WebsiteBuilder(Uri.EMPTY, null, Contact().apply {
+    fun `build() maps type homepage`() {
+        val contact = Contact().apply {
             urls += LabeledProperty(Url("https://example.com").apply {
                 type = CustomType.Url.TYPE_HOMEPAGE
             })
-        }, false).build().also { result ->
-            assertEquals(CommonDataKinds.Website.TYPE_HOMEPAGE, result[0].values[CommonDataKinds.Im.TYPE])
         }
+
+        val result = WebsiteBuilder(Uri.EMPTY, null, contact, false).build()
+
+        result[0].values[Website.TYPE] shouldBe Website.TYPE_HOMEPAGE
     }
 
     @Test
-    fun testType_None() {
-        WebsiteBuilder(Uri.EMPTY, null, Contact().apply {
+    fun `build() without type maps to other`() {
+        val contact = Contact().apply {
             urls += LabeledProperty(Url("ftps://example.com"))
-        }, false).build().also { result ->
-            assertEquals(CommonDataKinds.Website.TYPE_OTHER, result[0].values[CommonDataKinds.Im.TYPE])
         }
+
+        val result = WebsiteBuilder(Uri.EMPTY, null, contact, false).build()
+
+        result[0].values[Website.TYPE] shouldBe Website.TYPE_OTHER
     }
 
     @Test
-    fun testType_Profile() {
-        WebsiteBuilder(Uri.EMPTY, null, Contact().apply {
+    fun `build() maps type profile`() {
+        val contact = Contact().apply {
             urls += LabeledProperty(Url("https://example.com").apply {
                 type = CustomType.Url.TYPE_PROFILE
             })
-        }, false).build().also { result ->
-            assertEquals(CommonDataKinds.Website.TYPE_PROFILE, result[0].values[CommonDataKinds.Im.TYPE])
         }
+
+        val result = WebsiteBuilder(Uri.EMPTY, null, contact, false).build()
+
+        result[0].values[Website.TYPE] shouldBe Website.TYPE_PROFILE
     }
 
     @Test
-    fun testType_Work() {
-        WebsiteBuilder(Uri.EMPTY, null, Contact().apply {
+    fun `build() maps type work`() {
+        val contact = Contact().apply {
             urls += LabeledProperty(Url("https://example.com").apply {
-                type = CustomType.WORK
+                type = UrlType.WORK
             })
-        }, false).build().also { result ->
-            assertEquals(CommonDataKinds.Website.TYPE_WORK, result[0].values[CommonDataKinds.Im.TYPE])
         }
+
+        val result = WebsiteBuilder(Uri.EMPTY, null, contact, false).build()
+
+        result[0].values[Website.TYPE] shouldBe Website.TYPE_WORK
     }
 
 }

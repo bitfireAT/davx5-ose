@@ -13,6 +13,10 @@ import java.util.logging.Logger
 
 class AndroidTimeZonesTest {
 
+    companion object {
+        private const val ICAL4J_INTERNAL_ZONE_PREFIX = "ical4j-local-"
+    }
+
     private val logger
         get() = Logger.getLogger(javaClass.name)
 
@@ -20,6 +24,11 @@ class AndroidTimeZonesTest {
     fun testAndroidTimeZonesAvailableInIcal4j() {
         val tzRegistry = TimeZoneRegistryFactory.getInstance().createRegistry()
         for (id in ZoneId.getAvailableZoneIds()) {
+            // ical4j registers a pool of internal zone IDs with java.time. They have no rules until
+            // ical4j allocates them to a registry (ical4j ≥ 4.5.1 throws a ZoneRulesException then).
+            if (id.startsWith(ICAL4J_INTERNAL_ZONE_PREFIX))
+                continue
+
             val name = ZoneId.of(id).getDisplayName(TextStyle.FULL, Locale.US)
             val info = tzRegistry.getTimeZone(id)
             if (info == null)

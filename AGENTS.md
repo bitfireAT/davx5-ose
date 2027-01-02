@@ -8,6 +8,10 @@ is shared and the core development always takes place in davx5-ose.
 
 > **Maintenance note for agents:** Keep this file (and `core/AGENTS.md`, `synctools/AGENTS.md`) up to date. When making changes that affect the structure described here — such as adding/removing Gradle modules, renaming packages, changing the DI framework, or replacing major dependencies — update the relevant file(s) as part of the same change. Only reflect genuinely significant structural changes; don't update for routine additions like new classes or minor refactors.
 
+## Temporary files
+
+Temporary files (design docs, plans, superpowers artefacts, etc.) go into @scratch/, not into `docs/` or other project directories.
+
 ## Committing and pull requests
 
 - When committing, always add a `Co-Authored-By` line to identify yourself as AI agent.
@@ -20,6 +24,8 @@ is shared and the core development always takes place in davx5-ose.
 Verify non-trivial assumptions about protocol behavior against the respective RFC (texts in `doc/`). Reference the RFC in code only for really non-trivial findings (e.g. `// RFC 9110 §9.3.4`) — sparingly, not for obvious things.
 
 ## Tests
+
+Normally, test only our own behavior. When we explicitly want to test certain Android or library behavior, put such tests in a dedicated behavior test class.
 
 Use Kotest for assertions only (`shouldBe`, `assertSoftly`, …); tests stay JUnit 4. Use the Kotest skill (ask user to install if not available). Use `assertSoftly(obj) { … }` only to group multiple checks on the same object.
 

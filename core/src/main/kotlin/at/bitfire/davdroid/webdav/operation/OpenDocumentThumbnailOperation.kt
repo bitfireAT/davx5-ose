@@ -4,59 +4,58 @@
 
 package at.bitfire.davdroid.webdav.operation
 
-import android.content.Context
 import android.content.res.AssetFileDescriptor
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.Point
-import android.media.ThumbnailUtils
 import android.net.ConnectivityManager
 import android.os.CancellationSignal
 import android.os.ParcelFileDescriptor
-import androidx.core.content.getSystemService
 import at.bitfire.davdroid.db.AppDatabase
 import at.bitfire.davdroid.db.WebDavDocument
-import at.bitfire.davdroid.webdav.DavHttpClientBuilder
 import at.bitfire.davdroid.webdav.cache.ThumbnailCache
-import dagger.hilt.android.qualifiers.ApplicationContext
-import io.ktor.client.request.header
-import io.ktor.client.request.prepareGet
-import io.ktor.client.statement.bodyAsChannel
-import io.ktor.http.ContentType
-import io.ktor.http.HttpHeaders
-import io.ktor.http.isSuccess
-import io.ktor.utils.io.jvm.javaio.toInputStream
+import at.bitfire.davdroid.webdav.thumbnail.ThumbnailProvider
+import at.bitfire.davdroid.webdav.thumbnail.ThumbnailProviderRegistry
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.withTimeout
-import java.io.ByteArrayOutputStream
 import java.io.FileNotFoundException
 import java.util.logging.Level
 import java.util.logging.Logger
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
-import kotlin.use
 
-class OpenDocumentThumbnailOperation @Inject constructor(
-    @ApplicationContext private val context: Context,
-    private val db: AppDatabase,
-    private val davClientBuilder: DavHttpClientBuilder,
+class OpenDocumentThumbnailOperation internal constructor(
+    private val connectivityManager: ConnectivityManager,
+    db: AppDatabase,
+    private val providers: List<ThumbnailProvider>,
     private val logger: Logger,
     private val thumbnailCache: ThumbnailCache
 ) {
 
+    @Inject
+    constructor(
+        connectivityManager: ConnectivityManager,
+        db: AppDatabase,
+        logger: Logger,
+        thumbnailCache: ThumbnailCache,
+        thumbnailProviderRegistry: ThumbnailProviderRegistry
+    ) : this(connectivityManager, db, thumbnailProviderRegistry.providers, logger, thumbnailCache)
+
     private val documentDao = db.webDavDocumentDao()
 
+    /**
+     * Opens a cached thumbnail or generates it using a supporting provider.
+     *
+     * @param documentId ID of the document
+     * @param sizeHint   preferred thumbnail size
+     * @param signal     cancellation signal; null is rejected
+     * @return thumbnail file descriptor, or null if no thumbnail is available
+     */
     suspend operator fun invoke(
         documentId: String,
         sizeHint: Point,
         signal: CancellationSignal?
     ): AssetFileDescriptor? {
         logger.info("openDocumentThumbnail documentId=$documentId sizeHint=$sizeHint signal=$signal")
-
-        // don't download the large images just to create a thumbnail on metered networks
-        val connectivityManager = context.getSystemService<ConnectivityManager>()!!
-        if (connectivityManager.isActiveNetworkMetered)
-            return null
 
         if (signal == null) {
             logger.warning("openDocumentThumbnail without cancellationSignal causes too much problems, please fix calling app")
@@ -84,11 +83,28 @@ class OpenDocumentThumbnailOperation @Inject constructor(
         return null
     }
 
-    private suspend fun createThumbnail(doc: WebDavDocument, sizeHint: Point, signal: CancellationSignal): ByteArray? =
-        try {
+    private suspend fun createThumbnail(doc: WebDavDocument, sizeHint: Point, signal: CancellationSignal): ByteArray? {
+        // avoid background data usage when data saver is enabled
+        if (connectivityManager.restrictBackgroundStatus == ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED)
+            return null
+
+        return try {
             withTimeout(THUMBNAIL_TIMEOUT_MS.milliseconds) {
                 val thumbnail = async {
-                    downloadAndCreateThumbnail(doc, db, sizeHint)
+                    // ask supporting providers in order of preference; a failing provider doesn't stop the others
+                    for (provider in providers)
+                        try {
+                            if (provider.supports(doc))
+                                provider.getThumbnail(doc, sizeHint)?.let { thumbnail ->
+                                    logger.fine("Got thumbnail for #${doc.id} from ${provider.javaClass.simpleName}")
+                                    return@async thumbnail
+                                }
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            logger.log(Level.WARNING, "${provider.javaClass.simpleName} couldn't get thumbnail", e)
+                        }
+                    null
                 }
                 signal.setOnCancelListener {
                     logger.fine("Cancelling thumbnail generation for #${doc.id}")
@@ -100,38 +116,7 @@ class OpenDocumentThumbnailOperation @Inject constructor(
             logger.log(Level.WARNING, "Couldn't generate thumbnail", e)
             null
         }
-
-    private suspend fun downloadAndCreateThumbnail(doc: WebDavDocument, db: AppDatabase, sizeHint: Point): ByteArray? =
-        davClientBuilder
-            .build(doc.mountId, logBody = false)
-            .use { httpClient ->
-                val url = doc.toKtorUrl(db)
-                try {
-                    httpClient.prepareGet(url) {
-                        header(HttpHeaders.Accept, ContentType.Image.Any.toString())
-                    }.execute { response ->
-                        if (response.status.isSuccess()) {
-                            val imageStream = response.bodyAsChannel().toInputStream()
-                            BitmapFactory.decodeStream(imageStream)?.let { bitmap ->
-                                /* Now the whole decoded input bitmap is in memory. This could be improved in the future:
-                                1. By writing the input bitmap to a temporary file, and extracting the thumbnail from that file.
-                                2. By using a dedicated image loading library it could be possible to only extract potential
-                                   embedded thumbnails and thus save network traffic. */
-                                val thumb = ThumbnailUtils.extractThumbnail(bitmap, sizeHint.x, sizeHint.y)
-                                val baos = ByteArrayOutputStream()
-                                thumb.compress(Bitmap.CompressFormat.JPEG, 95, baos)
-                                baos.toByteArray()
-                            }
-                        } else {
-                            logger.warning("Couldn't download image for thumbnail (${response.status})")
-                            null
-                        }
-                    }
-                } catch (e: Exception) {
-                    logger.log(Level.WARNING, "Couldn't download image for thumbnail", e)
-                    null
-                }
-            }
+    }
 
 
     companion object {

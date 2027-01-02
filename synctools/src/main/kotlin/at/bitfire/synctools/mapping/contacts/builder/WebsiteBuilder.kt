@@ -9,6 +9,7 @@ import android.provider.ContactsContract.CommonDataKinds.Website
 import at.bitfire.synctools.mapping.contacts.Contact
 import at.bitfire.synctools.storage.BatchOperation
 import at.bitfire.synctools.vcard.property.CustomType
+import ezvcard.parameter.UrlType
 import java.util.LinkedList
 
 class WebsiteBuilder(dataRowUri: Uri, rawContactId: Long?, contact: Contact, readOnly: Boolean)
@@ -27,13 +28,13 @@ class WebsiteBuilder(dataRowUri: Uri, rawContactId: Long?, contact: Contact, rea
                 typeCode = Website.TYPE_CUSTOM
                 typeLabel = labeledUrl.label
             } else
-                typeCode = when (url.type?.lowercase()) {
+                typeCode = when (url.type) {
                     CustomType.Url.TYPE_HOMEPAGE -> Website.TYPE_HOMEPAGE
                     CustomType.Url.TYPE_BLOG ->     Website.TYPE_BLOG
                     CustomType.Url.TYPE_PROFILE ->  Website.TYPE_PROFILE
                     CustomType.Url.TYPE_FTP ->      Website.TYPE_FTP
-                    CustomType.HOME ->              Website.TYPE_HOME
-                    CustomType.WORK ->              Website.TYPE_WORK
+                    UrlType.HOME ->                 Website.TYPE_HOME
+                    UrlType.WORK ->                 Website.TYPE_WORK
                     else ->                         Website.TYPE_OTHER
                 }
 
