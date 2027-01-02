@@ -198,7 +198,7 @@ class AndroidAccountProvider @Inject constructor(
                     try {
                         val store = localCalendarStore.get()
                         store.acquireLocalStorageClient(true)?.use { client ->
-                            store.updateAccount(account, newAccount, client)
+                            store.updateOwner(account, newAccount, client)
                         }
                     } catch (e: Exception) {
                         logger.log(Level.WARNING, "Couldn't change calendars to renamed account", e)
@@ -207,7 +207,7 @@ class AndroidAccountProvider @Inject constructor(
                     try {
                         val store = tasksAppManager.get().getDataStore()
                         store?.acquireLocalStorageClient(true)?.use { client ->
-                            store.updateAccount(account, newAccount, client)
+                            store.updateOwner(account, newAccount, client)
                         }
                     } catch (e: Exception) {
                         logger.log(Level.WARNING, "Couldn't change task lists to renamed account", e)

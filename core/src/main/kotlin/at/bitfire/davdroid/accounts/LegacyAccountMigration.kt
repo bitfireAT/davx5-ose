@@ -94,12 +94,12 @@ class LegacyAccountMigration @Inject constructor(
     @WorkerThread
     private fun moveContentProviderData(oldAccount: Account, newAccount: Account) {
         localCalendarStore.acquireLocalStorageClient(true)?.use { client ->
-            localCalendarStore.updateAccount(oldAccount, newAccount, client)
+            localCalendarStore.updateOwner(oldAccount, newAccount, client)
         }
 
         val store = tasksAppManager.getDataStore()
         store?.acquireLocalStorageClient(true)?.use { client ->
-            store.updateAccount(oldAccount, newAccount, client)
+            store.updateOwner(oldAccount, newAccount, client)
         }
     }
 

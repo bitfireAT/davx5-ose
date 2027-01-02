@@ -4,11 +4,14 @@
 
 package at.bitfire.davdroid.resource.local
 
+import android.accounts.Account
 import at.bitfire.dav4jvm.ktor.toUrlOrNull
 import at.bitfire.davdroid.accounts.AccountId
+import at.bitfire.davdroid.accounts.AndroidAccountManager
 import at.bitfire.davdroid.db.Collection
 import at.bitfire.davdroid.sync.TasksAppManager
 import at.bitfire.synctools.storage.LocalStorageClient
+import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.impl.annotations.MockK
 import io.mockk.junit4.MockKRule
@@ -34,7 +37,13 @@ class LocalChangesCounterTest {
     lateinit var addressBookStore: LocalAddressBookStore
 
     @MockK
+    lateinit var androidAccountManager: AndroidAccountManager
+
+    @MockK
     lateinit var calendarStore: LocalCalendarStore
+
+    @MockK
+    lateinit var systemAccount: Account
 
     @MockK
     lateinit var tasksAppManager: TasksAppManager
@@ -48,9 +57,11 @@ class LocalChangesCounterTest {
 
     @Before
     fun setUp() {
+        every { androidAccountManager.getAndroidAccount(accountId) } returns systemAccount
         every { tasksAppManager.getDataStore() } returns null
 
         counter = LocalChangesCounter(
+            androidAccountManager = androidAccountManager,
             ioDispatcher = testDispatcher,
             localAddressBookStore = { addressBookStore },
             localCalendarStore = { calendarStore },
@@ -62,7 +73,7 @@ class LocalChangesCounterTest {
 
     @Test
     fun `countUnsyncedChanges() for address book sums modified and deleted entries`() = runTest(testDispatcher) {
-        val client = mockStore(addressBookStore, modified = 2, deleted = 3)
+        val client = mockStore(addressBookStore, accountId, modified = 2, deleted = 3)
 
         val result = counter.countUnsyncedChanges(accountId, collection(Collection.TYPE_ADDRESSBOOK))
 
@@ -72,8 +83,8 @@ class LocalChangesCounterTest {
 
     @Test
     fun `countUnsyncedChanges() for calendar also counts tasks app entries`() = runTest(testDispatcher) {
-        mockStore(calendarStore, modified = 1, deleted = 0)
-        mockStore(taskListStore, modified = 0, deleted = 4)
+        mockStore(calendarStore, systemAccount, modified = 1, deleted = 0)
+        mockStore(taskListStore, systemAccount, modified = 0, deleted = 4)
         every { tasksAppManager.getDataStore() } returns taskListStore
 
         val result = counter.countUnsyncedChanges(accountId, collection(Collection.TYPE_CALENDAR))
@@ -83,7 +94,7 @@ class LocalChangesCounterTest {
 
     @Test
     fun `countUnsyncedChanges() skips data stores that can't be accessed`() = runTest(testDispatcher) {
-        mockStore(calendarStore, modified = 1, deleted = 1)
+        mockStore(calendarStore, systemAccount, modified = 1, deleted = 1)
         every { taskListStore.acquireLocalStorageClient(any()) } returns null
         every { taskListStore.authority } returns "tasks"
         every { tasksAppManager.getDataStore() } returns taskListStore
@@ -91,6 +102,16 @@ class LocalChangesCounterTest {
         val result = counter.countUnsyncedChanges(accountId, collection(Collection.TYPE_CALENDAR))
 
         assertEquals(2, result)
+    }
+
+    @Test
+    fun `countUnsyncedChanges() for calendar without system account returns 0`() = runTest(testDispatcher) {
+        mockStore(calendarStore, systemAccount, modified = 1, deleted = 1)
+        every { androidAccountManager.getAndroidAccount(accountId) } returns null
+
+        val result = counter.countUnsyncedChanges(accountId, collection(Collection.TYPE_CALENDAR))
+
+        result shouldBe 0
     }
 
     @Test
@@ -121,8 +142,9 @@ class LocalChangesCounterTest {
         url = "https://example.com/collection/".toUrlOrNull()!!
     )
 
-    private inline fun <reified T : LocalCollection<*>> mockStore(
-        store: LocalDataStore<T>,
+    private inline fun <reified T : LocalCollection<*>, OwnerT : Any> mockStore(
+        store: LocalDataStore<T, OwnerT>,
+        owner: OwnerT,
         modified: Int,
         deleted: Int
     ): LocalStorageClient {
@@ -132,7 +154,7 @@ class LocalChangesCounterTest {
             every { countDeleted() } returns deleted
         }
         every { store.acquireLocalStorageClient(any()) } returns client
-        every { store.getByDbCollectionId(accountId, client, COLLECTION_ID) } returns localCollection
+        every { store.getByDbCollectionId(owner, client, COLLECTION_ID) } returns localCollection
         return client
     }
 

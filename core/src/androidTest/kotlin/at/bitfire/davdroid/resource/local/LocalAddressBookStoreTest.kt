@@ -20,6 +20,8 @@ import at.bitfire.synctools.storage.LocalStorageClient
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.impl.annotations.RelaxedMockK
 import io.mockk.junit4.MockKRule
@@ -148,7 +150,7 @@ class LocalAddressBookStoreTest {
             every { url } returns "https://example.com/addressbook/funnyfriends/".toUrl()
             every { readOnly() } returns true
         }
-        val addrBook = localAddressBookStore.create(client, collection)!!
+        val addrBook = localAddressBookStore.create(accountId, client, collection)!!
         assertEquals(Account("funnyfriends (Test Account) #1", addressBookAccountType), addrBook.addressBookAccount)
         assertTrue(addrBook.readOnly)
     }
@@ -162,7 +164,7 @@ class LocalAddressBookStoreTest {
             every { readOnly() } returns false
         }
 
-        val addrBook = localAddressBookStore.create(client, collection)!!
+        val addrBook = localAddressBookStore.create(accountId, client, collection)!!
         assertEquals(Account("funnyfriends (Test Account) #1", addressBookAccountType), addrBook.addressBookAccount)
         assertFalse(addrBook.readOnly)
     }
@@ -186,6 +188,19 @@ class LocalAddressBookStoreTest {
 
         assertEquals(1, result.size)
         assertEquals(addressBookAccount, result.first().addressBookAccount)
+    }
+
+
+    @Test
+    fun test_updateOwner_movesAddressBooksToNewOwner() {
+        val id = db.dbAccountDao().insertBlocking(DbAccount(name = "new owner", systemAccountId = "newOwnerSystemId"))
+        val newOwner = DbAccountId(id)
+        addressBookAccountManager.create(accountId, addressBookAccount.name, collectionId = 1)
+
+        localAddressBookStore.updateOwner(accountId, newOwner)
+
+        localAddressBookStore.getAddressBookAccounts(accountId).shouldBeEmpty()
+        localAddressBookStore.getAddressBookAccounts(newOwner) shouldBe listOf(addressBookAccount)
     }
 
 

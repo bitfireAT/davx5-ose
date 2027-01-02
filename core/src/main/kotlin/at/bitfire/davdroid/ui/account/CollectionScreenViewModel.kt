@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import at.bitfire.davdroid.accounts.AccountId
+import at.bitfire.davdroid.accounts.AndroidAccountManager
 import at.bitfire.davdroid.db.AppDatabase
 import at.bitfire.davdroid.db.Collection
 import at.bitfire.davdroid.di.qualifier.ApplicationScope
@@ -23,10 +24,12 @@ import at.bitfire.davdroid.repository.AccountRepository
 import at.bitfire.davdroid.repository.DavCollectionRepository
 import at.bitfire.davdroid.repository.DavServiceRepository
 import at.bitfire.davdroid.repository.DavSyncStatsRepository
+import at.bitfire.davdroid.resource.local.AppAccountDataStore
 import at.bitfire.davdroid.resource.local.LocalAddressBookStore
 import at.bitfire.davdroid.resource.local.LocalCalendarStore
 import at.bitfire.davdroid.resource.local.LocalChangesCounter
 import at.bitfire.davdroid.resource.local.LocalDataStore
+import at.bitfire.davdroid.resource.local.SystemAccountDataStore
 import at.bitfire.davdroid.settings.AccountSettingsFactory
 import at.bitfire.davdroid.settings.Settings
 import at.bitfire.davdroid.settings.SettingsManager
@@ -66,6 +69,7 @@ class CollectionScreenViewModel @AssistedInject constructor(
     @ApplicationContext val context: Context,
     private val accountRepository: AccountRepository,
     private val accountSettingsFactory: AccountSettingsFactory,
+    private val androidAccountManager: AndroidAccountManager,
     @ApplicationScope private val applicationScope: CoroutineScope,
     @Assisted val collectionId: Long,
     private val collectionRepository: DavCollectionRepository,
@@ -300,7 +304,7 @@ class CollectionScreenViewModel @AssistedInject constructor(
 
     private fun observeLocalDataStore(
         accountId: AccountId,
-        localDataStore: LocalDataStore<*>,
+        localDataStore: LocalDataStore<*, *>,
         watchUris: List<Uri>
     ): Flow<LocalItemsCount?> = callbackFlow {
         val client = try {
@@ -319,7 +323,16 @@ class CollectionScreenViewModel @AssistedInject constructor(
         }
 
         fun queryAndSend() {
-            val count = localDataStore.getByDbCollectionId(accountId, client, collectionId)?.let { store ->
+            val localCollection = when (localDataStore) {
+                is AppAccountDataStore ->
+                    localDataStore.getByDbCollectionId(accountId, client, collectionId)
+                is SystemAccountDataStore ->
+                    // look up at every query because the system account may be created while the screen is open
+                    androidAccountManager.getAndroidAccount(accountId)?.let { systemAccount ->
+                        localDataStore.getByDbCollectionId(systemAccount, client, collectionId)
+                    }
+            }
+            val count = localCollection?.let { store ->
                 LocalItemsCount(
                     contentProviderName = getProviderAppName(localDataStore.authority),
                     total = store.countAll(),

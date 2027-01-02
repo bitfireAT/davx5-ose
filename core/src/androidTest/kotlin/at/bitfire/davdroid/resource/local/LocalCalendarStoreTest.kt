@@ -59,7 +59,7 @@ class LocalCalendarStoreTest {
 
     @After
     fun tearDown() {
-        // Plain URI without account parameters: updateAccount() may have moved the calendar
+        // Plain URI without account parameters: updateOwner() may have moved the calendar
         // to newAccount, and the provider filters deletes by the URI's account parameters.
         client.delete(ContentUris.withAppendedId(Calendars.CONTENT_URI, calendarId), null, null)
         client.close()
@@ -67,10 +67,10 @@ class LocalCalendarStoreTest {
 
 
     @Test
-    fun testUpdateAccount_updatesOwnerAccount() {
+    fun testUpdateOwner_updatesOwnerAccount() {
         getOwnerAccount() shouldBe oldAccount.name
 
-        localCalendarStore.updateAccount(oldAccount, newAccount, client)
+        localCalendarStore.updateOwner(oldAccount, newAccount, client)
 
         getOwnerAccount() shouldBe newAccount.name
     }

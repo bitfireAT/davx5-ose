@@ -15,6 +15,7 @@ import at.bitfire.davdroid.repository.DavCollectionRepository
 import at.bitfire.davdroid.repository.DavServiceRepository
 import at.bitfire.davdroid.resource.local.LocalCollection
 import at.bitfire.davdroid.resource.local.LocalDataStore
+import at.bitfire.davdroid.settings.AccountSettingsFactory
 import at.bitfire.davdroid.sync.account.InvalidAccountException
 import at.bitfire.synctools.storage.LocalStorageClient
 import at.bitfire.synctools.storage.LocalStorageException
@@ -39,7 +40,7 @@ import kotlin.jvm.optionals.getOrNull
  * @param syncResult    synchronization result, to be modified during sync
  * @param settings      snapshot of the account settings relevant for this sync run
  */
-abstract class Syncer<StoreType: LocalDataStore<CollectionType>, CollectionType: LocalCollection<*>>(
+abstract class Syncer<CollectionT: LocalCollection<*>, OwnerT: Any>(
     protected val accountId: AccountId,
     protected val systemAccount: Account,
     protected val resync: ResyncType?,
@@ -47,7 +48,13 @@ abstract class Syncer<StoreType: LocalDataStore<CollectionType>, CollectionType:
     protected val settings: SyncSettings
 ): Closeable {
 
-    abstract val dataStore: StoreType
+    abstract val dataStore: LocalDataStore<CollectionT, OwnerT>
+
+    /** owner of the local collections, as required by [dataStore] */
+    protected abstract val dataStoreOwner: OwnerT
+
+    @Inject
+    lateinit var accountSettingsFactory: AccountSettingsFactory
 
     @Inject @ApplicationContext
     lateinit var context: Context
@@ -100,7 +107,7 @@ abstract class Syncer<StoreType: LocalDataStore<CollectionType>, CollectionType:
 
         // Find collections in database and provider which should be synced (are sync-enabled)
         val dbCollections = getSyncEnabledCollections()
-        val localCollections = dataStore.getAll(accountId, client)
+        val localCollections = dataStore.getAll(dataStoreOwner, client)
 
         // Create/update/delete local collections according to DB
         val updatedLocalCollections = updateCollections(client, localCollections, dbCollections)
@@ -142,9 +149,12 @@ abstract class Syncer<StoreType: LocalDataStore<CollectionType>, CollectionType:
     @VisibleForTesting
     internal suspend fun updateCollections(
         client: LocalStorageClient,
-        localCollections: List<CollectionType>,
+        localCollections: List<CollectionT>,
         dbCollections: Map<Long, Collection>
-    ): List<CollectionType> {
+    ): List<CollectionT> {
+        // load settings first, so that nothing is changed when the account doesn't exist anymore
+        val accountSettings = accountSettingsFactory.create(accountId)
+
         // create mutable copies of input
         val updatedLocalCollections = localCollections.toMutableList()
         val newDbCollections = dbCollections.toMutableMap()
@@ -167,7 +177,7 @@ abstract class Syncer<StoreType: LocalDataStore<CollectionType>, CollectionType:
                     "Updating local collection {0} with {1}",
                     arrayOf(localCollection.dbCollectionId, dbCollection)
                 )
-                dataStore.update(accountId, client, localCollection, dbCollection)
+                dataStore.update(accountSettings, client, localCollection, dbCollection)
                 newDbCollections -= dbCollection.id
             }
         }
@@ -196,9 +206,9 @@ abstract class Syncer<StoreType: LocalDataStore<CollectionType>, CollectionType:
     internal suspend fun createLocalCollections(
         client: LocalStorageClient,
         dbCollections: List<Collection>
-    ): List<CollectionType> =
+    ): List<CollectionT> =
         dbCollections.map { collection ->
-            dataStore.create(client, collection)
+            dataStore.create(dataStoreOwner, client, collection)
                 ?: throw IllegalStateException("Couldn't create local collection for $collection")
         }
 
@@ -212,7 +222,7 @@ abstract class Syncer<StoreType: LocalDataStore<CollectionType>, CollectionType:
     @VisibleForTesting
     internal suspend fun syncCollectionContents(
         client: LocalStorageClient,
-        localCollections: List<CollectionType>,
+        localCollections: List<CollectionT>,
         dbCollections: Map<Long, Collection>
     ) {
         for (localCollection in localCollections) {
@@ -260,7 +270,7 @@ abstract class Syncer<StoreType: LocalDataStore<CollectionType>, CollectionType:
      */
     abstract suspend fun syncCollection(
         client: LocalStorageClient,
-        localCollection: CollectionType,
+        localCollection: CollectionT,
         remoteCollectionInfo: Collection
     )
 

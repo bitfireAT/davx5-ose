@@ -166,7 +166,7 @@ class LegacyAccountMigrationTest {
             ?: error("Couldn't acquire LocalStorageClient")
 
         localStorageClient.use {
-            localCalendarStore.create(localStorageClient, collection)
+            localCalendarStore.create(legacyAccount(), localStorageClient, collection)
         }
     }
 
@@ -175,7 +175,7 @@ class LegacyAccountMigrationTest {
             ?: error("Couldn't acquire LocalStorageClient")
 
         localStorageClient.use {
-            localAddressBookStore.create(localStorageClient, cardDavCollection)
+            localAddressBookStore.create(LegacyAccount(legacyAccount()), localStorageClient, cardDavCollection)
         }
     }
 
@@ -184,8 +184,9 @@ class LegacyAccountMigrationTest {
     }
 
     private fun getLocalCalendarByCollectionId(accountId: AccountId, collectionId: Long): LocalCalendar? {
+        val account = androidAccountManager.getAndroidAccount(accountId)!!
         return localCalendarStore.acquireLocalStorageClient()!!.use { client ->
-            localCalendarStore.getByDbCollectionId(accountId, client, collectionId)
+            localCalendarStore.getByDbCollectionId(account, client, collectionId)
         }
     }
 

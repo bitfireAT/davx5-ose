@@ -293,7 +293,10 @@ class AccountRepository @Inject internal constructor(
 
                 try {
                     // update address books
-                    localAddressBookStore.get().updateAccount(oldAccount, newAccount, null)
+                    localAddressBookStore.get().updateOwner(
+                        oldOwner = oldAccountId,
+                        newOwner = LegacyAccount(newAccount)
+                    )
                 } catch (e: Exception) {
                     logger.log(Level.WARNING, "Couldn't change address books to renamed account", e)
                 }
@@ -302,7 +305,7 @@ class AccountRepository @Inject internal constructor(
                     // update calendar events
                     val store = localCalendarStore.get()
                     store.acquireLocalStorageClient(true)?.use { client ->
-                        store.updateAccount(oldAccount, newAccount, client)
+                        store.updateOwner(oldAccount, newAccount, client)
                     }
                 } catch (e: Exception) {
                     logger.log(Level.WARNING, "Couldn't change calendars to renamed account", e)
@@ -312,7 +315,7 @@ class AccountRepository @Inject internal constructor(
                     // update account_name of local tasks
                     val store = tasksAppManager.get().getDataStore()
                     store?.acquireLocalStorageClient(true)?.use { client ->
-                        store.updateAccount(oldAccount, newAccount, client)
+                        store.updateOwner(oldAccount, newAccount, client)
                     }
                 } catch (e: Exception) {
                     logger.log(Level.WARNING, "Couldn't change task lists to renamed account", e)

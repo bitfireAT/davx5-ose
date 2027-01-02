@@ -9,7 +9,10 @@ import android.os.DeadObjectException
 import at.bitfire.davdroid.accounts.AccountId
 import at.bitfire.davdroid.accounts.LegacyAccount
 import at.bitfire.davdroid.db.Collection
-import at.bitfire.davdroid.resource.local.LocalDataStore
+import at.bitfire.davdroid.resource.local.SystemAccountDataStore
+import at.bitfire.davdroid.settings.AccountSettings
+import at.bitfire.davdroid.settings.AccountSettingsFactory
+import at.bitfire.davdroid.sync.account.InvalidAccountException
 import at.bitfire.synctools.storage.LocalStorageClient
 import at.bitfire.synctools.storage.LocalStorageException
 import io.kotest.assertions.throwables.shouldThrow
@@ -49,13 +52,17 @@ class SyncerTest {
 
     private val systemAccount = Account("test", "test")
     private val accountId = LegacyAccount(systemAccount)
+    private val accountSettings: AccountSettings = mockk()
+    private val accountSettingsFactory: AccountSettingsFactory = mockk {
+        coEvery { create(accountId, any()) } returns accountSettings
+    }
 
     @SpyK
     @InjectMockKs
     var syncer = TestSyncer(accountId, systemAccount, null, syncResult, SyncSettingsFixtures.default(), dataStore).apply {
-        /* Dependencies that are only used by invoke(). They have to be set before the spy is created, because
-        the spy only gets a copy of the fields, while the lazy syncNotificationManager still resolves them
-        on the original object. */
+        /* Dependencies have to be set before the spy is created, because the spy only gets a copy of the fields,
+        while the lazy syncNotificationManager still resolves them on the original object. */
+        accountSettingsFactory = this@SyncerTest.accountSettingsFactory
         syncNotificationManagerFactory = mockk(relaxed = true)
         syncValidator = Optional.empty()
     }
@@ -111,10 +118,22 @@ class SyncerTest {
 
         // Should update the localCollection if it exists
         val result = syncer.updateCollections(client, listOf(localCollection), dbCollections)
-        verify(exactly = 1) { dataStore.update(accountId, client, localCollection, dbCollection) }
+        verify(exactly = 1) { dataStore.update(accountSettings, client, localCollection, dbCollection) }
 
         // Updated local collection list should be same as input
         assertArrayEquals(arrayOf(localCollection), result.toTypedArray())
+    }
+
+    @Test
+    fun testUpdateCollections_accountDeleted_changesNothing() = runTest {
+        val localCollection = mockk<LocalTestCollection> { every { dbCollectionId } returns 0L }
+        coEvery { accountSettingsFactory.create(accountId, any()) } throws InvalidAccountException(accountId)
+
+        shouldThrow<InvalidAccountException> {
+            syncer.updateCollections(client, listOf(localCollection), emptyMap())
+        }
+        verify(exactly = 0) { dataStore.delete(any()) }
+        coVerify(exactly = 0) { dataStore.create(any(), any(), any()) }
     }
 
     @Test
@@ -142,7 +161,7 @@ class SyncerTest {
     fun testCreateLocalCollections() = runTest {
         val localCollection = mockk<LocalTestCollection>()
         val dbCollection = mockk<Collection>()
-        coEvery { dataStore.create(client, dbCollection) } returns localCollection
+        coEvery { dataStore.create(systemAccount, client, dbCollection) } returns localCollection
 
         // Should return list of newly created local collections
         val result = syncer.createLocalCollections(client, listOf(dbCollection))
@@ -235,10 +254,12 @@ class SyncerTest {
         syncResult: SyncResult,
         settings: SyncSettings,
         theDataStore: LocalTestStore
-    ) : Syncer<LocalTestStore, LocalTestCollection>(accountId, systemAccount, resyncType, syncResult, settings) {
+    ) : Syncer<LocalTestCollection, Account>(accountId, systemAccount, resyncType, syncResult, settings) {
 
         override val dataStore: LocalTestStore =
             theDataStore
+
+        override val dataStoreOwner = systemAccount
 
         override val serviceType: String
             get() = throw NotImplementedError()
@@ -259,7 +280,7 @@ class SyncerTest {
 
     }
 
-    class LocalTestStore : LocalDataStore<LocalTestCollection> {
+    class LocalTestStore : SystemAccountDataStore<LocalTestCollection> {
 
         override val authority: String
             get() = throw NotImplementedError()
@@ -269,6 +290,7 @@ class SyncerTest {
         }
 
         override suspend fun create(
+            owner: Account,
             client: LocalStorageClient,
             fromCollection: Collection
         ): LocalTestCollection? {
@@ -276,14 +298,14 @@ class SyncerTest {
         }
 
         override fun getAll(
-            accountId: AccountId,
+            owner: Account,
             client: LocalStorageClient
         ): List<LocalTestCollection> {
             throw NotImplementedError()
         }
 
         override fun getByDbCollectionId(
-            accountId: AccountId,
+            owner: Account,
             client: LocalStorageClient,
             dbCollectionId: Long
         ): LocalTestCollection? {
@@ -291,7 +313,7 @@ class SyncerTest {
         }
 
         override fun update(
-            accountId: AccountId,
+            accountSettings: AccountSettings,
             client: LocalStorageClient,
             localCollection: LocalTestCollection,
             fromCollection: Collection
@@ -303,7 +325,7 @@ class SyncerTest {
             throw NotImplementedError()
         }
 
-        override fun updateAccount(oldAccount: Account, newAccount: Account, client: LocalStorageClient?) {
+        override fun updateOwner(oldOwner: Account, newOwner: Account, client: LocalStorageClient) {
             throw NotImplementedError()
         }
 

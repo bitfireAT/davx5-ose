@@ -15,12 +15,8 @@ import android.provider.CalendarContract.Events
 import android.provider.CalendarContract.Reminders
 import androidx.core.content.contentValuesOf
 import at.bitfire.davdroid.Constants
-import at.bitfire.davdroid.accounts.AccountId
-import at.bitfire.davdroid.accounts.AndroidAccountManager
 import at.bitfire.davdroid.db.Collection
-import at.bitfire.davdroid.repository.AccountRepository
-import at.bitfire.davdroid.repository.DavServiceRepository
-import at.bitfire.davdroid.settings.AccountSettingsFactory
+import at.bitfire.davdroid.settings.AccountSettings
 import at.bitfire.davdroid.util.DavUtils.extractCollectionName
 import at.bitfire.synctools.storage.LocalStorageClient
 import at.bitfire.synctools.storage.calendar.AndroidCalendarProvider
@@ -34,12 +30,8 @@ import javax.inject.Inject
 
 class LocalCalendarStore @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val accountRepository: AccountRepository,
-    private val accountSettingsFactory: AccountSettingsFactory,
-    private val androidAccountManager: AndroidAccountManager,
-    private val logger: Logger,
-    private val serviceRepository: DavServiceRepository
-): LocalDataStore<LocalCalendar> {
+    private val logger: Logger
+): SystemAccountDataStore<LocalCalendar> {
 
     override val authority: String
         get() = CalendarContract.AUTHORITY
@@ -60,12 +52,7 @@ class LocalCalendarStore @Inject constructor(
         }
     }
 
-    override suspend fun create(client: LocalStorageClient, fromCollection: Collection): LocalCalendar {
-        val service = serviceRepository.get(fromCollection.serviceId)
-            ?: throw IllegalArgumentException("Couldn't fetch DB service from collection")
-        val accountId = accountRepository.getAccountIdFromService(service)
-        val account = androidAccountManager.getAndroidAccountOrThrow(accountId)
-
+    override suspend fun create(owner: Account, client: LocalStorageClient, fromCollection: Collection): LocalCalendar {
         // If the collection doesn't have a color, use a default color.
         val collectionWithColor =
             if (fromCollection.color != null)
@@ -78,12 +65,12 @@ class LocalCalendarStore @Inject constructor(
             withColor = true
         ).apply {
             // ACCOUNT_NAME and ACCOUNT_TYPE are required (see docs)! If it's missing, other apps will crash.
-            put(Calendars.ACCOUNT_NAME, account.name)
-            put(Calendars.ACCOUNT_TYPE, account.type)
+            put(Calendars.ACCOUNT_NAME, owner.name)
+            put(Calendars.ACCOUNT_TYPE, owner.type)
 
             // Email address for scheduling. Used by the calendar provider to determine whether the
             // user is ORGANIZER/ATTENDEE for a certain event.
-            put(Calendars.OWNER_ACCOUNT, account.name)
+            put(Calendars.OWNER_ACCOUNT, owner.name)
 
             // flag as visible & syncable at creation, might be changed by user at any time
             put(Calendars.VISIBLE, 1)
@@ -91,37 +78,35 @@ class LocalCalendarStore @Inject constructor(
         }
 
         logger.info("Adding local calendar: $values")
-        val provider = AndroidCalendarProvider(account, client)
+        val provider = AndroidCalendarProvider(owner, client)
         return LocalCalendar(provider.createAndGetCalendar(values))
     }
 
-    override fun getAll(accountId: AccountId, client: LocalStorageClient): List<LocalCalendar> {
-        val account = androidAccountManager.getAndroidAccountOrThrow(accountId)
-        return AndroidCalendarProvider(account, client)
+    override fun getAll(owner: Account, client: LocalStorageClient): List<LocalCalendar> {
+        return AndroidCalendarProvider(owner, client)
             .findCalendars("${Calendars.SYNC_EVENTS}!=0", null)
             .map { androidCalendar -> LocalCalendar(androidCalendar) }
     }
 
     override fun getByDbCollectionId(
-        accountId: AccountId,
+        owner: Account,
         client: LocalStorageClient,
         dbCollectionId: Long
     ): LocalCalendar? {
-        val account = androidAccountManager.getAndroidAccount(accountId) ?: return null
-        return AndroidCalendarProvider(account, client)
+        return AndroidCalendarProvider(owner, client)
             .findFirstCalendar("${Calendars._SYNC_ID}=?", arrayOf(dbCollectionId.toString()))
             ?.let { androidCalendar -> LocalCalendar(androidCalendar) }
     }
 
     override fun update(
-        accountId: AccountId,
+        accountSettings: AccountSettings,
         client: LocalStorageClient,
         localCollection: LocalCalendar,
         fromCollection: Collection
     ) {
         val values = valuesFromCollectionInfo(
             info = fromCollection,
-            withColor = useManagedCalendarColors(accountId)
+            withColor = accountSettings.getManageCalendarColors()
         )
 
         logger.log(Level.FINE, "Updating local calendar {0}: {1}", arrayOf(fromCollection.url, values))
@@ -129,11 +114,6 @@ class LocalCalendarStore @Inject constructor(
         val provider = AndroidCalendarProvider(androidCalendar.account, client)
 
         provider.updateCalendar(androidCalendar.id, values)
-    }
-
-    private fun useManagedCalendarColors(accountId: AccountId): Boolean {
-        val accountSettings = accountSettingsFactory.createBlocking(accountId)
-        return accountSettings.getManageCalendarColors()
     }
 
     private fun valuesFromCollectionInfo(info: Collection, withColor: Boolean): ContentValues {
@@ -194,19 +174,17 @@ class LocalCalendarStore @Inject constructor(
         return values
     }
 
-    override fun updateAccount(oldAccount: Account, newAccount: Account, @WillNotClose client: LocalStorageClient?) {
-        if (client == null)
-            return
+    override fun updateOwner(oldOwner: Account, newOwner: Account, @WillNotClose client: LocalStorageClient) {
         val values = contentValuesOf(
             // Account name and type to be changed
-            Calendars.ACCOUNT_NAME to newAccount.name,
-            Calendars.ACCOUNT_TYPE to newAccount.type,
+            Calendars.ACCOUNT_NAME to newOwner.name,
+            Calendars.ACCOUNT_TYPE to newOwner.type,
             // Owner account of this calendar to be changed. Used by the calendar
             // provider to determine whether the user is ORGANIZER/ATTENDEE (usually an email address) for a certain event.
-            Calendars.OWNER_ACCOUNT to newAccount.name
+            Calendars.OWNER_ACCOUNT to newOwner.name
         )
-        val uri = Calendars.CONTENT_URI.asSyncAdapter(oldAccount)
-        client.update(uri, values, "${Calendars.ACCOUNT_NAME}=?", arrayOf(oldAccount.name))
+        val uri = Calendars.CONTENT_URI.asSyncAdapter(oldOwner)
+        client.update(uri, values, "${Calendars.ACCOUNT_NAME}=?", arrayOf(oldOwner.name))
     }
 
     override fun delete(localCollection: LocalCalendar) {
