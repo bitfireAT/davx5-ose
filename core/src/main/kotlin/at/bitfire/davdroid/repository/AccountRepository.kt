@@ -294,7 +294,7 @@ class AccountRepository @Inject internal constructor(
                 try {
                     // update address books
                     localAddressBookStore.get().updateOwner(
-                        oldOwner = LegacyAccount(oldAccount),
+                        oldOwner = oldAccountId,
                         newOwner = LegacyAccount(newAccount)
                     )
                 } catch (e: Exception) {
