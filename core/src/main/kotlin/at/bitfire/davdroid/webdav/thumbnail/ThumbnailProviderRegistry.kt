@@ -14,11 +14,15 @@ class ThumbnailProviderRegistry internal constructor(
 
     @Inject
     constructor(
-        downloadThumbnailProvider: DownloadThumbnailProvider,
+        embeddedThumbnailProvider: EmbeddedThumbnailProvider,
+        rescaleThumbnailProvider: RescaleThumbnailProvider,
         videoThumbnailProvider: VideoThumbnailProvider
     ) : this(
         listOf(
-            downloadThumbnailProvider,
+            // images
+            embeddedThumbnailProvider,  // try embedded thumbnail first
+            rescaleThumbnailProvider,   // fall back to full rescale
+            // videos
             videoThumbnailProvider
         )
     )

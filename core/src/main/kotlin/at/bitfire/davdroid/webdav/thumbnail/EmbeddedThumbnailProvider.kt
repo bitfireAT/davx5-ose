@@ -8,7 +8,6 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Matrix
 import android.graphics.Point
-import android.os.Build
 import androidx.exifinterface.media.ExifInterface
 import at.bitfire.dav4jvm.ktor.DavResource
 import at.bitfire.dav4jvm.ktor.exception.HttpException
@@ -16,16 +15,9 @@ import at.bitfire.davdroid.db.AppDatabase
 import at.bitfire.davdroid.db.WebDavDocument
 import at.bitfire.davdroid.webdav.DavHttpClientBuilder
 import coil3.ImageLoader
-import coil3.request.CachePolicy
-import coil3.request.ImageRequest
-import coil3.request.SuccessResult
-import coil3.request.allowHardware
-import coil3.toBitmap
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsChannel
-import io.ktor.http.ContentType
-import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.utils.io.readBuffer
@@ -38,29 +30,19 @@ import javax.inject.Inject
 /**
  * Downloads at most the first [MAX_FETCH_SIZE] bytes of an image and decodes them to a thumbnail.
  */
-class DownloadThumbnailProvider @Inject constructor(
-    @ApplicationContext private val context: Context,
+class EmbeddedThumbnailProvider @Inject constructor(
+    @ApplicationContext context: Context,
+    imageLoader: ImageLoader,
     private val davClientBuilder: DavHttpClientBuilder,
     private val db: AppDatabase,
-    private val imageLoader: ImageLoader,
     private val logger: Logger
-) : ThumbnailProvider {
-
-    private val supportedFormats = FORMATS.filter { format ->
-        format.minSdk <= Build.VERSION.SDK_INT
-    }
-
-    override val supportedFileExtensions: Set<String> =
-        supportedFormats.map { format -> format.extension }.toSet()
-
-    override val supportedMimeTypes: Set<ContentType> =
-        supportedFormats.flatMap { format -> format.mimeTypes }.toSet()
+) : CoilThumbnailProvider(context, imageLoader) {
 
     override suspend fun getThumbnail(doc: WebDavDocument, sizeHint: Point): ByteArray? {
         val url = doc.toKtorUrl(db)
         return davClientBuilder.build(doc.mountId, logBody = false).use { httpClient ->
             try {
-                val headers = doc.toDocumentState()?.conditionalHeaders() ?: Headers.Empty
+                val headers = doc.toDocumentState()?.conditionalHeaders()
                 DavResource(httpClient, url).getRange(0, MAX_FETCH_SIZE, headers) { response ->
                     // 206 as requested, or 200 when the server ignores Range: read at most the window, never more
                     val beginning = response.bodyAsChannel().readBuffer(MAX_FETCH_SIZE.toLong()).readByteArray()
@@ -68,7 +50,7 @@ class DownloadThumbnailProvider @Inject constructor(
 
                     // use the whole image if we have it, otherwise its embedded thumbnail
                     val bitmap = if (fileComplete)
-                        decodeBitmap(beginning, sizeHint)
+                        decode(beginning, sizeHint)
                     else
                         extractThumbnail(beginning, sizeHint)
 
@@ -112,7 +94,7 @@ class DownloadThumbnailProvider @Inject constructor(
             logger.fine("Couldn't read EXIF data from image prefix: $e")
             return null
         }
-        val bitmap = exif.thumbnailBytes?.let { decodeBitmap(it, sizeHint) } ?: return null
+        val bitmap = exif.thumbnailBytes?.let { decode(it, sizeHint) } ?: return null
         return applyOrientation(bitmap, exif)
     }
 
@@ -126,46 +108,11 @@ class DownloadThumbnailProvider @Inject constructor(
         return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
     }
 
-    private suspend fun decodeBitmap(bytes: ByteArray, sizeHint: Point): Bitmap? {
-        val result = imageLoader.execute(
-            ImageRequest.Builder(context)
-                .data(bytes)
-                .size(sizeHint.x, sizeHint.y)
-                .allowHardware(false)               // Bitmap.compress() requires CPU-readable pixels
-                .memoryCachePolicy(CachePolicy.DISABLED)    // result is compressed to bytes, caching happens there
-                .build()
-        )
-        return (result as? SuccessResult)?.image?.toBitmap()
-    }
-
-
     companion object {
 
         /** Maximum number of bytes downloaded for one thumbnail. */
         const val MAX_FETCH_SIZE = 128 * 1024
 
-        private data class Format(
-            val extension: String,
-            val mimeTypes: Set<ContentType>,
-            val minSdk: Int
-        )
-
-        // Format API levels: https://developer.android.com/media/platform/supported-formats
-        private val FORMATS = listOf(
-            Format(".bmp", setOf(
-                ContentType.Image.BMP,
-                ContentType.parse("image/x-bmp"),
-                ContentType.parse("image/x-ms-bmp")
-            ), 0),
-            Format(".gif", setOf(ContentType.Image.GIF), 0),
-            Format(".jpg", setOf(ContentType.Image.JPEG), 0),
-            Format(".jpeg", setOf(ContentType.Image.JPEG), 0),
-            Format(".png", setOf(ContentType.Image.PNG), 0),
-            Format(".webp", setOf(ContentType.Image.WEBP), 0),
-            Format(".heic", setOf(ContentType.Image.HEIC), Build.VERSION_CODES.P),
-            Format(".heif", setOf(ContentType.Image.HEIF), Build.VERSION_CODES.P),
-            Format(".avif", setOf(ContentType.Image.AVIF), Build.VERSION_CODES.S)
-        )
     }
 
 }

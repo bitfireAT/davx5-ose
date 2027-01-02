@@ -333,6 +333,46 @@ class OpenDocumentThumbnailOperationTest : WebDavOperationTest() {
         result.shouldBeNull()
     }
 
+    @Test
+    fun openDocumentThumbnail_meteredNetwork_largeImageWithoutEmbeddedThumbnail_returnsNull() = runTest {
+        every { connectivityManager.isActiveNetworkMetered } returns true
+        val largeJpeg = createLargeTestJpeg()
+        val doc = insertDocumentWithMetadata(
+            size = largeJpeg.size.toLong(),
+            mimeType = io.ktor.http.ContentType.Image.JPEG
+        )
+        handler = { request ->
+            when (request.method.value) {
+                "GET" -> respond(largeJpeg, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "image/jpeg"))
+                else -> respond("", HttpStatusCode.NotFound)
+            }
+        }
+
+        val result = operation(doc.id.toString(), Point(96, 96), CancellationSignal())
+
+        result.shouldBeNull()
+    }
+
+    @Test
+    fun openDocumentThumbnail_unmeteredNetwork_largeImageWithoutEmbeddedThumbnail_fallsBackToRescale() = runTest {
+        every { connectivityManager.isActiveNetworkMetered } returns false
+        val largeJpeg = createLargeTestJpeg()
+        val doc = insertDocumentWithMetadata(
+            size = largeJpeg.size.toLong(),
+            mimeType = io.ktor.http.ContentType.Image.JPEG
+        )
+        handler = { request ->
+            when (request.method.value) {
+                "GET" -> respond(largeJpeg, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "image/jpeg"))
+                else -> respond("", HttpStatusCode.NotFound)
+            }
+        }
+
+        val result = operation(doc.id.toString(), Point(96, 96), CancellationSignal())
+
+        result.shouldNotBeNull()
+    }
+
     private fun mockProvider(
         isSupported: Boolean = true,
         requiresUnmeteredNetwork: Boolean = false,
@@ -350,6 +390,12 @@ class OpenDocumentThumbnailOperationTest : WebDavOperationTest() {
         val baos = ByteArrayOutputStream()
         bitmap.compress(Bitmap.CompressFormat.JPEG, 100, baos)
         return baos.toByteArray()
+    }
+
+    /** Creates a JPEG larger than MAX_FETCH_SIZE (128 KB) without an embedded thumbnail. */
+    private fun createLargeTestJpeg(): ByteArray {
+        val jpeg = createTestJpeg(200, 200)
+        return jpeg + ByteArray(128 * 1024 + 1 - jpeg.size)
     }
 
 }

@@ -34,7 +34,7 @@ data class HeadResponse(
             var supportsPartial: Boolean? = null
 
             DavResource(client, url).head { response ->
-                state = DocumentState.fromHttpResponse(response)
+                state = response.toDocumentState()
                 response.headers[HttpHeaders.ContentLength]?.let {
                     size = it.toLong()
                 }

@@ -30,10 +30,10 @@ import java.io.ByteArrayOutputStream
 import javax.inject.Inject
 
 @HiltAndroidTest
-class DownloadThumbnailProviderTest : WebDavOperationTest() {
+class EmbeddedThumbnailProviderTest : WebDavOperationTest() {
 
     @Inject
-    lateinit var provider: DownloadThumbnailProvider
+    lateinit var provider: EmbeddedThumbnailProvider
 
     @BindValue
     @JvmField
@@ -132,7 +132,7 @@ class DownloadThumbnailProviderTest : WebDavOperationTest() {
         provider.getThumbnail(doc, Point(96, 96))
 
         val headers = mockEngine.requestHistory.single().headers
-        headers[HttpHeaders.Range] shouldBe "bytes=0-${DownloadThumbnailProvider.MAX_FETCH_SIZE - 1}"
+        headers[HttpHeaders.Range] shouldBe "bytes=0-${EmbeddedThumbnailProvider.MAX_FETCH_SIZE - 1}"
         headers[HttpHeaders.IfMatch] shouldBe "\"${doc.eTag}\""
     }
 
@@ -209,9 +209,9 @@ class DownloadThumbnailProviderTest : WebDavOperationTest() {
         handler = { request ->
             when (request.method.value) {
                 "GET" -> respond(
-                    fixture.copyOf(DownloadThumbnailProvider.MAX_FETCH_SIZE),
+                    fixture.copyOf(EmbeddedThumbnailProvider.MAX_FETCH_SIZE),
                     HttpStatusCode.PartialContent,
-                    headersOf(HttpHeaders.ContentRange, "bytes 0-${DownloadThumbnailProvider.MAX_FETCH_SIZE - 1}/${fixture.size}")
+                    headersOf(HttpHeaders.ContentRange, "bytes 0-${EmbeddedThumbnailProvider.MAX_FETCH_SIZE - 1}/${fixture.size}")
                 )
                 else -> respond("", HttpStatusCode.NotFound)
             }
@@ -249,9 +249,9 @@ class DownloadThumbnailProviderTest : WebDavOperationTest() {
         handler = { request ->
             when (request.method.value) {
                 "GET" -> respond(
-                    fixture.copyOf(DownloadThumbnailProvider.MAX_FETCH_SIZE),
+                    fixture.copyOf(EmbeddedThumbnailProvider.MAX_FETCH_SIZE),
                     HttpStatusCode.PartialContent,
-                    headersOf(HttpHeaders.ContentRange, "bytes 0-${DownloadThumbnailProvider.MAX_FETCH_SIZE - 1}/${fixture.size}")
+                    headersOf(HttpHeaders.ContentRange, "bytes 0-${EmbeddedThumbnailProvider.MAX_FETCH_SIZE - 1}/${fixture.size}")
                 )
                 else -> respond("", HttpStatusCode.NotFound)
             }
@@ -269,9 +269,9 @@ class DownloadThumbnailProviderTest : WebDavOperationTest() {
         handler = { request ->
             when (request.method.value) {
                 "GET" -> respond(
-                    fixture.copyOf(DownloadThumbnailProvider.MAX_FETCH_SIZE),
+                    fixture.copyOf(EmbeddedThumbnailProvider.MAX_FETCH_SIZE),
                     HttpStatusCode.PartialContent,
-                    headersOf(HttpHeaders.ContentRange, "bytes 0-${DownloadThumbnailProvider.MAX_FETCH_SIZE - 1}/${fixture.size}")
+                    headersOf(HttpHeaders.ContentRange, "bytes 0-${EmbeddedThumbnailProvider.MAX_FETCH_SIZE - 1}/${fixture.size}")
                 )
                 else -> respond("", HttpStatusCode.NotFound)
             }
@@ -294,9 +294,9 @@ class DownloadThumbnailProviderTest : WebDavOperationTest() {
         handler = { request ->
             when (request.method.value) {
                 "GET" -> respond(
-                    fixture.copyOf(DownloadThumbnailProvider.MAX_FETCH_SIZE),
+                    fixture.copyOf(EmbeddedThumbnailProvider.MAX_FETCH_SIZE),
                     HttpStatusCode.PartialContent,
-                    headersOf(HttpHeaders.ContentRange, "bytes 0-${DownloadThumbnailProvider.MAX_FETCH_SIZE - 1}/${fixture.size}")
+                    headersOf(HttpHeaders.ContentRange, "bytes 0-${EmbeddedThumbnailProvider.MAX_FETCH_SIZE - 1}/${fixture.size}")
                 )
                 else -> respond("", HttpStatusCode.NotFound)
             }
@@ -333,7 +333,7 @@ class DownloadThumbnailProviderTest : WebDavOperationTest() {
 
         private fun paddedJpeg(base64: String): ByteArray {
             val tinyJpeg = Base64.decode(base64, Base64.DEFAULT)
-            return tinyJpeg + ByteArray(DownloadThumbnailProvider.MAX_FETCH_SIZE + 1 - tinyJpeg.size)
+            return tinyJpeg + ByteArray(EmbeddedThumbnailProvider.MAX_FETCH_SIZE + 1 - tinyJpeg.size)
         }
 
         private fun createTestJpeg(width: Int, height: Int, color: Int = Color.BLUE): ByteArray {
