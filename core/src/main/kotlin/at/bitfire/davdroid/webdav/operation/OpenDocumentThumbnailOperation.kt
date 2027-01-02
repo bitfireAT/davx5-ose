@@ -14,8 +14,8 @@ import at.bitfire.davdroid.db.WebDavDocument
 import at.bitfire.davdroid.webdav.cache.ThumbnailCache
 import at.bitfire.davdroid.webdav.thumbnail.ThumbnailProvider
 import at.bitfire.davdroid.webdav.thumbnail.ThumbnailProviderRegistry
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeout
 import java.io.FileNotFoundException
 import java.util.logging.Level
@@ -84,24 +84,25 @@ class OpenDocumentThumbnailOperation internal constructor(
     }
 
     private suspend fun createThumbnail(doc: WebDavDocument, sizeHint: Point, signal: CancellationSignal): ByteArray? {
-        // avoid background data usage when data saver is enabled
-        if (connectivityManager.restrictBackgroundStatus == ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED)
+        // data saver only applies to metered networks
+        val isUnmetered = !connectivityManager.isActiveNetworkMetered
+        if (!isUnmetered && connectivityManager.restrictBackgroundStatus == ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED)
             return null
 
         return try {
             withTimeout(THUMBNAIL_TIMEOUT_MS.milliseconds) {
                 val thumbnail = async {
                     // ask supporting providers in order of preference; a failing provider doesn't stop the others
-                    for (provider in providers)
+                    for (provider in providers.filter { isUnmetered || !it.requiresUnmeteredNetwork })
                         try {
                             if (provider.supports(doc))
                                 provider.getThumbnail(doc, sizeHint)?.let { thumbnail ->
                                     logger.fine("Got thumbnail for #${doc.id} from ${provider.javaClass.simpleName}")
                                     return@async thumbnail
                                 }
-                        } catch (e: CancellationException) {
-                            throw e
                         } catch (e: Exception) {
+                            ensureActive()  // don't continue when cancelled
+
                             logger.log(Level.WARNING, "${provider.javaClass.simpleName} couldn't get thumbnail", e)
                         }
                     null
