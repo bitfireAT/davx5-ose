@@ -61,6 +61,7 @@ sealed interface LocalDataStore<T: LocalCollection<*>, OwnerT: Any> {
      * @param client the [LocalStorageClient]
      *
      * @return a list of all local collections
+     * @throws at.bitfire.davdroid.sync.account.InvalidAccountException if the app account doesn't exist (address books only)
      */
     fun getAll(owner: OwnerT, client: LocalStorageClient): List<T>
 
