@@ -12,6 +12,7 @@ import dagger.Provides
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dagger.hilt.testing.TestInstallIn
+import java.util.logging.Logger
 import javax.inject.Singleton
 
 @Module
@@ -27,9 +28,11 @@ class MemoryDbModule {
     @Singleton
     fun inMemoryDatabase(
         autoMigrations: Set<@JvmSuppressWildcards AutoMigrationSpec>,
-        @ApplicationContext context: Context
+        @ApplicationContext context: Context,
+        logger: Logger
     ): AppDatabase =
         Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
+            .addTypeConverter(Converters(logger))
             // auto-migration specs that need to be specified explicitly
             .apply {
                 for (spec in autoMigrations) {

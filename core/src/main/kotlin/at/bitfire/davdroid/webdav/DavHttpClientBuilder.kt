@@ -4,18 +4,14 @@
 
 package at.bitfire.davdroid.webdav
 
-import at.bitfire.davdroid.di.qualifier.IoDispatcher
 import at.bitfire.davdroid.network.HttpClientBuilder
 import com.google.errorprone.annotations.MustBeClosed
 import io.ktor.client.plugins.logging.LogLevel
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 class DavHttpClientBuilder @Inject constructor(
-    private val credentialsStore: CredentialsStore,
     private val httpClientBuilder: HttpClientBuilder,
-    @IoDispatcher private val ioDispatcher: CoroutineDispatcher
+    private val mountRepository: WebDavMountRepository
 ) {
 
     /**
@@ -40,13 +36,11 @@ class DavHttpClientBuilder @Inject constructor(
         var builder = httpClientBuilder
             .trafficLogLevel(if (logBody) LogLevel.ALL else LogLevel.HEADERS)
 
-        withContext(ioDispatcher) {
-            credentialsStore.getCredentials(mountId)?.let { credentials ->
-                builder = builder.authenticate(
-                    domain = null,
-                    getCredentials = { credentials }
-                )
-            }
+        mountRepository.getCredentials(mountId)?.let { credentials ->
+            builder = builder.authenticate(
+                domain = null,
+                getCredentials = { credentials }
+            )
         }
 
         return builder
