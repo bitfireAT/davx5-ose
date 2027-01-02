@@ -254,13 +254,12 @@ class SyncerTest {
         syncResult: SyncResult,
         settings: SyncSettings,
         theDataStore: LocalTestStore
-    ) : Syncer<LocalTestStore, LocalTestCollection, Account>(accountId, systemAccount, resyncType, syncResult, settings) {
+    ) : Syncer<LocalTestCollection, Account>(accountId, systemAccount, resyncType, syncResult, settings) {
 
         override val dataStore: LocalTestStore =
             theDataStore
 
-        override val dataStoreOwner: Account
-            get() = systemAccount
+        override val dataStoreOwner = systemAccount
 
         override val serviceType: String
             get() = throw NotImplementedError()
@@ -326,7 +325,7 @@ class SyncerTest {
             throw NotImplementedError()
         }
 
-        override fun updateOwner(oldOwner: Account, newOwner: Account, client: LocalStorageClient?) {
+        override fun updateOwner(oldOwner: Account, newOwner: Account, client: LocalStorageClient) {
             throw NotImplementedError()
         }
 

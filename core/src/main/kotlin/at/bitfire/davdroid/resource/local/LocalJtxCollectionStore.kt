@@ -122,16 +122,7 @@ class LocalJtxCollectionStore @Inject constructor(
         localCollection.jtxCollection.update(values)
     }
 
-    /**
-     * Assigns the jtx collections of [oldOwner] to [newOwner].
-     *
-     * @param oldOwner  old system account
-     * @param newOwner  new system account
-     * @param client    storage client (must not be `null`)
-     */
-    override fun updateOwner(oldOwner: Account, newOwner: Account, @WillNotClose client: LocalStorageClient?) {
-        requireNotNull(client)
-
+    override fun updateOwner(oldOwner: Account, newOwner: Account, @WillNotClose client: LocalStorageClient) {
         val values = contentValuesOf(
             JtxContract.JtxCollection.ACCOUNT_NAME to newOwner.name,
             JtxContract.JtxCollection.ACCOUNT_TYPE to newOwner.type

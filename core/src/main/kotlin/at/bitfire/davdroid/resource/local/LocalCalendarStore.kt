@@ -174,16 +174,7 @@ class LocalCalendarStore @Inject constructor(
         return values
     }
 
-    /**
-     * Assigns the calendars of [oldOwner] to [newOwner].
-     *
-     * @param oldOwner  old system account
-     * @param newOwner  new system account
-     * @param client    storage client (must not be `null`)
-     */
-    override fun updateOwner(oldOwner: Account, newOwner: Account, @WillNotClose client: LocalStorageClient?) {
-        requireNotNull(client)
-
+    override fun updateOwner(oldOwner: Account, newOwner: Account, @WillNotClose client: LocalStorageClient) {
         val values = contentValuesOf(
             // Account name and type to be changed
             Calendars.ACCOUNT_NAME to newOwner.name,

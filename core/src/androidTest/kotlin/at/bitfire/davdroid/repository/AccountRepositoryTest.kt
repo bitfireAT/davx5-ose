@@ -253,7 +253,7 @@ class AccountRepositoryTest {
         accountRepository.rename(accountId, newName)
 
         val newAccount = accountRepository.legacyAccountFromName(newName)
-        coVerify { localAddressBookStore.updateOwner(accountId, LegacyAccount(newAccount), any()) }
+        coVerify { localAddressBookStore.updateOwner(accountId, LegacyAccount(newAccount)) }
     }
 
     @Test

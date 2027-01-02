@@ -69,7 +69,7 @@ class LocalChangesCounter @Inject constructor(
                     }
             }
             localCollection?.let {
-                localCollection.countModified() + localCollection.countDeleted()
+                it.countModified() + it.countDeleted()
             } ?: 0
         }
     }

@@ -94,19 +94,31 @@ sealed interface LocalDataStore<T: LocalCollection<*>, OwnerT: Any> {
      */
     fun delete(localCollection: T)
 
-    /**
-     * Changes the owner assigned to the containing data to another one.
-     *
-     * @param oldOwner The old owner.
-     * @param newOwner The new owner.
-     * @param client The [LocalStorageClient] for the local data store type or *null* when not needed for that data type.
-     */
-    fun updateOwner(oldOwner: OwnerT, newOwner: OwnerT, @WillNotClose client: LocalStorageClient?)
-
 }
 
 /** Data store whose collections belong to a system account (calendars, tasks). */
-interface SystemAccountDataStore<T: LocalCollection<*>>: LocalDataStore<T, Account>
+interface SystemAccountDataStore<T: LocalCollection<*>>: LocalDataStore<T, Account> {
+
+    /**
+     * Assigns all local collections of [oldOwner] to [newOwner].
+     *
+     * @param oldOwner  old system account
+     * @param newOwner  new system account
+     * @param client    the [LocalStorageClient]
+     */
+    fun updateOwner(oldOwner: Account, newOwner: Account, @WillNotClose client: LocalStorageClient)
+
+}
 
 /** Data store whose collections belong to an app account (address books). */
-interface AppAccountDataStore<T: LocalCollection<*>>: LocalDataStore<T, AccountId>
+interface AppAccountDataStore<T: LocalCollection<*>>: LocalDataStore<T, AccountId> {
+
+    /**
+     * Assigns all local collections of [oldOwner] to [newOwner].
+     *
+     * @param oldOwner  ID of the old app account
+     * @param newOwner  ID of the new app account
+     */
+    fun updateOwner(oldOwner: AccountId, newOwner: AccountId)
+
+}

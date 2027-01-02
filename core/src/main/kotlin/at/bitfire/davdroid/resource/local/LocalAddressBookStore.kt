@@ -171,14 +171,7 @@ class LocalAddressBookStore @Inject constructor(
         localCollection.updateSyncFrameworkSettings()
     }
 
-    /**
-     * Updates address books which are assigned to [oldOwner] so that they're assigned to [newOwner] instead.
-     *
-     * @param oldOwner  ID of the old account
-     * @param newOwner  ID of the new account
-     * @param client    content provider client (not needed/does not exist for address books)
-     */
-    override fun updateOwner(oldOwner: AccountId, newOwner: AccountId, client: LocalStorageClient?) {
+    override fun updateOwner(oldOwner: AccountId, newOwner: AccountId) {
         addressBookAccountManager.updateAppAccount(oldOwner, newOwner)
     }
 

@@ -39,7 +39,7 @@ class AddressBookSyncer @AssistedInject constructor(
     addressBookStore: LocalAddressBookStore,
     private val contactsSyncManagerFactory: ContactsSyncManager.Factory,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher
-) : Syncer<LocalAddressBookStore, LocalAddressBook, AccountId>(accountId, systemAccount, resync, syncResult, settings) {
+) : Syncer<LocalAddressBook, AccountId>(accountId, systemAccount, resync, syncResult, settings) {
 
     @AssistedFactory
     interface Factory {
@@ -55,8 +55,7 @@ class AddressBookSyncer @AssistedInject constructor(
 
     override val dataStore = addressBookStore
 
-    override val dataStoreOwner: AccountId
-        get() = accountId
+    override val dataStoreOwner = accountId
 
     override val serviceType: String
         get() = Service.TYPE_CARDDAV

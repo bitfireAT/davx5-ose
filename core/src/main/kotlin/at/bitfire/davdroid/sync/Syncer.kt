@@ -40,7 +40,7 @@ import kotlin.jvm.optionals.getOrNull
  * @param syncResult    synchronization result, to be modified during sync
  * @param settings      snapshot of the account settings relevant for this sync run
  */
-abstract class Syncer<StoreType: LocalDataStore<CollectionType, OwnerT>, CollectionType: LocalCollection<*>, OwnerT: Any>(
+abstract class Syncer<CollectionType: LocalCollection<*>, OwnerT: Any>(
     protected val accountId: AccountId,
     protected val systemAccount: Account,
     protected val resync: ResyncType?,
@@ -48,7 +48,7 @@ abstract class Syncer<StoreType: LocalDataStore<CollectionType, OwnerT>, Collect
     protected val settings: SyncSettings
 ): Closeable {
 
-    abstract val dataStore: StoreType
+    abstract val dataStore: LocalDataStore<CollectionType, OwnerT>
 
     /** owner of the local collections, as required by [dataStore] */
     protected abstract val dataStoreOwner: OwnerT

@@ -34,7 +34,7 @@ class TaskSyncer @AssistedInject constructor(
     localTaskListStoreFactory: LocalTaskListStore.Factory,
     private val tasksAppManager: dagger.Lazy<TasksAppManager>,
     private val tasksSyncManagerFactory: TasksSyncManager.Factory
-) : Syncer<LocalTaskListStore, LocalTaskList, Account>(accountId, systemAccount, resync, syncResult, settings) {
+) : Syncer<LocalTaskList, Account>(accountId, systemAccount, resync, syncResult, settings) {
 
     @AssistedFactory
     interface Factory {
@@ -50,8 +50,7 @@ class TaskSyncer @AssistedInject constructor(
 
     override val dataStore = localTaskListStoreFactory.create(providerName)
 
-    override val dataStoreOwner: Account
-        get() = systemAccount
+    override val dataStoreOwner = systemAccount
 
     override val serviceType: String
         get() = Service.TYPE_CALDAV

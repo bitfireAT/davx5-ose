@@ -197,7 +197,7 @@ class LocalAddressBookStoreTest {
         val newOwner = DbAccountId(id)
         addressBookAccountManager.create(accountId, addressBookAccount.name, collectionId = 1)
 
-        localAddressBookStore.updateOwner(accountId, newOwner, null)
+        localAddressBookStore.updateOwner(accountId, newOwner)
 
         localAddressBookStore.getAddressBookAccounts(accountId).shouldBeEmpty()
         localAddressBookStore.getAddressBookAccounts(newOwner) shouldBe listOf(addressBookAccount)

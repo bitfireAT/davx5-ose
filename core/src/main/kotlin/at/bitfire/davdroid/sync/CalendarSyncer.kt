@@ -32,7 +32,7 @@ class CalendarSyncer @AssistedInject constructor(
     @Assisted settings: SyncSettings,
     calendarStore: LocalCalendarStore,
     private val calendarSyncManagerFactory: CalendarSyncManager.Factory
-) : Syncer<LocalCalendarStore, LocalCalendar, Account>(accountId, systemAccount, resync, syncResult, settings) {
+) : Syncer<LocalCalendar, Account>(accountId, systemAccount, resync, syncResult, settings) {
 
     @AssistedFactory
     interface Factory {
@@ -47,8 +47,7 @@ class CalendarSyncer @AssistedInject constructor(
 
     override val dataStore = calendarStore
 
-    override val dataStoreOwner: Account
-        get() = systemAccount
+    override val dataStoreOwner = systemAccount
 
     override val serviceType: String
         get() = Service.TYPE_CALDAV
