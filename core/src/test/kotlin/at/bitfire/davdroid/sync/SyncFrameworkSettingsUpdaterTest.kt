@@ -19,14 +19,27 @@ import at.bitfire.synctools.storage.LocalStorageClient
 import at.bitfire.synctools.storage.TaskProvider
 import io.kotest.matchers.shouldBe
 import io.mockk.every
+import io.mockk.impl.annotations.RelaxedMockK
+import io.mockk.junit4.MockKRule
 import io.mockk.mockk
 import io.mockk.verify
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.util.logging.Logger
 
 @RunWith(RobolectricTestRunner::class)
 class SyncFrameworkSettingsUpdaterTest {
+
+    @get:Rule
+    val mockKRule = MockKRule(this)
+
+    @RelaxedMockK
+    lateinit var addressBook: LocalAddressBook
+
+    @RelaxedMockK
+    lateinit var localStorageClient: LocalStorageClient
 
     private val accountId = DbAccountId(1)
     private val account = Account("test", "test")
@@ -37,15 +50,14 @@ class SyncFrameworkSettingsUpdaterTest {
     private val accountSettingsFactory = mockk<AccountSettingsFactory> {
         every { createBlocking(accountId) } returns accountSettings
     }
-    private val addressBook = mockk<LocalAddressBook>(relaxed = true)
     private val localAddressBookStore = mockk<LocalAddressBookStore> {
-        every { acquireLocalStorageClient(any()) } returns mockk<LocalStorageClient>(relaxed = true)
-        every { getAll(accountId, any()) } returns listOf(addressBook)
+        every { acquireLocalStorageClient(any()) } answers { localStorageClient }
+        every { getAll(accountId, any()) } answers { listOf(addressBook) }
     }
     private val serviceRepository = mockk<DavServiceRepository> {
         every { getByAccountIdAndTypeBlocking(accountId, any()) } returns mockk<Service>()
     }
-    private val syncFramework = SyncFrameworkIntegration(logger = mockk(relaxed = true))
+    private val syncFramework = SyncFrameworkIntegration(logger = Logger.getLogger(javaClass.name))
     private val tasksAppManager = mockk<TasksAppManager> {
         every { currentProvider() } returns TaskProvider.ProviderName.OpenTasks
     }

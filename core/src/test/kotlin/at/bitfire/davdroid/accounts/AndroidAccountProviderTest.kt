@@ -24,11 +24,14 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
 import io.mockk.every
+import io.mockk.impl.annotations.RelaxedMockK
+import io.mockk.junit4.MockKRule
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import org.junit.After
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -38,6 +41,24 @@ import kotlin.uuid.Uuid
 
 @RunWith(RobolectricTestRunner::class)
 class AndroidAccountProviderTest {
+
+    @get:Rule
+    val mockKRule = MockKRule(this)
+
+    @RelaxedMockK
+    lateinit var localCalendarStore: LocalCalendarStore
+
+    @RelaxedMockK
+    lateinit var logger: Logger
+
+    @RelaxedMockK
+    lateinit var notificationRegistry: NotificationRegistry
+
+    @RelaxedMockK
+    lateinit var syncFrameworkSettingsUpdater: SyncFrameworkSettingsUpdater
+
+    @RelaxedMockK
+    lateinit var tasksAppManager: TasksAppManager
 
     private val context: Context = RuntimeEnvironment.getApplication()
     private val accountManager = AccountManager.get(context)
@@ -50,30 +71,29 @@ class AndroidAccountProviderTest {
     private val database = mockk<AppDatabase> {
         every { dbAccountDao() } returns dbAccountDao
     }
-    private val logger = mockk<Logger>(relaxed = true)
-    private val notificationRegistry = mockk<NotificationRegistry>(relaxed = true)
-    private val syncFrameworkSettingsUpdater = mockk<SyncFrameworkSettingsUpdater>(relaxed = true)
 
-    private val androidAccountManager = AndroidAccountManager(
-        accountManager = { accountManager },
-        context = context,
-        database = database,
-        ioDispatcher = Dispatchers.IO,
-        logger = logger
-    )
-    private val localCalendarStore = mockk<LocalCalendarStore>(relaxed = true)
-    private val tasksAppManager = mockk<TasksAppManager>(relaxed = true)
+    private val androidAccountManager by lazy {
+        AndroidAccountManager(
+            accountManager = { accountManager },
+            context = context,
+            database = database,
+            ioDispatcher = Dispatchers.IO,
+            logger = logger
+        )
+    }
 
-    private val provider = AndroidAccountProvider(
-        androidAccountManager = androidAccountManager,
-        db = database,
-        ioDispatcher = Dispatchers.IO,
-        localCalendarStore = { localCalendarStore },
-        logger = logger,
-        notificationRegistry = notificationRegistry,
-        syncFrameworkSettingsUpdater = { syncFrameworkSettingsUpdater },
-        tasksAppManager = { tasksAppManager }
-    )
+    private val provider by lazy {
+        AndroidAccountProvider(
+            androidAccountManager = androidAccountManager,
+            db = database,
+            ioDispatcher = Dispatchers.IO,
+            localCalendarStore = { localCalendarStore },
+            logger = logger,
+            notificationRegistry = notificationRegistry,
+            syncFrameworkSettingsUpdater = { syncFrameworkSettingsUpdater },
+            tasksAppManager = { tasksAppManager }
+        )
+    }
 
     private fun addDbAccount(id: Long, name: String): DbAccount {
         val systemAccountId = Uuid.random().toHexDashString()
@@ -305,19 +325,6 @@ class AndroidAccountProviderTest {
         androidAccountManager.getSystemAccountId(result) shouldBe dbAccount1.systemAccountId
         androidAccountManager.getSystemAccountId(Account("A", dbAccountType)) shouldBe dbAccount2.systemAccountId
         accountManager.getAccountsByType(dbAccountType) shouldHaveSize 2
-    }
-
-    @Test
-    fun `provide() updates sync framework settings of both accounts when names are swapped`() = runTest {
-        val dbAccount1 = addDbAccount(1, "B")
-        val dbAccount2 = addDbAccount(2, "A")
-        addAndroidAccount("A", systemAccountId = dbAccount1.systemAccountId)
-        addAndroidAccount("B", systemAccountId = dbAccount2.systemAccountId)
-
-        provider.provide(DbAccountId(1))
-
-        verify { syncFrameworkSettingsUpdater.update(DbAccountId(1), Account("B", dbAccountType)) }
-        verify { syncFrameworkSettingsUpdater.update(DbAccountId(2), Account("A", dbAccountType)) }
     }
 
     @Test

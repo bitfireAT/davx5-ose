@@ -31,6 +31,8 @@ Don't write tests for pure dependency injection (like whether an injection works
 
 Use Kotest for assertions only (`shouldBe`, `assertSoftly`, …); tests stay JUnit 4. Use the Kotest skill (ask user to install if not available). Use `assertSoftly(obj) { … }` only to group multiple checks on the same object.
 
+Prefer `MockKRule` with `@MockK`/`@RelaxedMockK` over `mockk()`, unless there's a good reason (for instance when the mock is prepared where it's declared).
+
 Whenever a test file is changed, rewrite the whole file: Kotest assertions, Arrange-Act-Assert structure, and backtick-quoted test names (JVM unit tests only, not instrumented tests).
 
 ## Gradle modules

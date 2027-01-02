@@ -7,10 +7,14 @@ package at.bitfire.davdroid.sync
 import android.accounts.Account
 import at.bitfire.davdroid.accounts.AndroidAccountManager
 import at.bitfire.davdroid.accounts.DbAccountId
+import at.bitfire.davdroid.settings.AccountSettingsFactory
 import at.bitfire.davdroid.sync.worker.SyncWorkerManager
 import io.mockk.every
-import io.mockk.mockk
+import io.mockk.impl.annotations.MockK
+import io.mockk.impl.annotations.RelaxedMockK
+import io.mockk.junit4.MockKRule
 import io.mockk.verify
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -18,19 +22,32 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class AutomaticSyncManagerTest {
 
+    @get:Rule
+    val mockKRule = MockKRule(this)
+
+    @MockK
+    lateinit var accountSettingsFactory: AccountSettingsFactory
+
+    @MockK
+    lateinit var androidAccountManager: AndroidAccountManager
+
+    @RelaxedMockK
+    lateinit var syncFrameworkSettingsUpdater: SyncFrameworkSettingsUpdater
+
+    @RelaxedMockK
+    lateinit var workerManager: SyncWorkerManager
+
     private val accountId = DbAccountId(1)
     private val account = Account("test", "test")
 
-    private val androidAccountManager = mockk<AndroidAccountManager>()
-    private val syncFrameworkSettingsUpdater = mockk<SyncFrameworkSettingsUpdater>(relaxed = true)
-    private val workerManager = mockk<SyncWorkerManager>(relaxed = true)
-
-    private val manager = AutomaticSyncManager(
-        accountSettingsFactory = mockk(),
-        androidAccountManager = androidAccountManager,
-        syncFrameworkSettingsUpdater = syncFrameworkSettingsUpdater,
-        workerManager = workerManager
-    )
+    private val manager by lazy {
+        AutomaticSyncManager(
+            accountSettingsFactory = accountSettingsFactory,
+            androidAccountManager = androidAccountManager,
+            syncFrameworkSettingsUpdater = syncFrameworkSettingsUpdater,
+            workerManager = workerManager
+        )
+    }
 
     @Test
     fun `updateAutomaticSync() passes Android account for all data types`() {
