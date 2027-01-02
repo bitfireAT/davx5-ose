@@ -17,6 +17,11 @@ import at.bitfire.davdroid.sync.TasksAppManager
 import at.bitfire.davdroid.sync.account.AccountOperationFailedException
 import at.bitfire.davdroid.sync.account.InvalidAccountException
 import at.bitfire.davdroid.ui.NotificationRegistry
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -24,15 +29,11 @@ import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import org.junit.After
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import java.util.logging.Logger
-import kotlin.test.assertFailsWith
 import kotlin.uuid.Uuid
 
 @RunWith(RobolectricTestRunner::class)
@@ -84,7 +85,7 @@ class AndroidAccountProviderTest {
 
     private fun addAndroidAccount(name: String, systemAccountId: String? = null): Account {
         val account = Account(name, dbAccountType)
-        assertTrue(accountManager.addAccountExplicitly(account, null, null))
+        accountManager.addAccountExplicitly(account, null, null) shouldBe true
         if (systemAccountId != null)
             accountManager.setUserData(account, AndroidAccountManager.USER_DATA_SYSTEM_ACCOUNT_ID, systemAccountId)
         return account
@@ -104,7 +105,7 @@ class AndroidAccountProviderTest {
 
         val result = provider.provide(LegacyAccount(legacy))
 
-        assertEquals(legacy, result)
+        result shouldBe legacy
     }
 
     @Test
@@ -114,7 +115,7 @@ class AndroidAccountProviderTest {
 
         val result = provider.provide(DbAccountId(1))
 
-        assertEquals(linked, result)
+        result shouldBe linked
     }
 
     @Test
@@ -124,7 +125,7 @@ class AndroidAccountProviderTest {
 
         provider.provide(DbAccountId(1))
 
-        verify(exactly = 0) { syncFrameworkSettingsUpdater.update(any()) }
+        verify(exactly = 0) { syncFrameworkSettingsUpdater.update(any(), any()) }
     }
 
     @Test
@@ -133,17 +134,17 @@ class AndroidAccountProviderTest {
 
         val result = provider.provide(DbAccountId(1))
 
-        assertEquals(Account("DB Name", dbAccountType), result)
-        assertEquals(dbAccount.systemAccountId, androidAccountManager.getSystemAccountId(result))
+        result shouldBe Account("DB Name", dbAccountType)
+        androidAccountManager.getSystemAccountId(result) shouldBe dbAccount.systemAccountId
     }
 
     @Test
     fun `provide() updates sync framework settings when account is created`() = runTest {
         addDbAccount(1, "DB Name")
 
-        val result = provider.provide(DbAccountId(1))
+        provider.provide(DbAccountId(1))
 
-        verify { syncFrameworkSettingsUpdater.update(DbAccountId(1)) }
+        verify { syncFrameworkSettingsUpdater.update(DbAccountId(1), Account("DB Name", dbAccountType)) }
     }
 
     @Test
@@ -151,11 +152,11 @@ class AndroidAccountProviderTest {
         addDbAccount(1, "DB Name")
         val unlinked = addAndroidAccount("DB Name")
 
-        assertFailsWith<InvalidAccountException> {
+        shouldThrow<InvalidAccountException> {
             provider.provide(DbAccountId(1))
         }
-        assertTrue(accountManager.accounts.contains(unlinked))
-        assertNull(androidAccountManager.getSystemAccountId(unlinked))
+        accountManager.accounts shouldContain unlinked
+        androidAccountManager.getSystemAccountId(unlinked).shouldBeNull()
     }
 
     @Test
@@ -163,11 +164,11 @@ class AndroidAccountProviderTest {
         addDbAccount(1, "DB Name")
         val orphan = addAndroidAccount("DB Name", systemAccountId = "orphaned")
 
-        assertFailsWith<InvalidAccountException> {
+        shouldThrow<InvalidAccountException> {
             provider.provide(DbAccountId(1))
         }
-        assertTrue(accountManager.accounts.contains(orphan))
-        assertEquals("orphaned", androidAccountManager.getSystemAccountId(orphan))
+        accountManager.accounts shouldContain orphan
+        androidAccountManager.getSystemAccountId(orphan) shouldBe "orphaned"
     }
 
     @Test
@@ -175,7 +176,7 @@ class AndroidAccountProviderTest {
         addDbAccount(1, "DB Name")
         addAndroidAccount("DB Name", systemAccountId = "orphaned")
 
-        assertFailsWith<InvalidAccountException> {
+        shouldThrow<InvalidAccountException> {
             provider.provide(DbAccountId(1))
         }
         verify { notificationRegistry.notifyAccountsCheck() }
@@ -185,15 +186,15 @@ class AndroidAccountProviderTest {
     fun `provide() creates linked account after account with same name has been removed`() = runTest {
         val dbAccount = addDbAccount(1, "DB Name")
         val orphan = addAndroidAccount("DB Name", systemAccountId = "orphaned")
-        assertFailsWith<InvalidAccountException> {
+        shouldThrow<InvalidAccountException> {
             provider.provide(DbAccountId(1))
         }
         androidAccountManager.removeAccount(orphan)
 
         val result = provider.provide(DbAccountId(1))
 
-        assertEquals(Account("DB Name", dbAccountType), result)
-        assertEquals(dbAccount.systemAccountId, androidAccountManager.getSystemAccountId(result))
+        result shouldBe Account("DB Name", dbAccountType)
+        androidAccountManager.getSystemAccountId(result) shouldBe dbAccount.systemAccountId
     }
 
     @Test
@@ -204,10 +205,10 @@ class AndroidAccountProviderTest {
 
         val result = provider.provide(DbAccountId(1))
 
-        assertEquals(Account("Old Name", dbAccountType), result)
-        assertEquals(dbAccount1.systemAccountId, androidAccountManager.getSystemAccountId(result))
-        assertEquals(dbAccount2.systemAccountId, androidAccountManager.getSystemAccountId(Account("New Name", dbAccountType)))
-        assertEquals(2, accountManager.getAccountsByType(dbAccountType).size)
+        result shouldBe Account("Old Name", dbAccountType)
+        androidAccountManager.getSystemAccountId(result) shouldBe dbAccount1.systemAccountId
+        androidAccountManager.getSystemAccountId(Account("New Name", dbAccountType)) shouldBe dbAccount2.systemAccountId
+        accountManager.getAccountsByType(dbAccountType) shouldHaveSize 2
     }
 
     @Test
@@ -227,15 +228,15 @@ class AndroidAccountProviderTest {
         val dbAccount2 = addDbAccount(2, "DB Name")
         val other = addAndroidAccount("DB Name", systemAccountId = dbAccount2.systemAccountId)
 
-        assertFailsWith<AccountOperationFailedException> {
+        shouldThrow<AccountOperationFailedException> {
             provider.provide(DbAccountId(1))
         }
-        assertEquals(listOf(other), accountManager.getAccountsByType(dbAccountType).toList())
+        accountManager.getAccountsByType(dbAccountType).toList() shouldBe listOf(other)
     }
 
     @Test
     fun `provide() throws InvalidAccountException when DB account does not exist`() = runTest {
-        assertFailsWith<InvalidAccountException> {
+        shouldThrow<InvalidAccountException> {
             provider.provide(DbAccountId(1))
         }
     }
@@ -250,9 +251,9 @@ class AndroidAccountProviderTest {
 
         val result = provider.provide(DbAccountId(1))
 
-        assertEquals(Account("New Name", dbAccountType), result)
-        assertEquals(dbAccount.systemAccountId, androidAccountManager.getSystemAccountId(result))
-        assertEquals(listOf(result), accountManager.getAccountsByType(dbAccountType).toList())
+        result shouldBe Account("New Name", dbAccountType)
+        androidAccountManager.getSystemAccountId(result) shouldBe dbAccount.systemAccountId
+        accountManager.getAccountsByType(dbAccountType).toList() shouldBe listOf(result)
     }
 
     @Test
@@ -262,7 +263,7 @@ class AndroidAccountProviderTest {
 
         provider.provide(DbAccountId(1))
 
-        verify { syncFrameworkSettingsUpdater.update(DbAccountId(1)) }
+        verify { syncFrameworkSettingsUpdater.update(DbAccountId(1), Account("New Name", dbAccountType)) }
     }
 
     @Test
@@ -273,8 +274,8 @@ class AndroidAccountProviderTest {
 
         val result = provider.provide(DbAccountId(1))
 
-        assertEquals(Account("New Name", dbAccountType), result)
-        assertEquals(dbAccount.systemAccountId, androidAccountManager.getSystemAccountId(result))
+        result shouldBe Account("New Name", dbAccountType)
+        androidAccountManager.getSystemAccountId(result) shouldBe dbAccount.systemAccountId
     }
 
     @Test
@@ -286,10 +287,9 @@ class AndroidAccountProviderTest {
 
         val result = provider.provide(DbAccountId(1))
 
-        assertEquals(Account("New Name", dbAccountType), result)
-        assertEquals(dbAccount1.systemAccountId, androidAccountManager.getSystemAccountId(result))
-        val other = Account("Other", dbAccountType)
-        assertEquals(dbAccount2.systemAccountId, androidAccountManager.getSystemAccountId(other))
+        result shouldBe Account("New Name", dbAccountType)
+        androidAccountManager.getSystemAccountId(result) shouldBe dbAccount1.systemAccountId
+        androidAccountManager.getSystemAccountId(Account("Other", dbAccountType)) shouldBe dbAccount2.systemAccountId
     }
 
     @Test
@@ -301,10 +301,23 @@ class AndroidAccountProviderTest {
 
         val result = provider.provide(DbAccountId(1))
 
-        assertEquals(Account("B", dbAccountType), result)
-        assertEquals(dbAccount1.systemAccountId, androidAccountManager.getSystemAccountId(result))
-        assertEquals(dbAccount2.systemAccountId, androidAccountManager.getSystemAccountId(Account("A", dbAccountType)))
-        assertEquals(2, accountManager.getAccountsByType(dbAccountType).size)
+        result shouldBe Account("B", dbAccountType)
+        androidAccountManager.getSystemAccountId(result) shouldBe dbAccount1.systemAccountId
+        androidAccountManager.getSystemAccountId(Account("A", dbAccountType)) shouldBe dbAccount2.systemAccountId
+        accountManager.getAccountsByType(dbAccountType) shouldHaveSize 2
+    }
+
+    @Test
+    fun `provide() updates sync framework settings of both accounts when names are swapped`() = runTest {
+        val dbAccount1 = addDbAccount(1, "B")
+        val dbAccount2 = addDbAccount(2, "A")
+        addAndroidAccount("A", systemAccountId = dbAccount1.systemAccountId)
+        addAndroidAccount("B", systemAccountId = dbAccount2.systemAccountId)
+
+        provider.provide(DbAccountId(1))
+
+        verify { syncFrameworkSettingsUpdater.update(DbAccountId(1), Account("B", dbAccountType)) }
+        verify { syncFrameworkSettingsUpdater.update(DbAccountId(2), Account("A", dbAccountType)) }
     }
 
     @Test
@@ -314,21 +327,21 @@ class AndroidAccountProviderTest {
         val old = addAndroidAccount("Old Name", systemAccountId = dbAccount1.systemAccountId)
         addAndroidAccount("New Name", systemAccountId = dbAccount2.systemAccountId)
 
-        assertFailsWith<AccountOperationFailedException> {
+        shouldThrow<AccountOperationFailedException> {
             provider.provide(DbAccountId(1))
         }
-        assertTrue(accountManager.getAccountsByType(dbAccountType).contains(old))
+        accountManager.getAccountsByType(dbAccountType) shouldContain old
     }
 
     @Test
     fun `provide() doesn't fail when updating sync framework settings fails`() = runTest {
         val dbAccount = addDbAccount(1, "New Name")
         addAndroidAccount("Old Name", systemAccountId = dbAccount.systemAccountId)
-        every { syncFrameworkSettingsUpdater.update(any()) } throws RuntimeException("test")
+        every { syncFrameworkSettingsUpdater.update(any(), any()) } throws RuntimeException("test")
 
         val result = provider.provide(DbAccountId(1))
 
-        assertEquals(Account("New Name", dbAccountType), result)
+        result shouldBe Account("New Name", dbAccountType)
     }
 
     @Test
@@ -336,7 +349,7 @@ class AndroidAccountProviderTest {
         addDbAccount(1, "DB Name")
         coEvery { dbAccountDao.get(1) } throws IllegalStateException("test")
 
-        assertFailsWith<AccountOperationFailedException> {
+        shouldThrow<AccountOperationFailedException> {
             provider.provide(DbAccountId(1))
         }
     }

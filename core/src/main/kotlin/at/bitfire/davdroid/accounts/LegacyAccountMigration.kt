@@ -45,7 +45,7 @@ class LegacyAccountMigration @Inject constructor(
     private val logger: Logger,
     private val serviceDao: ServiceDao,
     private val syncFrameworkSettingsUpdater: SyncFrameworkSettingsUpdater,
-    private val tasksAppManager: TasksAppManager,
+    private val tasksAppManager: TasksAppManager
 ) {
     private val mainLegacyAccountType = context.getString(R.string.account_type)
     private val mainDbAccountType = context.getString(R.string.account_type_db)
@@ -72,7 +72,7 @@ class LegacyAccountMigration @Inject constructor(
 
         updateServiceTable(oldAccount, dbAccount)
 
-        updateSyncFrameworkSettings(accountId)
+        updateSyncFrameworkSettings(accountId, newAccount)
 
         removeLegacyAccount(oldAccount)
     }
@@ -155,9 +155,9 @@ class LegacyAccountMigration @Inject constructor(
     }
 
     @WorkerThread
-    private fun updateSyncFrameworkSettings(accountId: DbAccountId) {
+    private fun updateSyncFrameworkSettings(accountId: DbAccountId, account: Account) {
         try {
-            syncFrameworkSettingsUpdater.update(accountId)
+            syncFrameworkSettingsUpdater.update(accountId, account)
         } catch (e: Exception) {
             logger.log(Level.WARNING, "Couldn't update sync framework settings for $accountId", e)
         }

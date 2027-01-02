@@ -4,8 +4,10 @@
 
 package at.bitfire.davdroid.sync
 
+import android.accounts.Account
 import androidx.annotation.WorkerThread
 import at.bitfire.davdroid.accounts.AccountId
+import at.bitfire.davdroid.accounts.AndroidAccountManager
 import at.bitfire.davdroid.db.Service
 import at.bitfire.davdroid.settings.AccountSettings
 import at.bitfire.davdroid.settings.AccountSettingsFactory
@@ -26,6 +28,7 @@ import javax.inject.Inject
  */
 class AutomaticSyncManager @Inject constructor(
     private val accountSettingsFactory: AccountSettingsFactory,
+    private val androidAccountManager: AndroidAccountManager,
     private val syncFrameworkSettingsUpdater: SyncFrameworkSettingsUpdater,
     private val workerManager: SyncWorkerManager
 ) {
@@ -40,8 +43,9 @@ class AutomaticSyncManager @Inject constructor(
      */
     @WorkerThread
     fun updateAutomaticSync(accountId: AccountId) {
+        val account = androidAccountManager.getAndroidAccount(accountId)
         for (dataType in SyncDataType.entries)
-            updateAutomaticSync(accountId, dataType)
+            updateAutomaticSync(accountId, account, dataType)
     }
 
     /**
@@ -59,11 +63,19 @@ class AutomaticSyncManager @Inject constructor(
      */
     @WorkerThread
     fun updateAutomaticSync(accountId: AccountId, dataType: SyncDataType) {
+        updateAutomaticSync(accountId, androidAccountManager.getAndroidAccount(accountId), dataType)
+    }
+
+    /** Like the public method, but with the already looked up main Android [account] (`null` if it doesn't exist). */
+    private fun updateAutomaticSync(accountId: AccountId, account: Account?, dataType: SyncDataType) {
         // 1. Update sync workers (needs already updated sync interval in AccountSettings).
         updatePeriodicSyncWorker(accountId, dataType)
 
         // 2. Update sync framework settings (address book accounts may exist without the main Android account).
-        syncFrameworkSettingsUpdater.update(accountId, dataType)
+        if (account != null)
+            syncFrameworkSettingsUpdater.update(accountId, account, dataType)
+        else if (dataType == SyncDataType.CONTACTS)
+            syncFrameworkSettingsUpdater.updateAddressBooks(accountId)
     }
 
     /**

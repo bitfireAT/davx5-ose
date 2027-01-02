@@ -6,10 +6,8 @@ package at.bitfire.davdroid.sync
 
 import android.accounts.Account
 import android.provider.CalendarContract
-import android.provider.ContactsContract
 import androidx.annotation.WorkerThread
 import at.bitfire.davdroid.accounts.AccountId
-import at.bitfire.davdroid.accounts.AndroidAccountManager
 import at.bitfire.davdroid.db.Service
 import at.bitfire.davdroid.repository.DavServiceRepository
 import at.bitfire.davdroid.resource.local.LocalAddressBookStore
@@ -19,15 +17,14 @@ import javax.inject.Inject
 import javax.inject.Provider
 
 /**
- * Updates the sync framework settings (sync-ability and content-triggered sync) of an Android account
+ * Updates the sync framework settings (sync-ability and content-triggered sync) of Android accounts
  * according to the account services and settings.
  *
- * This is the only part of automatic synchronization that depends on the Android account. Address book accounts
- * are updated even when the main Android account doesn't exist (yet).
+ * This is the only part of automatic synchronization that depends on the Android account. Use [update] when the
+ * main Android account exists, and [updateAddressBooks] when it doesn't exist (yet).
  */
 class SyncFrameworkSettingsUpdater @Inject constructor(
     private val accountSettingsFactory: AccountSettingsFactory,
-    private val androidAccountManager: AndroidAccountManager,
     private val localAddressBookStore: LocalAddressBookStore,
     private val serviceRepository: DavServiceRepository,
     private val syncFramework: SyncFrameworkIntegration,
@@ -56,60 +53,67 @@ class SyncFrameworkSettingsUpdater @Inject constructor(
     }
 
     /**
-     * Updates the sync framework settings of the Android account of [accountId] (if it exists) and its
-     * address book accounts for all data types.
+     * Updates the sync framework settings of the main Android account and its address book accounts for all data types.
+     *
+     * @param accountId account whose services and settings are used
+     * @param account   main Android account of [accountId]
      */
     @WorkerThread
-    fun update(accountId: AccountId) {
-        val account = androidAccountManager.getAndroidAccount(accountId)
+    fun update(accountId: AccountId, account: Account) {
         for (dataType in SyncDataType.entries)
             update(accountId, account, dataType)
     }
 
     /**
-     * Like [update], but only for the given data type.
+     * Updates the sync framework settings of the main Android account for the given data type.
+     * For [SyncDataType.CONTACTS], this includes the address book accounts (see [updateAddressBooks]).
+     *
+     * @param accountId account whose services and settings are used
+     * @param account   main Android account of [accountId]
+     * @param dataType  data type to update
      */
     @WorkerThread
-    fun update(accountId: AccountId, dataType: SyncDataType) {
-        update(accountId, androidAccountManager.getAndroidAccount(accountId), dataType)
-    }
-
-    private fun update(accountId: AccountId, account: Account?, dataType: SyncDataType) {
-        if (isAutomaticSyncPossible(accountId, dataType))
-            enable(accountId, account, dataType)
-        else
-            disable(account, dataType)
-    }
-
-    private fun disable(account: Account?, dataType: SyncDataType) {
-        if (account == null)
-            return
-        for (authority in dataType.possibleAuthorities()) {
-            syncFramework.disableSyncAbility(account, authority)
-            // no need to disable content-triggered sync, as it can't be active when sync-ability is disabled
+    fun update(accountId: AccountId, account: Account, dataType: SyncDataType) {
+        when (dataType) {
+            SyncDataType.CONTACTS -> {
+                // contacts are synchronized over the address book accounts, never over the main account
+                disable(account, dataType)
+                updateAddressBooks(accountId)
+            }
+            SyncDataType.EVENTS ->
+                if (isAutomaticSyncPossible(accountId, dataType))
+                    enableAuthority(accountId, account, dataType, CalendarContract.AUTHORITY)
+                else
+                    disable(account, dataType)
+            SyncDataType.TASKS ->
+                if (isAutomaticSyncPossible(accountId, dataType))
+                    enableAuthority(accountId, account, dataType, tasksAppManager.get().currentProvider()?.authority)
+                else
+                    disable(account, dataType)
         }
     }
 
-    private fun enable(accountId: AccountId, account: Account?, dataType: SyncDataType) {
-        when (dataType) {
-            SyncDataType.CONTACTS -> {
-                // Contact updates are handled by their respective address book accounts, so we must always
-                // disable the content-triggered sync for the main account.
-                if (account != null)
-                    syncFramework.disableSyncAbility(account, ContactsContract.AUTHORITY)
+    /**
+     * Updates the sync framework settings of all existing address book accounts, if there's a CardDAV service.
+     * Only needs to be called directly when there's no main Android account (otherwise included in [update]).
+     *
+     * @param accountId account that owns the address books
+     */
+    @WorkerThread
+    fun updateAddressBooks(accountId: AccountId) {
+        if (!isAutomaticSyncPossible(accountId, SyncDataType.CONTACTS))
+            return
 
-                // pass through request to update all existing address books
-                localAddressBookStore.acquireLocalStorageClient()?.use { client ->
-                    for (addressBookAccount in localAddressBookStore.getAll(accountId, client))
-                        addressBookAccount.updateSyncFrameworkSettings()
-                }
-            }
-            SyncDataType.EVENTS ->
-                if (account != null)
-                    enableAuthority(accountId, account, dataType, CalendarContract.AUTHORITY)
-            SyncDataType.TASKS ->
-                if (account != null)
-                    enableAuthority(accountId, account, dataType, tasksAppManager.get().currentProvider()?.authority)
+        localAddressBookStore.acquireLocalStorageClient()?.use { client ->
+            for (addressBookAccount in localAddressBookStore.getAll(accountId, client))
+                addressBookAccount.updateSyncFrameworkSettings()
+        }
+    }
+
+    private fun disable(account: Account, dataType: SyncDataType) {
+        for (authority in dataType.possibleAuthorities()) {
+            syncFramework.disableSyncAbility(account, authority)
+            // no need to disable content-triggered sync, as it can't be active when sync-ability is disabled
         }
     }
 

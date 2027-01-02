@@ -122,7 +122,7 @@ class AndroidAccountProvider @Inject constructor(
             ?: throw InvalidAccountException(accountId)
 
         // new Android account doesn't have the current sync framework settings yet
-        updateSyncFrameworkSettings(accountId)
+        updateSyncFrameworkSettings(accountId, account)
 
         return account
     }
@@ -217,9 +217,9 @@ class AndroidAccountProvider @Inject constructor(
                 if (e is CancellationException) throw e
                 if (e is AccountOperationFailedException) throw e
                 throw AccountOperationFailedException("Could not rename Android account: $account", e)
-            }.also {
+            }.also { renamedAccount ->
                 // renamed Android account doesn't have the current sync framework settings anymore
-                updateSyncFrameworkSettings(accountId)
+                updateSyncFrameworkSettings(accountId, renamedAccount)
             }
         }
     }
@@ -268,13 +268,13 @@ class AndroidAccountProvider @Inject constructor(
     }
 
     /**
-     * Updates the sync framework settings of the Android account of [accountId]. Failures are only logged,
+     * Updates the sync framework settings of [account] (linked to [accountId]). Failures are only logged,
      * because the settings can be derived again later and mustn't make an otherwise finished
      * creation/rename fail.
      */
-    private fun updateSyncFrameworkSettings(accountId: DbAccountId) {
+    private fun updateSyncFrameworkSettings(accountId: DbAccountId, account: Account) {
         try {
-            syncFrameworkSettingsUpdater.get().update(accountId)
+            syncFrameworkSettingsUpdater.get().update(accountId, account)
         } catch (e: Exception) {
             logger.log(Level.WARNING, "Couldn't update sync framework settings for $accountId", e)
         }

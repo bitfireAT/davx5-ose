@@ -7,7 +7,6 @@ package at.bitfire.davdroid.sync
 import android.accounts.Account
 import android.provider.CalendarContract
 import android.provider.ContactsContract
-import at.bitfire.davdroid.accounts.AndroidAccountManager
 import at.bitfire.davdroid.accounts.DbAccountId
 import at.bitfire.davdroid.db.Service
 import at.bitfire.davdroid.repository.DavServiceRepository
@@ -37,9 +36,6 @@ class SyncFrameworkSettingsUpdaterTest {
     private val accountSettingsFactory = mockk<AccountSettingsFactory> {
         every { createBlocking(accountId) } returns accountSettings
     }
-    private val androidAccountManager = mockk<AndroidAccountManager> {
-        every { getAndroidAccount(accountId) } returns account
-    }
     private val addressBook = mockk<LocalAddressBook>(relaxed = true)
     private val localAddressBookStore = mockk<LocalAddressBookStore> {
         every { acquireLocalStorageClient(any()) } returns mockk<LocalStorageClient>(relaxed = true)
@@ -52,7 +48,6 @@ class SyncFrameworkSettingsUpdaterTest {
 
     private val updater = SyncFrameworkSettingsUpdater(
         accountSettingsFactory = accountSettingsFactory,
-        androidAccountManager = androidAccountManager,
         localAddressBookStore = localAddressBookStore,
         serviceRepository = serviceRepository,
         syncFramework = syncFramework,
@@ -60,38 +55,46 @@ class SyncFrameworkSettingsUpdaterTest {
     )
 
     @Test
-    fun `update() looks up the Android account and updates all data types`() {
-        updater.update(accountId)
+    fun `update() updates all data types`() {
+        updater.update(accountId, account)
 
-        verify(exactly = 1) { androidAccountManager.getAndroidAccount(accountId) }
         verify { syncFramework.disableSyncAbility(account, ContactsContract.AUTHORITY) }
         verify { syncFramework.enableSyncOnContentChange(account, CalendarContract.AUTHORITY) }
     }
 
     @Test
     fun `update() for contacts disables main account and updates address books`() {
-        updater.update(accountId, SyncDataType.CONTACTS)
+        updater.update(accountId, account, SyncDataType.CONTACTS)
 
         verify { syncFramework.disableSyncAbility(account, ContactsContract.AUTHORITY) }
         verify { addressBook.updateSyncFrameworkSettings() }
     }
 
     @Test
-    fun `update() for contacts without main account still updates address books`() {
-        every { androidAccountManager.getAndroidAccount(accountId) } returns null
+    fun `update() for contacts without CardDAV service disables main account and doesn't update address books`() {
+        every { serviceRepository.getByAccountIdAndTypeBlocking(accountId, Service.TYPE_CARDDAV) } returns null
 
-        updater.update(accountId, SyncDataType.CONTACTS)
+        updater.update(accountId, account, SyncDataType.CONTACTS)
+
+        verify { syncFramework.disableSyncAbility(account, ContactsContract.AUTHORITY) }
+        verify(exactly = 0) { addressBook.updateSyncFrameworkSettings() }
+    }
+
+    @Test
+    fun `updateAddressBooks() updates only address books`() {
+        updater.updateAddressBooks(accountId)
 
         verify { addressBook.updateSyncFrameworkSettings() }
         confirmVerified(syncFramework)
     }
 
     @Test
-    fun `update() for events without main account does nothing`() {
-        every { androidAccountManager.getAndroidAccount(accountId) } returns null
+    fun `updateAddressBooks() without CardDAV service does nothing`() {
+        every { serviceRepository.getByAccountIdAndTypeBlocking(accountId, Service.TYPE_CARDDAV) } returns null
 
-        updater.update(accountId, SyncDataType.EVENTS)
+        updater.updateAddressBooks(accountId)
 
+        verify(exactly = 0) { addressBook.updateSyncFrameworkSettings() }
         confirmVerified(syncFramework)
     }
 
