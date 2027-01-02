@@ -16,10 +16,10 @@ import javax.annotation.WillNotClose
  * Represents a local data store for a specific collection type.
  * Manages creation, update, and deletion of collections of the given type.
  *
- * @param T         type of the local collections
- * @param OwnerT    account type that owns the local collections (defined by the sub-interfaces)
+ * @param CollectionT   type of the local collections
+ * @param OwnerT        account type that owns the local collections (defined by the sub-interfaces)
  */
-sealed interface LocalDataStore<T: LocalCollection<*>, OwnerT: Any> {
+sealed interface LocalDataStore<CollectionT: LocalCollection<*>, OwnerT: Any> {
 
     /**
      * Content provider authority for the data store.
@@ -51,7 +51,7 @@ sealed interface LocalDataStore<T: LocalCollection<*>, OwnerT: Any> {
      *
      * @return the new local collection, or `null` if creation failed
      */
-    suspend fun create(owner: OwnerT, client: LocalStorageClient, fromCollection: Collection): T?
+    suspend fun create(owner: OwnerT, client: LocalStorageClient, fromCollection: Collection): CollectionT?
 
     /**
      * Returns all local collections of the data store, including those which don't have a corresponding remote
@@ -63,7 +63,7 @@ sealed interface LocalDataStore<T: LocalCollection<*>, OwnerT: Any> {
      * @return a list of all local collections
      * @throws at.bitfire.davdroid.sync.account.InvalidAccountException if the app account doesn't exist (address books only)
      */
-    fun getAll(owner: OwnerT, client: LocalStorageClient): List<T>
+    fun getAll(owner: OwnerT, client: LocalStorageClient): List<CollectionT>
 
     /**
      * Retrieves a local collection by its database collection ID.
@@ -75,7 +75,7 @@ sealed interface LocalDataStore<T: LocalCollection<*>, OwnerT: Any> {
      * @return The local collection with the specified DB collection ID, or `null` if not found.
      */
     @WorkerThread
-    fun getByDbCollectionId(owner: OwnerT, client: LocalStorageClient, dbCollectionId: Long): T?
+    fun getByDbCollectionId(owner: OwnerT, client: LocalStorageClient, dbCollectionId: Long): CollectionT?
 
     /**
      * Updates the local collection with the data from the given (remote) collection info.
@@ -85,19 +85,19 @@ sealed interface LocalDataStore<T: LocalCollection<*>, OwnerT: Any> {
      * @param localCollection the local collection to update
      * @param fromCollection  collection info
      */
-    fun update(accountSettings: AccountSettings, client: LocalStorageClient, localCollection: T, fromCollection: Collection)
+    fun update(accountSettings: AccountSettings, client: LocalStorageClient, localCollection: CollectionT, fromCollection: Collection)
 
     /**
      * Deletes the local collection.
      *
      * @param localCollection the local collection to delete
      */
-    fun delete(localCollection: T)
+    fun delete(localCollection: CollectionT)
 
 }
 
 /** Data store whose collections belong to a system account (calendars, tasks). */
-interface SystemAccountDataStore<T: LocalCollection<*>>: LocalDataStore<T, Account> {
+interface SystemAccountDataStore<CollectionT: LocalCollection<*>>: LocalDataStore<CollectionT, Account> {
 
     /**
      * Assigns all local collections of [oldOwner] to [newOwner].
@@ -111,7 +111,7 @@ interface SystemAccountDataStore<T: LocalCollection<*>>: LocalDataStore<T, Accou
 }
 
 /** Data store whose collections belong to an app account (address books). */
-interface AppAccountDataStore<T: LocalCollection<*>>: LocalDataStore<T, AccountId> {
+interface AppAccountDataStore<CollectionT: LocalCollection<*>>: LocalDataStore<CollectionT, AccountId> {
 
     /**
      * Assigns all local collections of [oldOwner] to [newOwner].
