@@ -26,9 +26,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -84,39 +81,36 @@ abstract class PreconfiguredSettingsLoginBase<VM: PreconfiguredSettingsViewModel
     ) {
         val scannerContext = scannerAllocation(viewModel, onLogin)
 
-        val error by viewModel.error.collectAsState()
-        var url by remember { mutableStateOf("") }
+        val uiState by viewModel.uiState.collectAsState()
+        val errorState = uiState.error
 
         // Handle URL from intent (camera, QR code scanner or other apps)
         // Ex.: davx5://setup?config=https://example.com/config.json
         val activity = LocalActivity.current
         LaunchedEffect(Unit) {
             val intentUri = activity?.intent?.data
-            if (intentUri != null) {
+            // handle only once (not again after navigating back or on recomposition)
+            if (intentUri != null && viewModel.markIntentHandled()) {
+                if (intentUri.scheme == "davx5") {
+                    val configUrl = intentUri.getQueryParameter("config")
+                    if (!configUrl.isNullOrEmpty())
+                        viewModel.updateUrl(configUrl)
+                }
+
+                // start fetching automatically if the URL is valid
                 val configUrl = viewModel.extractConfigUrl(intentUri)
-
-                // start fetching automatically, but only once (not again after navigating back or on recomposition)
-                if (configUrl != null && viewModel.markIntentHandled()) {
+                if (configUrl != null)
                     viewModel.fetchPreconfiguredSettings(configUrl, onLogin)
-                }
-            }
-
-            if (intentUri?.scheme == "davx5") {
-                val configUrl = intentUri.getQueryParameter("config")
-                if (!configUrl.isNullOrEmpty()) {
-                    url = configUrl
-                }
             }
         }
 
         val context = LocalContext.current
-        LaunchedEffect(error) {
-            val error = error
-            if (error != null) {
-                val message = if (error is LocalizedException) {
-                    error.localizedMessage(context)
+        LaunchedEffect(errorState) {
+            if (errorState != null) {
+                val message = if (errorState is LocalizedException) {
+                    errorState.localizedMessage(context)
                 } else {
-                    error.localizedMessage ?: error.message ?: error.toString()
+                    errorState.localizedMessage ?: errorState.message ?: errorState.toString()
                 }
 
                 snackbarHostState.showSnackbar(message, duration = SnackbarDuration.Long)
@@ -124,20 +118,20 @@ abstract class PreconfiguredSettingsLoginBase<VM: PreconfiguredSettingsViewModel
             }
         }
 
-        val isUrlValid = parseUrl(url) != null
+        val isUrlValid = parseUrl(uiState.url) != null
         Assistant(
             nextLabel = stringResource(oseR.string.login_login),
             nextEnabled = isUrlValid,
             onNext = {
-                viewModel.fetchPreconfiguredSettings(url, onLogin)
+                viewModel.fetchPreconfiguredSettings(uiState.url, onLogin)
             }
         ) {
             Column(Modifier.padding(12.dp)) {
-                val urlError = url.isNotBlank() && !isUrlValid
+                val urlError = uiState.url.isNotBlank() && !isUrlValid
 
                 OutlinedTextField(
-                    value = url,
-                    onValueChange = { url = it },
+                    value = uiState.url,
+                    onValueChange = viewModel::updateUrl,
                     modifier = Modifier.fillMaxWidth(),
                     leadingIcon = {
                         Icon(
@@ -177,6 +171,10 @@ abstract class PreconfiguredSettingsLoginBase<VM: PreconfiguredSettingsViewModel
 
                     Text(stringResource(sharedR.string.preconfigured_settings_scan_qr))
                 }
+
+                PreconfigurationOverrideFieldsHelp(uiState)
+                PreconfigurationUsernameOverrideField(uiState, viewModel::setUsername)
+                PreconfigurationPasswordOverrideField(uiState, viewModel::setPassword)
             }
         }
     }

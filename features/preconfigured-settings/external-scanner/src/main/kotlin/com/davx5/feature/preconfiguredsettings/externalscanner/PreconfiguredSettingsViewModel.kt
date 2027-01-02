@@ -8,13 +8,14 @@ import androidx.core.net.toUri
 import androidx.lifecycle.viewModelScope
 import at.bitfire.davdroid.di.qualifier.IoDispatcher
 import at.bitfire.davdroid.ui.setup.LoginInfo
-import com.davx5.feature.preconfiguredsettings.shared.InvalidPreconfiguredSettingsException
 import com.davx5.feature.preconfiguredsettings.shared.LocalizedException
 import com.davx5.feature.preconfiguredsettings.shared.PreconfigurationRepository
 import com.davx5.feature.preconfiguredsettings.shared.ui.PreconfiguredSettingsViewModelBase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import jakarta.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.util.logging.Level
 import java.util.logging.Logger
@@ -27,10 +28,17 @@ class PreconfiguredSettingsViewModel @Inject constructor(
     private val preconfigurationRepository: PreconfigurationRepository
 ) : PreconfiguredSettingsViewModelBase() {
 
+    /** Configuration URL the current overrides and prompt flags in [uiState] belong to. */
+    private var currentUrl: String? = null
+    private var fetchJob: Job? = null
+
     fun onScanQrCodeFailure() {
         setError(LocalizedException(R.string.preconfigured_settings_external_scanner_error_no_app_found))
     }
 
+    /**
+     * Handles the result of a QR code scan: extracts the config URL and fetches the settings from it.
+     */
     fun handleScanResult(scanResult: String, onLogin: (LoginInfo) -> Unit) {
         val configUrl = extractConfigUrl(scanResult.toUri())
         if (configUrl == null) {
@@ -38,31 +46,52 @@ class PreconfiguredSettingsViewModel @Inject constructor(
             return
         }
 
+        // keep the scanned URL in the field, so that the Login button works for credential retries
+        updateUrl(configUrl)
         fetchPreconfiguredSettings(configUrl, onLogin)
     }
 
-    /**
-     * Tries to fetch the preconfigured settings from [url], and calls [onLogin] if some valid [LoginInfo] was provided.
-     *
-     * Potentially occurring exceptions are sent to [error]. Especially interesting could be:
-     *
-     * - [InvalidPreconfiguredSettingsException] – If the server responded with an error, or the response given is not valid.
-     * - [IllegalStateException] – If the base root given by the server is missing or invalid.
-     * - [javax.net.ssl.SSLHandshakeException] – On TLS problems, for instance if the certificate is unknown/invalid
-     */
     override fun fetchPreconfiguredSettings(url: String, onLogin: (LoginInfo) -> Unit) {
-        viewModelScope.launch(ioDispatcher) {
+        // Credentials entered for one configuration must never be sent to another one.
+        // A pending fetch for a previous URL is cancelled so that its result can't be applied.
+        if (url != currentUrl) {
+            fetchJob?.cancel()
+            currentUrl = url
+            updateUiState {
+                it.copy(
+                    askingForUsername = false,
+                    overrideUsername = null,
+                    askingForPassword = false,
+                    overridePassword = null
+                )
+            }
+        }
+
+        fetchJob = viewModelScope.launch(ioDispatcher) {
             val preconfiguredSettings = try {
                 preconfigurationRepository.fetchPreconfiguredSettings(url)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 logger.log(Level.WARNING, "Couldn't fetch preconfigured settings", e)
                 setError(e)
                 return@launch
             }
 
+            val overrideCredentials = uiState.value.overrideCredentials()
+            if (preconfiguredSettings.actionRequired(overrideCredentials)) {
+                updateUiState {
+                    it.copy(
+                        askingForUsername = preconfiguredSettings.basicAuth?.shouldAskForUsername(overrideCredentials) == true,
+                        askingForPassword = preconfiguredSettings.basicAuth?.shouldAskForPassword(overrideCredentials) == true
+                    )
+                }
+                return@launch
+            }
+
             // Provide the LoginInfo
             val loginInfo = try {
-                preconfiguredSettings.toLoginInfo(url)
+                preconfiguredSettings.toLoginInfo(url, overrideCredentials)
             } catch (e: IllegalStateException) {
                 logger.log(Level.WARNING, "Invalid preconfigured settings", e)
                 setError(e)

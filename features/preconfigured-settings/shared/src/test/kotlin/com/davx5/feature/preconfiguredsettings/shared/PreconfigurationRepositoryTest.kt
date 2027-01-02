@@ -45,7 +45,7 @@ class PreconfigurationRepositoryTest {
         val settings = preconfigurationRepository.fetchPreconfiguredSettings("https://example.com/")
 
         assertEquals("https://davx5.com", settings.baseRoot)
-        assertEquals(BasicAuthCredentials("username", "password"), settings.basicAuth)
+        assertEquals(BasicAuthCredentials(username = "username", password = "password"), settings.basicAuth)
     }
 
     @Test

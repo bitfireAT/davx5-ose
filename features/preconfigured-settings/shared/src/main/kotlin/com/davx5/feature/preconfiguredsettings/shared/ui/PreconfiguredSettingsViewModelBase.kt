@@ -11,18 +11,35 @@ import com.davx5.feature.preconfiguredsettings.shared.InvalidPreconfiguredSettin
 import io.ktor.http.parseUrl
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 
 abstract class PreconfiguredSettingsViewModelBase : ViewModel() {
 
-    val error: StateFlow<Exception?>
-        field = MutableStateFlow<Exception?>(null)
+    val uiState: StateFlow<PreconfigurationUiState>
+        field = MutableStateFlow(PreconfigurationUiState())
 
-    fun dismissError() {
-        error.value = null
+    protected fun updateUiState(transform: (PreconfigurationUiState) -> PreconfigurationUiState) {
+        uiState.update(transform)
     }
 
     protected fun setError(exception: Exception) {
-        error.value = exception
+        updateUiState { it.copy(error = exception) }
+    }
+
+    fun dismissError() {
+        updateUiState { it.copy(error = null) }
+    }
+
+    fun updateUrl(url: String) {
+        updateUiState { it.copy(url = url) }
+    }
+
+    fun setUsername(username: String?) {
+        updateUiState { it.copy(overrideUsername = username) }
+    }
+
+    fun setPassword(password: String?) {
+        updateUiState { it.copy(overridePassword = password) }
     }
 
     private var intentHandled = false
@@ -55,7 +72,7 @@ abstract class PreconfiguredSettingsViewModelBase : ViewModel() {
     /**
      * Tries to fetch the preconfigured settings from [url], and calls [onLogin] if some valid [LoginInfo] was provided.
      *
-     * Potentially occurring exceptions are sent to [error]. Especially interesting could be:
+     * Potentially occurring exceptions are sent to [uiState]. Especially interesting could be:
      *
      * - [InvalidPreconfiguredSettingsException] – If the server responded with an error, or the response given is not valid.
      * - [IllegalStateException] – If the base root given by the server is missing or invalid.
