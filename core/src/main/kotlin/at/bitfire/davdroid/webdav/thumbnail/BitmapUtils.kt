@@ -13,7 +13,8 @@ import java.io.ByteArrayOutputStream
  * @return JPEG file content
  */
 internal fun Bitmap.toJpeg(): ByteArray {
-    val baos = ByteArrayOutputStream()
-    compress(Bitmap.CompressFormat.JPEG, 95, baos)
-    return baos.toByteArray()
+    return ByteArrayOutputStream().use { baos ->
+        compress(Bitmap.CompressFormat.JPEG, 95, baos)
+        baos.toByteArray()
+    }
 }
