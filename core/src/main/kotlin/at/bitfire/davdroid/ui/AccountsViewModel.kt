@@ -23,6 +23,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkQuery
 import at.bitfire.davdroid.accounts.AccountId
 import at.bitfire.davdroid.db.AppDatabase
+import at.bitfire.davdroid.permissions.LocalNetworkPermission
 import at.bitfire.davdroid.repository.AccountRepository
 import at.bitfire.davdroid.servicedetection.RefreshCollectionsWorker
 import at.bitfire.davdroid.settings.Settings
@@ -49,6 +50,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.combine
@@ -57,6 +59,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.text.Collator
 import java.util.logging.Logger
@@ -70,6 +73,7 @@ class AccountsViewModel @AssistedInject constructor(
     private val db: AppDatabase,
     getProblemAccountsCount: ProblemAccountsCountUseCase,
     introPageFactory: IntroPageFactory,
+    localNetworkPermission: LocalNetworkPermission,
     private val logger: Logger,
     settings: SettingsManager,
     private val syncWorkerManager: SyncWorkerManager,
@@ -113,6 +117,9 @@ class AccountsViewModel @AssistedInject constructor(
 
     private val workManager = WorkManager.getInstance(context)
     private val runningWorkers = workManager.getWorkInfosFlow(WorkQuery.fromStates(WorkInfo.State.ENQUEUED, WorkInfo.State.RUNNING))
+
+    val anyCollectionNeedsLocalNetworkPermission = localNetworkPermission.anyCollectionNeedsLocalNetworkPermissionFlow()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private val accountIdsSyncPending: Flow<List<AccountId>> =

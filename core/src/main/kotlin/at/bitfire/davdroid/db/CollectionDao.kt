@@ -41,6 +41,17 @@ interface CollectionDao {
     @Query("SELECT * FROM collection WHERE sync")
     suspend fun getSyncCollections(): List<Collection>
 
+    @Query("SELECT * FROM collection WHERE sync")
+    fun getSyncCollectionsFlow(): Flow<List<Collection>>
+
+    /**
+     * Returns the sync-enabled collections of an account. The account is identified by either
+     * [accountId] or [accountName], like in [Service]. A `null` argument doesn't match anything.
+     */
+    @Query("SELECT collection.* FROM collection INNER JOIN service ON collection.serviceId=service.id " +
+            "WHERE collection.sync AND (service.accountId=:accountId OR service.accountName=:accountName)")
+    suspend fun getAccountSyncCollections(accountId: Long?, accountName: String?): List<Collection>
+
     @Query("SELECT pushVapidKey FROM collection WHERE serviceId=:serviceId AND pushVapidKey IS NOT NULL LIMIT 1")
     suspend fun getFirstVapidKey(serviceId: Long): String?
 
