@@ -13,6 +13,7 @@ import com.davx5.feature.preconfiguredsettings.shared.PreconfigurationRepository
 import com.davx5.feature.preconfiguredsettings.shared.ui.PreconfiguredSettingsViewModelBase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import jakarta.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -71,6 +72,8 @@ class PreconfiguredSettingsViewModel @Inject constructor(
         fetchJob = viewModelScope.launch(ioDispatcher) {
             val preconfiguredSettings = try {
                 preconfigurationRepository.fetchPreconfiguredSettings(url)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 logger.log(Level.WARNING, "Couldn't fetch preconfigured settings", e)
                 setError(e)
