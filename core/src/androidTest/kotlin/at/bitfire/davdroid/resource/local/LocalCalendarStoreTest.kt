@@ -6,23 +6,21 @@ package at.bitfire.davdroid.resource.local
 
 import android.Manifest
 import android.accounts.Account
+import android.content.ContentUris
 import android.content.Context
 import android.net.Uri
 import android.provider.CalendarContract
 import android.provider.CalendarContract.Calendars
 import androidx.core.content.contentValuesOf
 import androidx.test.rule.GrantPermissionRule
-import at.bitfire.davdroid.sync.account.TestAccount
 import at.bitfire.synctools.storage.LocalStorageClient
 import at.bitfire.synctools.storage.calendar.EventsContract.asSyncAdapter
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
+import io.kotest.matchers.shouldBe
 import org.junit.After
-import org.junit.Assert.assertEquals
-import org.junit.Assume
 import org.junit.Before
-import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
 import javax.inject.Inject
@@ -43,48 +41,45 @@ class LocalCalendarStoreTest {
     lateinit var localCalendarStore: LocalCalendarStore
 
     private lateinit var client: LocalStorageClient
-    private lateinit var account: Account
-    private lateinit var calendarUri: Uri
+
+    // Local accounts are exempt from the calendar provider's stale-account cleanup
+    // (CalendarProvider2.removeStaleAccounts), so the test doesn't race with it.
+    private val oldAccount = Account("InitialAccountName", CalendarContract.ACCOUNT_TYPE_LOCAL)
+    private val newAccount = Account("ChangedAccountName", CalendarContract.ACCOUNT_TYPE_LOCAL)
+
+    private var calendarId: Long = -1
 
     @Before
     fun setUp() {
         hiltRule.inject()
         val provider = context.contentResolver.acquireContentProviderClient(CalendarContract.AUTHORITY)!!
         client = LocalStorageClient(provider)
-        account = TestAccount.create(accountName = "InitialAccountName")
-        calendarUri = createCalendarForAccount(account)
+        calendarId = ContentUris.parseId(createCalendarForAccount(oldAccount))
     }
 
     @After
     fun tearDown() {
-        client.delete(calendarUri, null, null)
-        TestAccount.remove(account)
+        // Plain URI without account parameters: updateOwner() may have moved the calendar
+        // to newAccount, and the provider filters deletes by the URI's account parameters.
+        client.delete(ContentUris.withAppendedId(Calendars.CONTENT_URI, calendarId), null, null)
         client.close()
     }
 
 
-    @Ignore("Flaky in CI")
     @Test
     fun testUpdateOwner_updatesOwnerAccount() {
-        // Verify initial state (assume to skip and prevent flaky test failures)
-        Assume.assumeTrue("InitialAccountName" == getOwnerAccount())
+        getOwnerAccount() shouldBe oldAccount.name
 
-        // Rename account
-        val oldAccount = account
-        account = TestAccount.rename(account, "ChangedAccountName")
+        localCalendarStore.updateOwner(oldAccount, newAccount, client)
 
-        // Update account name in local calendar
-        localCalendarStore.updateOwner(oldAccount, account, client)
-
-        // Verify [Calendar.OWNER_ACCOUNT] of local calendar was updated
-        assertEquals("ChangedAccountName", getOwnerAccount())
+        getOwnerAccount() shouldBe newAccount.name
     }
 
 
     // helpers
 
     private fun createCalendarForAccount(account: Account): Uri =
-         client.insert(
+        client.insert(
             Calendars.CONTENT_URI.asSyncAdapter(account),
             contentValuesOf(
                 Calendars.ACCOUNT_NAME to account.name,
@@ -93,22 +88,22 @@ class LocalCalendarStoreTest {
                 Calendars.VISIBLE to 1,
                 Calendars.SYNC_EVENTS to 1,
                 Calendars._SYNC_ID to 999,
-                Calendars.CALENDAR_DISPLAY_NAME to "displayName",
+                Calendars.CALENDAR_DISPLAY_NAME to "displayName"
             )
-        )!!.asSyncAdapter(account)
+        )!!
 
-    private fun getOwnerAccount(): String? {
+    private fun getOwnerAccount(): String? =
         client.query(
-            calendarUri,
+            ContentUris.withAppendedId(Calendars.CONTENT_URI, calendarId).asSyncAdapter(oldAccount),
             arrayOf(Calendars.OWNER_ACCOUNT),
-            "${Calendars.ACCOUNT_NAME}=?",
-            arrayOf(account.name),
+            null,
+            null,
             null
         )!!.use { cursor ->
             if (!cursor.moveToNext())
-                return null
-            return cursor.getString(0)
+                null
+            else
+                cursor.getString(0)
         }
-    }
 
 }

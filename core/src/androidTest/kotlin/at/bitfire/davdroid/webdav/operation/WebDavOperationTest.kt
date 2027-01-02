@@ -73,8 +73,11 @@ abstract class WebDavOperationTest {
         }
     }
 
+    /** Clients created by [mockHttpClientBuilder], in creation order. */
+    val createdHttpClients = mutableListOf<HttpClient>()
+
     fun mockHttpClientBuilder(): DavHttpClientBuilder = mockk {
-        coEvery { build(any(), any()) } answers { HttpClient(mockEngine) }
+        coEvery { build(any(), any()) } answers { HttpClient(mockEngine).also { createdHttpClients += it } }
     }
 
     suspend fun insertDocument(parent: WebDavDocument, name: String, isDirectory: Boolean, displayName: String? = null): WebDavDocument {

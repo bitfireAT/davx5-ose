@@ -68,11 +68,11 @@ data class WebDavDocument(
     val isRoot
         get() = parentId == null
 
-    fun cacheKey(): CacheKey? {
-        if (eTag != null || lastModified != null)
-            return CacheKey(id, DocumentState(eTag, lastModified?.let { ts -> Instant.ofEpochMilli(ts) }))
-        return null
-    }
+    /** State on the server, or null if neither ETag nor modification date is known. */
+    fun toDocumentState(): DocumentState? =
+        DocumentState.ofOrNull(eTag = eTag, lastModified = lastModified?.let(Instant::ofEpochMilli))
+
+    fun cacheKey(): CacheKey? = toDocumentState()?.let { CacheKey(id, it) }
 
     /**
      * Builds a SAF document bundle.

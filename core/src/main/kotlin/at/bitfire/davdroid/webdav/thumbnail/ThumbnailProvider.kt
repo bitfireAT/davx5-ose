@@ -21,6 +21,10 @@ interface ThumbnailProvider {
     val supportedMimeTypes: Set<ContentType>
         get() = emptySet()
 
+    /** Whether this provider may only be used on unmetered networks. */
+    val requiresUnmeteredNetwork: Boolean
+        get() = false
+
     /**
      * Informative metadata check; direct [getThumbnail] calls may attempt any document.
      *

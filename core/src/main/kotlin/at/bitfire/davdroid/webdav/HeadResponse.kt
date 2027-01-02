@@ -8,7 +8,6 @@ import at.bitfire.dav4jvm.ktor.DavResource
 import io.ktor.client.HttpClient
 import io.ktor.http.HttpHeaders
 import io.ktor.http.Url
-import java.time.Instant
 import javax.annotation.WillNotClose
 
 /**
@@ -17,25 +16,25 @@ import javax.annotation.WillNotClose
  */
 data class HeadResponse(
     val size: Long? = null,
-    val eTag: String? = null,
-    val lastModified: Instant? = null,
-
+    val state: DocumentState? = null,
     val supportsPartial: Boolean? = null
 ) {
+
+    /** Whether the resource can be read with [RandomAccessCallback]. */
+    val supportsRandomAccess: Boolean
+        get() = size != null &&             // file descriptor must return a useful value on getFileSize()
+            state != null &&                // required to detect when the document changes during access
+            supportsPartial == true         // server must advertise random access
 
     companion object {
 
         suspend fun fromUrl(@WillNotClose client: HttpClient, url: Url): HeadResponse {
             var size: Long? = null
-            var eTag: String? = null
-            var lastModified: Instant? = null
+            var state: DocumentState? = null
             var supportsPartial: Boolean? = null
 
             DavResource(client, url).head { response ->
-                DocumentState.fromHttpResponse(response)?.let {
-                    eTag = it.eTag
-                    lastModified = it.lastModified
-                }
+                state = DocumentState.fromHttpResponse(response)
                 response.headers[HttpHeaders.ContentLength]?.let {
                     size = it.toLong()
                 }
@@ -47,15 +46,9 @@ data class HeadResponse(
                     }
                 }
             }
-            return HeadResponse(size, eTag, lastModified, supportsPartial)
+            return HeadResponse(size, state, supportsPartial)
         }
 
     }
-
-    fun toDocumentState(): DocumentState? =
-        if (eTag != null || lastModified != null)
-            DocumentState(eTag, lastModified)
-        else
-            null
 
 }

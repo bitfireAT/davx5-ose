@@ -20,19 +20,21 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
+import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.impl.annotations.MockK
+import io.mockk.junit4.MockKRule
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.AfterClass
-import org.junit.Assert.assertFalse
 import org.junit.Assume
 import org.junit.Before
 import org.junit.BeforeClass
-import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
 import java.util.logging.Logger
@@ -43,6 +45,9 @@ class AccountSettingsMigration21Test {
 
     @get:Rule
     val hiltRule = HiltAndroidRule(this)
+
+    @get:Rule
+    val mockKRule = MockKRule(this)
 
     @BindValue
     @MockK
@@ -91,31 +96,26 @@ class AccountSettingsMigration21Test {
     }
 
 
-    @Ignore("Flaky in CI")
     @SdkSuppress(minSdkVersion = 34)
     @Test
-    fun testCancelsSyncAndClearsPendingState() = runBlocking {
-        // Move into forever pending state
+    fun testCancelsSyncAndClearsPendingState() = runBlocking<Unit> {
         ContentResolver.requestSync(syncRequest())
 
-        // Wait until we are in forever pending state (with timeout)
-        withTimeout(10_000) {
+        // Skip when the environment doesn't reach the forever-pending state in time
+        // (e.g. slow CI emulator); withTimeout would fail the test before assumeTrue.
+        val pendingReached = withTimeoutOrNull(10_000) {
             inPendingState.first { it }
         }
+        Assume.assumeTrue(pendingReached == true)
 
-        // Assume that we are now in the forever pending state (Skips test otherwise)
-        Assume.assumeTrue(ContentResolver.isSyncPending(account, authority))
-
-        // Run the migration which should cancel the forever pending sync for all accounts
         migration.migrate(accountId, store)
 
-        // Wait for the state to change (with timeout)
+        // The framework processes the migration's request/cancel calls asynchronously and the
+        // pending flag can flip back transiently, so wait until it stays cleared.
         withTimeout(10_000) {
-            inPendingState.first { !it }
+            inPendingState.debounce(1_000).first { !it }
         }
-
-        // Check the sync is now not pending anymore
-        assertFalse(ContentResolver.isSyncPending(account, authority))
+        ContentResolver.isSyncPending(account, authority) shouldBe false
     }
 
 
