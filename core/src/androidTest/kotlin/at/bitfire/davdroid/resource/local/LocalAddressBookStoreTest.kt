@@ -192,12 +192,12 @@ class LocalAddressBookStoreTest {
 
 
     @Test
-    fun test_updateAccount_movesAddressBooksToNewOwner() {
+    fun test_updateOwner_movesAddressBooksToNewOwner() {
         val id = db.dbAccountDao().insertBlocking(DbAccount(name = "new owner", systemAccountId = "newOwnerSystemId"))
         val newOwner = DbAccountId(id)
         addressBookAccountManager.create(accountId, addressBookAccount.name, collectionId = 1)
 
-        localAddressBookStore.updateAccount(accountId, newOwner, null)
+        localAddressBookStore.updateOwner(accountId, newOwner, null)
 
         localAddressBookStore.getAddressBookAccounts(accountId).shouldBeEmpty()
         localAddressBookStore.getAddressBookAccounts(newOwner) shouldBe listOf(addressBookAccount)

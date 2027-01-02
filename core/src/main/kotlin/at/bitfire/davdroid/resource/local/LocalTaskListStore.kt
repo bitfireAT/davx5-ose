@@ -135,9 +135,16 @@ class LocalTaskListStore @AssistedInject constructor(
         localCollection.dmfsTaskList.update(values)
     }
 
-    override fun updateAccount(oldOwner: Account, newOwner: Account, @WillNotClose client: LocalStorageClient?) {
-        if (client == null)
-            return
+    /**
+     * Assigns the task lists of [oldOwner] to [newOwner].
+     *
+     * @param oldOwner  old system account
+     * @param newOwner  new system account
+     * @param client    storage client (must not be `null`)
+     */
+    override fun updateOwner(oldOwner: Account, newOwner: Account, @WillNotClose client: LocalStorageClient?) {
+        requireNotNull(client)
+
         val values = contentValuesOf(
             Tasks.ACCOUNT_NAME to newOwner.name,
             Tasks.ACCOUNT_TYPE to newOwner.type

@@ -65,7 +65,7 @@ class LocalCalendarStoreTest {
 
     @Ignore("Flaky in CI")
     @Test
-    fun testUpdateAccount_updatesOwnerAccount() {
+    fun testUpdateOwner_updatesOwnerAccount() {
         // Verify initial state (assume to skip and prevent flaky test failures)
         Assume.assumeTrue("InitialAccountName" == getOwnerAccount())
 
@@ -74,7 +74,7 @@ class LocalCalendarStoreTest {
         account = TestAccount.rename(account, "ChangedAccountName")
 
         // Update account name in local calendar
-        localCalendarStore.updateAccount(oldAccount, account, client)
+        localCalendarStore.updateOwner(oldAccount, account, client)
 
         // Verify [Calendar.OWNER_ACCOUNT] of local calendar was updated
         assertEquals("ChangedAccountName", getOwnerAccount())

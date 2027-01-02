@@ -326,7 +326,7 @@ class SyncerTest {
             throw NotImplementedError()
         }
 
-        override fun updateAccount(oldOwner: Account, newOwner: Account, client: LocalStorageClient?) {
+        override fun updateOwner(oldOwner: Account, newOwner: Account, client: LocalStorageClient?) {
             throw NotImplementedError()
         }
 

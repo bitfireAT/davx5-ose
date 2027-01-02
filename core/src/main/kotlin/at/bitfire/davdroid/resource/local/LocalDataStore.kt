@@ -101,7 +101,7 @@ sealed interface LocalDataStore<T: LocalCollection<*>, OwnerT: Any> {
      * @param newOwner The new owner.
      * @param client The [LocalStorageClient] for the local data store type or *null* when not needed for that data type.
      */
-    fun updateAccount(oldOwner: OwnerT, newOwner: OwnerT, @WillNotClose client: LocalStorageClient?)
+    fun updateOwner(oldOwner: OwnerT, newOwner: OwnerT, @WillNotClose client: LocalStorageClient?)
 
 }
 

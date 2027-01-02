@@ -253,7 +253,7 @@ class AccountRepositoryTest {
         accountRepository.rename(accountId, newName)
 
         val newAccount = accountRepository.legacyAccountFromName(newName)
-        coVerify { localAddressBookStore.updateAccount(accountId, LegacyAccount(newAccount), any()) }
+        coVerify { localAddressBookStore.updateOwner(accountId, LegacyAccount(newAccount), any()) }
     }
 
     @Test
@@ -261,7 +261,7 @@ class AccountRepositoryTest {
         accountRepository.rename(accountId, newName)
 
         val newAccount = accountRepository.legacyAccountFromName(newName)
-        coVerify { localCalendarStore.updateAccount(accountId.androidAccount, newAccount, any()) }
+        coVerify { localCalendarStore.updateOwner(accountId.androidAccount, newAccount, any()) }
     }
 
     @Test
@@ -271,7 +271,7 @@ class AccountRepositoryTest {
         accountRepository.rename(accountId, newName)
 
         val newAccount = accountRepository.legacyAccountFromName(newName)
-        coVerify { mockDataStore.updateAccount(accountId.androidAccount, newAccount, any()) }
+        coVerify { mockDataStore.updateOwner(accountId.androidAccount, newAccount, any()) }
     }
 
     @Test

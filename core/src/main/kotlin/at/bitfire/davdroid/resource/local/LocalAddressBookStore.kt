@@ -178,7 +178,7 @@ class LocalAddressBookStore @Inject constructor(
      * @param newOwner  ID of the new account
      * @param client    content provider client (not needed/does not exist for address books)
      */
-    override fun updateAccount(oldOwner: AccountId, newOwner: AccountId, client: LocalStorageClient?) {
+    override fun updateOwner(oldOwner: AccountId, newOwner: AccountId, client: LocalStorageClient?) {
         addressBookAccountManager.updateAppAccount(oldOwner, newOwner)
     }
 
