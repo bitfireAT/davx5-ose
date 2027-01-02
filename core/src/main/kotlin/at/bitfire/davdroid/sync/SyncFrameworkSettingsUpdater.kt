@@ -20,8 +20,10 @@ import javax.inject.Provider
  * Updates the sync framework settings (sync-ability and content-triggered sync) of Android accounts
  * according to the account services and settings.
  *
- * This is the only part of automatic synchronization that depends on the Android account. Use [update] when the
- * main Android account exists, and [updateAddressBooks] when it doesn't exist (yet).
+ * This is the only part of automatic synchronization that depends on Android accounts:
+ *
+ * - [update] covers the main Android account and its address book accounts.
+ * - [updateAddressBooks] only covers the address book accounts, which can exist without the main Android account.
  */
 class SyncFrameworkSettingsUpdater @Inject constructor(
     private val accountSettingsFactory: AccountSettingsFactory,
@@ -95,7 +97,7 @@ class SyncFrameworkSettingsUpdater @Inject constructor(
 
     /**
      * Updates the sync framework settings of all existing address book accounts, if there's a CardDAV service.
-     * Only needs to be called directly when there's no main Android account (otherwise included in [update]).
+     * Doesn't touch the main Android account, which doesn't have to exist. Also called by [update] for contacts.
      *
      * @param accountId account that owns the address books
      */
