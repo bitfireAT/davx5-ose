@@ -103,6 +103,7 @@ class AppDatabaseTest {
 
         val dump = db.dumpToString()
 
+        // NULL columns are rendered by TextTable as "—"
         dump shouldContain "—"
     }
 
