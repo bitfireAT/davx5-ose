@@ -16,7 +16,8 @@ import at.bitfire.davdroid.settings.AccountSettings
 import at.bitfire.davdroid.settings.AccountSettingsFactory
 import at.bitfire.davdroid.sync.adapter.SyncFrameworkIntegration
 import at.bitfire.synctools.storage.LocalStorageClient
-import io.mockk.confirmVerified
+import at.bitfire.synctools.storage.TaskProvider
+import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -44,48 +45,102 @@ class SyncFrameworkSettingsUpdaterTest {
     private val serviceRepository = mockk<DavServiceRepository> {
         every { getByAccountIdAndTypeBlocking(accountId, any()) } returns mockk<Service>()
     }
-    private val syncFramework = mockk<SyncFrameworkIntegration>(relaxed = true)
+    private val syncFramework = SyncFrameworkIntegration(logger = mockk(relaxed = true))
+    private val tasksAppManager = mockk<TasksAppManager> {
+        every { currentProvider() } returns TaskProvider.ProviderName.OpenTasks
+    }
 
     private val updater = SyncFrameworkSettingsUpdater(
         accountSettingsFactory = accountSettingsFactory,
         localAddressBookStore = localAddressBookStore,
         serviceRepository = serviceRepository,
         syncFramework = syncFramework,
-        tasksAppManager = { mockk(relaxed = true) }
+        tasksAppManager = { tasksAppManager }
     )
 
     @Test
     fun `update() updates all data types`() {
+        syncFramework.enableSyncOnContentChange(account, ContactsContract.AUTHORITY)
+        syncFramework.disableSyncAbility(account, CalendarContract.AUTHORITY)
+        syncFramework.disableSyncAbility(account, TaskProvider.ProviderName.OpenTasks.authority)
+
         updater.update(accountId, account)
 
-        verify { syncFramework.disableSyncAbility(account, ContactsContract.AUTHORITY) }
-        verify { syncFramework.enableSyncOnContentChange(account, CalendarContract.AUTHORITY) }
+        syncFramework.isSyncable(account, ContactsContract.AUTHORITY) shouldBe false
+        syncFramework.syncsOnContentChange(account, CalendarContract.AUTHORITY) shouldBe true
+        syncFramework.syncsOnContentChange(account, TaskProvider.ProviderName.OpenTasks.authority) shouldBe true
     }
 
     @Test
     fun `update() for contacts disables main account and updates address books`() {
+        syncFramework.enableSyncOnContentChange(account, ContactsContract.AUTHORITY)
+
         updater.update(accountId, account, SyncDataType.CONTACTS)
 
-        verify { syncFramework.disableSyncAbility(account, ContactsContract.AUTHORITY) }
+        syncFramework.isSyncable(account, ContactsContract.AUTHORITY) shouldBe false
         verify { addressBook.updateSyncFrameworkSettings() }
     }
 
     @Test
     fun `update() for contacts without CardDAV service disables main account and doesn't update address books`() {
         every { serviceRepository.getByAccountIdAndTypeBlocking(accountId, Service.TYPE_CARDDAV) } returns null
+        syncFramework.enableSyncOnContentChange(account, ContactsContract.AUTHORITY)
 
         updater.update(accountId, account, SyncDataType.CONTACTS)
 
-        verify { syncFramework.disableSyncAbility(account, ContactsContract.AUTHORITY) }
+        syncFramework.isSyncable(account, ContactsContract.AUTHORITY) shouldBe false
         verify(exactly = 0) { addressBook.updateSyncFrameworkSettings() }
     }
 
     @Test
-    fun `updateAddressBooks() updates only address books`() {
+    fun `update() for events enables content-triggered sync`() {
+        syncFramework.disableSyncAbility(account, CalendarContract.AUTHORITY)
+
+        updater.update(accountId, account, SyncDataType.EVENTS)
+
+        syncFramework.isSyncable(account, CalendarContract.AUTHORITY) shouldBe true
+        syncFramework.syncsOnContentChange(account, CalendarContract.AUTHORITY) shouldBe true
+    }
+
+    @Test
+    fun `update() for events without CalDAV service disables sync`() {
+        every { serviceRepository.getByAccountIdAndTypeBlocking(accountId, Service.TYPE_CALDAV) } returns null
+        syncFramework.enableSyncOnContentChange(account, CalendarContract.AUTHORITY)
+
+        updater.update(accountId, account, SyncDataType.EVENTS)
+
+        syncFramework.isSyncable(account, CalendarContract.AUTHORITY) shouldBe false
+    }
+
+    @Test
+    fun `update() for events without sync interval only disables content-triggered sync`() {
+        every { accountSettings.getSyncInterval(SyncDataType.EVENTS) } returns null
+        syncFramework.enableSyncOnContentChange(account, CalendarContract.AUTHORITY)
+
+        updater.update(accountId, account, SyncDataType.EVENTS)
+
+        syncFramework.isSyncable(account, CalendarContract.AUTHORITY) shouldBe true
+        syncFramework.syncsOnContentChange(account, CalendarContract.AUTHORITY) shouldBe false
+    }
+
+    @Test
+    fun `update() for tasks enables only the current tasks app`() {
+        syncFramework.disableSyncAbility(account, TaskProvider.ProviderName.OpenTasks.authority)
+        for (provider in TaskProvider.ProviderName.entries - TaskProvider.ProviderName.OpenTasks)
+            syncFramework.enableSyncOnContentChange(account, provider.authority)
+
+        updater.update(accountId, account, SyncDataType.TASKS)
+
+        for (provider in TaskProvider.ProviderName.entries)
+            syncFramework.isSyncable(account, provider.authority) shouldBe (provider == TaskProvider.ProviderName.OpenTasks)
+        syncFramework.syncsOnContentChange(account, TaskProvider.ProviderName.OpenTasks.authority) shouldBe true
+    }
+
+    @Test
+    fun `updateAddressBooks() updates address books`() {
         updater.updateAddressBooks(accountId)
 
         verify { addressBook.updateSyncFrameworkSettings() }
-        confirmVerified(syncFramework)
     }
 
     @Test
@@ -95,7 +150,6 @@ class SyncFrameworkSettingsUpdaterTest {
         updater.updateAddressBooks(accountId)
 
         verify(exactly = 0) { addressBook.updateSyncFrameworkSettings() }
-        confirmVerified(syncFramework)
     }
 
 }
